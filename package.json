@@ -1,0 +1,24 @@
+{
+  "name": "@isocialpractice/interactive-environment-builder",
+  "version": "1.0.0-alpha.0.0.0",
+  "description": "An interactive 3D environment builder for browser games: tools, an element editor and a world file format, with the renderer supplied by the host",
+  "homepage": "https://isocialpractice.github.io/interactive-environment-builder/",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "main": "js/index.js",
+  "exports": {
+    ".": "./js/index.js",
+    "./environment": "./js/environment/index.js"
+  },
+  "files": [
+    "js/",
+    "assets/",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
