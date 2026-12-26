@@ -24,7 +24,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 694` and `fail 0`.
+   It reports `pass 844` and `fail 0`.
 
 4. **Check it works.** Ask the package's entry for its version:
 

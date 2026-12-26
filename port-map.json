@@ -711,11 +711,146 @@
       "version": "5705e0623a9dccdd8e092e7a58ec7660fa25d6fb",
       "disposition": "remove",
       "note": "Thirteen cases of the source's own file came back with the tools, and one assertion: Phase 4 brought the arithmetic and left forty-three waiting. Twenty-nine still wait, every one on a session, a dock or a selection. The row for Phase 4 is the file's own; this one records what Phase 9 added to it."
+    },
+    {
+      "from": "js/build-select.js",
+      "to": "js/build-select.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "3fd1f952c6e262038f0ed4de2bc942e385aee3db",
+      "disposition": "remove",
+      "note": "Which placement is under a point of the canvas, and whether a press on it was a click. Twenty-five names, every one across under the name it had; nothing renamed. Four comments naming the person using the builder were rewritten, as Phase 9 rewrote six of the same, and the station a placed template stands for is a station here rather than an airport, for the reason Phase 7 made BASIC AIRPORT into BASIC STATION."
+    },
+    {
+      "from": "js/build-picking.js",
+      "to": "js/build-picking.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "8442bf3293a6e5189f7c10b7830df0fe73b05fa1",
+      "disposition": "remove",
+      "note": "Where on the ground the pointer is pointing, which every tool that places, draws or picks asks first. Eight names, every one across, and not one line of code or prose changed: the module imports nothing, says nothing about flight, and its two uses of the word plane are a plane of geometry."
+    },
+    {
+      "from": "js/build-overlay.js",
+      "to": "js/build-overlay.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "5703c9ceaceb4541d97fe5ad20d214ad84ad10a0",
+      "disposition": "remove",
+      "note": "What the builder draws over the canvas rather than into it: the outlines traced round a placement's own reach, the gumball, the marquee, the start point, a stroke being laid, and the snapping grid. Forty-nine names, every one across under the name it had; nothing renamed, and three comments rewritten - the one that named the vehicle tile by the host's own words for it, and two that named the person using the builder."
+    },
+    {
+      "from": "js/build-camera.js",
+      "to": "js/build-camera.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "d214e9bbaa1979b8bd93154d3fd9c246a6c3894b",
+      "disposition": "rewire",
+      "note": "Where the view stands while a canvas is built, and which press moves it. Fifty-one names across under the names they had, plus one the package needed: DEFAULT_TILE_REACH, which is the host option the source took as an import from its own tile grid. The simulator keeps the module and rewires nothing of its own flight camera; what it passes at the switch is its own TILE_REACH, as the `reach` option of canvasFarPlane, canvasCamera and createBuildCamera. Twelve comment blocks that named flight were rewritten: the camera a game plays through, the fog it plays in, and the clock that is stopped while the builder is open."
+    },
+    {
+      "from": "js/build-clipboard.js",
+      "to": "js/build-clipboard.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "7bac056bee5f6d9be89ac8f5c55961dcd11bc474",
+      "disposition": "remove",
+      "note": "What a copy of a placement is: a clone with a stream of its own and a name numbered past the names already taken. Five names, every one across; nothing renamed. Two comments rewritten, the worked example in the second of them reading `Strip 27` where the source read `Runway 27` - prose rather than data, since no world file carries it."
+    },
+    {
+      "from": "js/build-history.js",
+      "to": "js/build-history.js",
+      "kind": "module",
+      "phase": 10,
+      "version": "93130657f9f3b5a7fd310956be72229de792f391",
+      "disposition": "remove",
+      "note": "The stack an undo comes off: a capped history of whole worlds, the run that makes a sequence of acts one step, and the two key tables. Fifteen names, every one across; nothing renamed, and three comments rewritten."
+    },
+    {
+      "from": "test/build-select.test.js",
+      "to": "test/build-select.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "be78a2482a96fa5d1fa57dcf9d2309c0ed626138",
+      "disposition": "remove",
+      "note": "All twenty-five of the source's cases, with one comment rewritten."
+    },
+    {
+      "from": "test/build-picking.test.js",
+      "to": "test/build-picking.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "5597c22589ceeded7fdd7205814fd9d94e389b56",
+      "disposition": "remove",
+      "note": "Twenty-two of the source's twenty-three cases. The twenty-third reads two methods of the host's own main.js, to hold that the canvas hands the pick its own grid rather than leaving it to the march; what hands it over is the layer Phase 14 brings, and the case and the two helpers it needed go with it."
+    },
+    {
+      "from": "test/build-overlay.test.js",
+      "to": "test/build-overlay.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "5912a800000bff26108664d7ed09a84d79921d51",
+      "disposition": "remove",
+      "note": "All fourteen of the source's cases, with the header's pointer at the host's own page test redirected at Phase 14."
+    },
+    {
+      "from": "test/build-camera.test.js",
+      "to": "test/build-camera.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "9bc6b97f539d9028a3d418a993aada955199a451",
+      "disposition": "remove",
+      "note": "All thirty-six of the source's cases, three of them rewritten as the half that is the package's, plus one case this package needs. The three: the air over a canvas, which the source measures against the one fog density its own js/sky.js declares - the sky is the package's and arrives in Phase 13, so what is held until then is the share itself and the thickest air a game may carry and still read its far corner, worked out of the share; and the move keys and Home, each held there against the game's own menus, key map and reserved keys, which is the game's own answer and a row of docs/host.md rather than a case. The new case is the reach as a host option."
+    },
+    {
+      "from": "test/build-history.test.js",
+      "to": "test/build-history.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "fcfc6b6ef401c921d67de552ea56d5a93eb89c78",
+      "disposition": "remove",
+      "note": "Twelve of the source's thirty-five cases: the stack, the run and the two key tables, which are this module's whole surface. The other twenty-three drive a session or read the dock, so they come with js/build-mode.js in Phase 11 and js/build-panel.js in Phase 12."
+    },
+    {
+      "from": "test/selection.test.js",
+      "to": "test/selection.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "7a525f531ad9cdad4258938088bc46707539da7e",
+      "disposition": "remove",
+      "note": "Seven of the source's eighteen cases: a placement clipped to a selection picked only where it stands, and a region's own edge traced, subdivided, cut at the seam, projected and stroked. The other eleven are the session holding the selection across tool changes and the dock the lasso draws, and come in Phases 11 and 12."
+    },
+    {
+      "from": "test/multi-select.test.js",
+      "to": "test/multi-select.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "5647cbcd7e67b46bf609f1880ac8cbedbead5702",
+      "disposition": "remove",
+      "note": "Six of the source's forty cases: the rectangle a drag draws and the squares of screen a marquee overlaps, what a copy of a placement is and what it is named, and the three presses the selection answers to. The other thirty-four drive a session, lay the gumball on a selection or read the dock, and come in Phases 11 and 12."
+    },
+    {
+      "from": "test/frame-selection.test.js",
+      "to": "test/frame-selection.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "9f53714578725ac99dc521eeb12921f605ff115d",
+      "disposition": "remove",
+      "note": "Nineteen of the source's twenty cases, one of them rewritten as the half that is the package's: F is held clear of every key the package declares today, where the source also reads the key off a canvas (Phase 11) and the two that open the builder's settings and its control reference (Phase 12). The twentieth holds F against the game's own key map and its reserved keys, which is the game's own answer and docs/host.md's row."
+    },
+    {
+      "from": "test/snapping.test.js",
+      "to": "test/snapping.test.js",
+      "kind": "test",
+      "phase": 10,
+      "version": "1397fe35a5eeca96b0fcbaa8259a08f9e1b41528",
+      "disposition": "remove",
+      "note": "Eight of the source's twenty-six cases: the grid the overlay draws round the pointer, where its lines fall, that it stands still while the pointer crosses a cell, and the step it is drawn at where a cell of the step it snaps to would be too small to see. The other eighteen are the two sizes, which are rows of the builder's settings (Phase 12), and what a drag actually snaps to (Phase 11)."
     }
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7, 8, 9",
+    "phase": "3, 5, 6, 7, 8, 9, 10",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -865,6 +1000,26 @@
     "js/sculpt-tools.js": {
       "note": "The module's own path, and nothing inside it. `docs/boundary.md` settled the rename in Phase 2: two modules called `sculpt.js`, one the ground and one the tools that move it, is one import nobody can read.",
       "js/sculpt.js": "js/sculpt-tools.js"
+    },
+    "js/build-select.js": {
+      "note": "Nothing renamed. All twenty-five names came across as they were. What changed is four comments: the person pressing on a placed template, the person who can see and correct a marquee drawn past a slope, the person a key that removes work was meant by, and the station a template stands for - `airport` there, for the reason Phase 7 made BASIC AIRPORT into BASIC STATION. The element id `runway` does not appear in the module at all; what it reaches a strip through is `groupStrips`, which was already named that."
+    },
+    "js/build-picking.js": {
+      "note": "Nothing renamed, and not one line changed. It imports nothing, exports eight names, and says nothing about flight: its two uses of the word plane are a plane of geometry - a flat surface at sea level, and four cell corners lying in one."
+    },
+    "js/build-overlay.js": {
+      "the start point's colour": "the comment naming it said `as Insert Plane's art draws it`, which is the host's own words for the vehicle tile; it reads `as the vehicle tile's art draws it`, the same reading Phase 9 made of that row",
+      "note": "No name renamed: all forty-nine came across as they were, the start point's own green and knob among them. Two more comments were rewritten, both the person using the builder - shown a brush ring that is not the circle the stroke will cover, and shown the cover stamp before pressing."
+    },
+    "js/build-camera.js": {
+      "TILE_REACH": "a host option: `reach`, on canvasFarPlane, canvasCamera and createBuildCamera, with DEFAULT_TILE_REACH for a game that names none. The source imports the number from its own tile grid; how far a game draws its world is a view distance and so the game's, which is the one crossing docs/boundary.md reading 3 left for this phase. The grid itself comes with the drawing in Phase 13 and the reach stays an option.",
+      "note": "Nothing else renamed: all fifty-one names came across as they were, CANVAS_FOG and DEFAULT_FOV among them, because neither is named for flight even though both are read against a game's own figure. Twelve comment blocks that named flight were rewritten - the camera a game plays through, the fog it plays in, the clock stopped while the builder is open, and the person who arranged a view they can work in. The four uses of the word plane that are left are the camera's far plane and a geometric one."
+    },
+    "js/build-clipboard.js": {
+      "note": "Nothing renamed. All five names came across as they were. Two comments were rewritten: the person who never typed the name a copy would be given, and the worked example of a name ending in a figure, which reads `Strip 27` where the source read `Runway 27`. That example is prose and not data - no world file carries it, and the rule it illustrates is unchanged: a number behind a space is read as a number, whatever it was meant as."
+    },
+    "js/build-history.js": {
+      "note": "Nothing renamed. All fifteen names came across as they were. Three comments were rewritten: what a snapshot holds and which acts push their own step each said `the plane` and say `the vehicle`, and the spelling of redo a Windows keyboard reaches for first no longer names who is at it."
     }
   }
 }

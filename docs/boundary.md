@@ -128,7 +128,7 @@ package's**, **13 split**, and **36 are the game's**.
 | `asset-fit.js` | The package's | `js/asset-fit.js` | Whether a loaded model fits a role. D2 turns its 'can be a plane' into the registry's question. |
 | `asset-loader.js` | The package's | `js/asset-loader.js` | D8. Reads a model into a scene, through `three`'s own loaders. |
 | `asset-store.js` | The package's | `js/view/store.js` | D8. IndexedDB for the models and the kept world. The database and store names become a host option. |
-| `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it. |
+| `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it, and the one thing it took from the game - how far the game draws its world - is a host option rather than an import. See [reading 21](#what-the-source-said-that-the-plan-did-not). |
 | `build-clipboard.js` | The package's | `js/build-clipboard.js` | Copy and paste of placements. |
 | `build-history.js` | The package's | `js/build-history.js` | The session's undo and redo. |
 | `build-mode.js` | The package's | `js/build-mode.js` | The build session itself: the draft, the selection, the tool in hand. |
@@ -837,7 +837,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Twenty readings changed a row above from what the first pass of this port
+Twenty-two readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -1043,6 +1043,39 @@ again.
     import graph shows it - so a phase bringing a module that reads a storage,
     a cookie, a database or a URL looks for the name before it looks for the
     imports.
+21. **The reach stays an option after the grid stops being one.** Read when the
+    build camera was copied. Reading 3 said `world-tiles.js` goes whole rather
+    than becoming one number a host passes, and left `build-camera.js` taking
+    the reach as an option anyway. Reading the camera settles why the two
+    answers are not in conflict: the **grid** is a fact about how a world is
+    laid out and is the package's, while the **reach** is how far a game chose
+    to draw - a view distance, set from its fog, its tiles or its frame rate -
+    and so the game's, whichever module the number happens to sit in. So
+    `canvasFarPlane`, `canvasCamera` and `createBuildCamera` each take a
+    `reach`, `DEFAULT_TILE_REACH` is what a game that names none is read at,
+    and Phase 13 bringing `js/support/tiles.js` does not close the option. What
+    it costs is a figure in two places: the simulator passes its own at the
+    switch, and a test holds the camera's own default to being a figure rather
+    than an import. **The general reading is that a split module and a host
+    option are not alternatives.** A module may go whole and one of its numbers
+    still be asked for, where the number is a choice the game made rather than
+    something the package can know.
+22. **A test case can be a host option too, and three of them were.** Read when
+    the camera's and the frame key's tests were copied. The rule so far had been
+    about modules: a package module never imports a host module. But a *case*
+    can reach a game just as plainly - the camera's cases hold its fog against
+    the one density the game's own sky declares, and hold its keys against the
+    game's menus, its key map and its reserved keys. The second of those is
+    already a row of [the host contract](host.md#the-screen), which
+    `test/tool-keys.test.js` recorded in Phase 9; what this phase adds is the
+    first kind, where the figure comes back later. So a case that reaches a game
+    gets one of three answers, and the phase says which: **it waits** for the
+    module that carries the figure, as the fog does for the sky in Phase 13;
+    **it is rewritten as the half that is the package's**, as `F` against the
+    keys the package declares is; or **it is not a case at all**, as the game's
+    own key space is not. What is not an answer is quietly dropping it, which is
+    why each of the three is named at the head of the file it was in.
+
 
 ## What this page does not decide
 

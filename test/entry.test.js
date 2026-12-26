@@ -33,6 +33,8 @@ test('the builder entry carries every name of every module it re-exports', async
   const re_exported = [
     'properties-panel.js', 'typed-value.js', 'element-editor.js', 'mode-types.js',
     'build-tools.js', 'build-palette.js', 'lasso.js', 'extrude.js', 'sculpt-tools.js', 'gumball.js',
+    'build-select.js', 'build-picking.js', 'build-overlay.js', 'build-camera.js',
+    'build-clipboard.js', 'build-history.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -55,6 +57,10 @@ test('the panel is on the builder entry and not on the runtime entry', () => {
     // And the tools, which are the build layer for the same reason: a game that
     // only reads worlds has no palette, no lasso and no gumball.
     'paletteTools', 'toolForKey', 'lassoFootprint', 'extrudeStageAction', 'sculptPanelRows', 'dragHandle',
+    // And what the pointer does, for the same reason again: a game that only
+    // reads worlds has no pointer over one, no outline to draw round what is
+    // under it, no view to move and nothing to undo.
+    'placementAt', 'pickGround', 'placementOutline', 'createBuildCamera', 'copiedPlacement', 'pushHistory',
   ]) {
     assert.equal(typeof builder[name], 'function', `the builder entry does not carry ${name}`);
     assert.equal(name in environment, false, `the runtime entry carries ${name}, which is the panel`);

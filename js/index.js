@@ -8,9 +8,12 @@
 // that edits declared ranges is drawn from, the keyboard half of typing a
 // figure into one of those rows, and the element editor, which lists the
 // elements a world was assembled from and moves their declared ranges - the
-// vocabulary a tool's section says what it does in, and the tools themselves:
-// the palette's table, the regions the lasso draws, Extrude's shapes and
-// stages, the sculpt group, and the gumball.
+// vocabulary a tool's section says what it does in, the tools themselves - the
+// palette's table, the regions the lasso draws, Extrude's shapes and stages,
+// the sculpt group, and the gumball - and what the pointer does: which
+// placement is under it, where on the ground it is pointing, what is drawn over
+// the canvas rather than into it, where the view stands, what a copy of a
+// placement is, and what going back puts back.
 //
 // The dialogues are here and not on the runtime entry on purpose. Reading and
 // writing the document is the runtime's, and `js/environment-io.js` is the
@@ -77,3 +80,26 @@ export * from './lasso.js';
 export * from './extrude.js';
 export * from './sculpt-tools.js';
 export * from './gumball.js';
+
+// What the pointer does, and what going back puts back.
+//
+// `js/build-select.js` answers which placement is under a point and whether a
+// press was a click; `js/build-picking.js` where on the ground the pointer is
+// pointing, which every tool that places or draws asks first;
+// `js/build-overlay.js` what is drawn over the canvas rather than written into
+// it - the outlines, the gumball, the marquee, a stroke being laid and the snap
+// grid; `js/build-camera.js` where the view stands and which press moves it;
+// `js/build-clipboard.js` what a copy of a placement is; and
+// `js/build-history.js` the stack an undo comes off.
+//
+// Whole, for the reason the tools are whole. None of them touches the pointer,
+// the keyboard or the document: each says what a press *means* and what is to
+// be drawn, and the layer that listens and draws is Phase 14's. A host that
+// mounts its own handlers, or writes a tool of its own, reads every one of
+// these names.
+export * from './build-select.js';
+export * from './build-picking.js';
+export * from './build-overlay.js';
+export * from './build-camera.js';
+export * from './build-clipboard.js';
+export * from './build-history.js';

@@ -494,8 +494,9 @@ const FLIGHT = /\b(aeroplanes?|planes?|aircraft|flights?|flies|flown|flying|pilo
  * counts rather than names: a word that creeps in makes a number go up, and the
  * fix is either to take the word out or to raise the number and say why here.
  *
- * Every module not named below says none of them - 28 of the 38 - which is what
- * Phase 8 was for, and Phase 9 brought five more modules that say none.
+ * Every module not named below says none of them - 32 of the 44 - which is what
+ * Phase 8 was for; Phase 9 brought five more modules that say none and Phase 10
+ * four.
  */
 const FLIGHT_WORDS = {
     // `plane` is the field a world file writes its vehicle under, and it is one
@@ -541,6 +542,15 @@ const FLIGHT_WORDS = {
     // `VEHICLE_TOOL` and `choosesVehicle`, which is why this is a count in a
     // comment and not a name on the entry - see the third case below.
     'js/build-tools.js': 20,
+    // Phase 10, and both counts are a plane of geometry rather than one that
+    // flies. The pick is a ray read against the ground and not against a flat
+    // surface at sea level, which is the whole reason the module exists, and a
+    // cell whose four corners lie in a plane is a cell with no twist in it.
+    'js/build-picking.js': 2,
+    // And Phase 10's other four are the camera's own far plane - the distance
+    // past which nothing is drawn - with one more geometric plane: the ground a
+    // canvas's far corner rises off.
+    'js/build-camera.js': 5,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -550,7 +560,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 38, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 44, 'and every module was read');
 });
 
 /**

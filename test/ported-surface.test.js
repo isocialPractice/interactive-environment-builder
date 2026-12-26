@@ -29,6 +29,12 @@ import * as lasso from '../js/lasso.js';
 import * as extrude from '../js/extrude.js';
 import * as sculptTools from '../js/sculpt-tools.js';
 import * as gumball from '../js/gumball.js';
+import * as buildSelect from '../js/build-select.js';
+import * as buildPicking from '../js/build-picking.js';
+import * as buildOverlay from '../js/build-overlay.js';
+import * as buildCamera from '../js/build-camera.js';
+import * as buildClipboard from '../js/build-clipboard.js';
+import * as buildHistory from '../js/build-history.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -51,6 +57,7 @@ const COUNTED = {
     objects: 19, templates: 16, prefabs: 31, roads: 11, shapes: 9, outliner: 8,
     startPoint: 20, assetFit: 54, conditions: 18, modeTypes: 7,
     buildTools: 58, buildPalette: 10, lasso: 25, extrude: 21, sculptTools: 18, gumball: 30,
+    buildSelect: 25, buildPicking: 8, buildOverlay: 49, buildCamera: 51, buildClipboard: 5, buildHistory: 15,
 };
 
 /**
@@ -82,6 +89,14 @@ const STANDING_IN = {
     // and `js/vehicles.js` is a module with no host original at all, so it has
     // no count above: `test/entry.test.js` is what holds every name of it
     // reachable, and `test/vehicles.test.js` what holds the answers themselves.
+    //
+    // Phase 10 adds the third, and it is a host option rather than a stand-in
+    // for a module still to come: how far a game draws its own world, which the
+    // source imports from its own tile grid. The grid itself is the package's
+    // and comes with the drawing, but the reach over it is a view distance and
+    // so the game's - `docs/host.md` carries the row - which is why this one
+    // does not close in a later phase the way the six above did.
+    buildCamera: ['DEFAULT_TILE_REACH'],
 };
 
 /**
@@ -104,6 +119,7 @@ test('every export the host module had came across', () => {
         elements, footprints, footprinted, erase, sculpt, presets, file, io, panel, typed, editor,
         objects, templates, prefabs, roads, shapes, outliner, startPoint, assetFit, conditions, modeTypes,
         buildTools, buildPalette, lasso, extrude, sculptTools, gumball,
+        buildSelect, buildPicking, buildOverlay, buildCamera, buildClipboard, buildHistory,
     };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];
@@ -197,6 +213,8 @@ test('every module this phase brought is recorded with where it came from', () =
         'and the vehicle registry: one module, written new');
     assert.equal(map.rows.filter((row) => row.phase === 9).length, 14,
         'and the tools: six modules and eight test files');
+    assert.equal(map.rows.filter((row) => row.phase === 10).length, 15,
+        'and the pointer, the view and the history: six modules and nine test files');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);

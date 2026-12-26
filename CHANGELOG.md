@@ -110,3 +110,39 @@ file. The format is based on
   game's id, words, key and mark while it is parked on the builder's own list,
   because a world already saved carries the id and a key somebody moved is
   stored under it. The package's own names for it are not that game's.
+- What the pointer does over a canvas: whether a press was a click or the start
+  of a turn of the view, where on the ground it is pointing, which placement is
+  under it, which several a dragged rectangle reaches, and which object a ray
+  meets where a tall building would otherwise be picked as the ground behind it.
+- A built element is a write into the ground rather than a thing in the scene,
+  so a pick is by placement: each one is asked how strongly it reaches the
+  point, through its own region or through the peak it was dropped as, worked
+  out again from its own stream. Nothing is cast against anything, so the
+  pointer can be followed every frame.
+- Where a ray meets ground that is sampled on a grid is solved cell by cell
+  rather than searched for, which is what lets a summit one vertex wide be
+  pointed at: the ray's clearance over a cell is a quadratic with that vertex in
+  it, where a march half a cell wide steps straight over it.
+- What is drawn over a canvas rather than written into it: the outline traced
+  round whatever is under the pointer and round whatever is in hand, at exactly
+  the weight a click there needs, so what is outlined is what a click would
+  take; the gumball on the thing in hand; the rectangle a dragged selection
+  draws; where a world is entered from; the ring a landscape brush covers; the
+  region a stroke sweeps, as wide on the screen as it will be on the ground;
+  and the grid a snapped move lands on, drawn coarser as the view pulls back so
+  that a cell is never a speck.
+- Where the view stands while a canvas is built, which is not the camera a game
+  plays through: a point on the ground, a distance, a yaw and a pitch, every one
+  a plain number, moved by the wheel, by a drag, by the keys and by the rows of
+  a panel. `Home` frames the whole canvas and `F` frames what is selected
+  without touching the angles the view was arranged at.
+- How far a game already draws its own world is the game's own figure and the
+  floor under a canvas's far plane, so opening the builder never shortens what
+  was on the screen, and the air over a canvas is thinned to a share of what the
+  game plays in, so its four edges can be seen.
+- What a copy of a placement is: a clone with a stream of its own, because two
+  placements sharing one are the same thing drawn twice, and a name numbered
+  past every name already taken on its stem.
+- What going back puts back: whole worlds rather than acts reversed, capped at
+  fifty, with a run that makes a sequence of presses one step - so one drag of a
+  handle is one step, pushed when it is accepted and not while it is made.
