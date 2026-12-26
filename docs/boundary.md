@@ -43,6 +43,24 @@ host module holds, one of three things happens, and the table says which:
 | **The module splits** | The shared part is copied into the package, usually under `js/support/`, and the host re-exports it so nothing on the host's side changes name. |
 | **It becomes a host option** | The package asks for it when a host mounts the builder, and never imports it. [The host contract](host.md) holds the list. |
 
+### And nothing that arrives is named for flight
+
+A game built on this package may be a driving game, an RPG, an adventure or a
+first person game, so a name that only a flight simulator would use does not
+survive the copy. Two things are exempt, and only two:
+
+- **Anything a world file carries**: an element's id, the keys its
+  configuration is written under, the name of a field in the document. Changing
+  one of those refuses a file somebody already saved, which is the one outcome
+  this port may not have. The strip is the case that matters: its id is still
+  `runway`, and its label, its code and its comments are a strip's.
+- **The format name the host wrote**, which the reader still accepts by name.
+
+`port-map.json` carries a `renames` table: every name that changed, against the
+name the source had. A phase bringing a module that reads one of them - the
+drawing reads a field's strips, the start point reads what a strip is - looks
+there rather than guessing.
+
 ## The package's layers
 
 The package's own `js/` is five layers. Each may import itself and the layers
@@ -812,7 +830,14 @@ again.
 4. **`units.js` owes the package seven names, not two.**
    `js/start-point.js` wants `feetToAltitude`, `altitudeToFeet`,
    `headingToYaw`, `METERS_PER_FOOT` and `altitudeUnit` besides the bearing
-   pair. The speeds, the throttle and the HUD's units stay.
+   pair. The speeds, the throttle and the HUD's units stay. **Three of the seven
+   are here**, and the split between them is not the count: what came in
+   Phase 3 is the compass frame, the two bearing functions and the rotation
+   `headingToYaw` turns a thing by, which carry one sign between them and drift
+   apart if they are written in two places. The four altitude names are unit
+   scales rather than a frame, and arrive with the start point in Phase 7,
+   where what to do with the climb-rate labels they carry can be read off the
+   panel that shows them.
 5. **`menu.js` and `controls-help.js` are split, and were on neither list.**
    The list every panel draws its rows through is in one, and the builder's
    own control reference is in the other, which imports six builder modules
@@ -822,6 +847,13 @@ again.
 7. **`main.js` gives up more than was expected.** The first reading was about
    94 methods and about 2,700 lines. Counted against the bindings it is 149
    methods whole and 3,198 lines, with 41 more methods and 2,374 lines split.
+8. **The runtime's own tests reach past the runtime.** Read when the first
+   three modules were copied: of the five test files the elements, the
+   footprints and the tiles are covered by, eleven cases read a module from a
+   later phase - the presets, the tool table, or the drawing - and two read the
+   game's own API. The cases wait where they are needed rather than being
+   dropped, and each ported test file opens by naming the ones it is missing
+   and the phase that brings them back.
 
 ## What this page does not decide
 

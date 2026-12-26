@@ -13,3 +13,12 @@ file. The format is based on
   TODO.md, documentation site and its Pages workflow, logo and icon.
 - The two entry points the package exports: the builder, and the environment
   runtime a game reads a built world through.
+- The boundary between the package and a game, written down as a page, a host
+  contract and a check the test suite runs.
+- The environment runtime's base: the height and colour field a world is drawn
+  on, the thirteen elements it is described in terms of, the regions an element
+  is drawn through, and the tile seams and water surfaces that let one world be
+  laid beside another. Nothing in it is named for flight: the strip that was a
+  runway is a strip, and keeps the id the files already written use.
+- The support layer under it: the terrain noise, the mountain density and the
+  one compass frame everything that reads a bearing shares.

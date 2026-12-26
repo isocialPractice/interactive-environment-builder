@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as elements from '../js/environment/elements.js';
+import * as footprints from '../js/environment/footprints.js';
+import * as footprinted from '../js/environment/footprinted.js';
+
+/**
+ * What arrived, counted rather than trusted.
+ *
+ * A module ported by copying can lose an export to a bad merge or a hand edit
+ * without anything else noticing: the tests that came with it only name what
+ * they happen to read. So the surface of each ported module is held to the
+ * count the host's own module had at the commit `port-map.json` records, read
+ * there with:
+ *
+ *     node -e "import('./js/environment/elements.js').then(m => console.log(Object.keys(m).length))"
+ *
+ * A count rather than a list because the names themselves are held below, where
+ * they changed, and because what this is for is the one failure a copy has: a
+ * name that did not come across at all.
+ */
+const COUNTED = { elements: 62, footprints: 23, footprinted: 9 };
+
+test('every export the host module had came across', () => {
+    assert.equal(Object.keys(elements).length, COUNTED.elements);
+    assert.equal(Object.keys(footprints).length, COUNTED.footprints);
+    assert.equal(Object.keys(footprinted).length, COUNTED.footprinted);
+});
+
+/**
+ * The strip is a strip here, which is the rule for everything this package
+ * takes: nothing that reaches a reader is named for flight, because a game
+ * using the builder may be a driving game, an RPG, an adventure or a first
+ * person game. `port-map.json` carries the whole table of what was renamed.
+ */
+test('nothing the strip exports is named for flight any more', () => {
+    for (const name of [
+        'STRIP_FREEBOARD', 'clearStripGround', 'startingStrip', 'stripDirection',
+        'stripPoint', 'stripOffsets', 'isOnStrip', 'stripEnds', 'nearestStrip',
+    ]) {
+        assert.equal(typeof elements[name], name.toUpperCase() === name ? 'number' : 'function',
+            `${name} should be exported`);
+    }
+
+    for (const name of [
+        'RUNWAY_FREEBOARD', 'clearRunwayGround', 'flightStrip', 'runwayDirection',
+        'runwayPoint', 'runwayOffsets', 'isOnRunway', 'runwayThresholds', 'nearestRunway',
+    ]) {
+        assert.equal(name in elements, false, `${name} is the name this package left behind`);
+    }
+});
+
+/**
+ * And the one thing that is still named for flight, on purpose: the element's
+ * id. It is the word every world file already written uses, so changing it
+ * would refuse those files, which D3 and this phase both say it must not.
+ */
+test('the strip element keeps the id the files already written use', () => {
+    assert.equal(elements.isElementId('runway'), true);
+    assert.equal(elements.getElement('runway').label, 'Strip');
+    assert.ok(elements.ELEMENT_ORDER.includes('runway'));
+
+    const names = Object.keys(elements.getElement('runway').ranges);
+    assert.deepEqual(names, [
+        'length', 'width', 'heading', 'band', 'apron', 'separation', 'color', 'mark', 'centreline',
+    ], 'and the keys its configuration is written under, for the same reason');
+});
+
+/** A field carries its strips under a name a reader of any game understands. */
+test('a field records the strips cut into it as strips', () => {
+    const field = elements.createField({ size: 1000, segments: 10 });
+    assert.deepEqual(field.strips, []);
+    assert.equal('runways' in field, false);
+    assert.deepEqual(elements.cloneField(field).strips, []);
+});
+
+/**
+ * The port map is what the switch is worked from, so the rows this phase wrote
+ * have to say what actually happened: every module under `js/` that came from
+ * the host names the file it came from and the version it came at.
+ */
+test('every module this phase brought is recorded with where it came from', () => {
+    const ROOT = fileURLToPath(new URL('../', import.meta.url));
+    const map = JSON.parse(readFileSync(`${ROOT}port-map.json`, 'utf8'));
+    const brought = map.rows.filter((row) => row.phase === 3);
+
+    assert.equal(brought.length, 13, 'six modules and seven test files');
+    for (const row of brought) {
+        assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
+        assert.match(row.version, /^[0-9a-f]{40}$/);
+    }
+
+    const renamed = map.renames['js/environment/elements.js'];
+    assert.ok(renamed, 'the renames are written down');
+    for (const [was, now] of Object.entries(renamed)) {
+        if (!/^[A-Za-z_]+$/.test(was)) continue;
+        assert.equal(was in elements, false, `${was} is still exported`);
+        assert.ok(now in elements, `${now} is not`);
+    }
+});

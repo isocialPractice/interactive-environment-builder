@@ -72,6 +72,140 @@
       "version": null,
       "disposition": "new",
       "note": "The format's name and suffix, and the names a world file may carry and still be read. D3's answer, in the support layer for the same reason as the version."
+    },
+    {
+      "from": "js/terrain-math.js",
+      "to": "js/support/terrain-math.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "4dbba35181fc7e2337c8438421b137f3ac1c97b8",
+      "disposition": "re-export",
+      "note": "The noise the ground is shaped from. Copied whole and unchanged but for its place: the host's own copy re-exports these names afterwards, so nothing on its side changes name."
+    },
+    {
+      "from": "js/mountains.js",
+      "to": "js/support/mountains.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "fde00c68ae2215cadeb7e740b405b88516db1074",
+      "disposition": "remove",
+      "note": "One export, `mountainCount`, and one importer, `js/environment/elements.js`, which moves with it. Copied whole and unchanged but for its place."
+    },
+    {
+      "from": "js/units.js",
+      "to": "js/support/units.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "b590b7dc7a4604f334b58e431ae963029151a1c9",
+      "disposition": "re-export",
+      "note": "The compass frame: the bearing pair, the rotation a bearing turns a thing by, and the degree conversion under them, copied verbatim into a module written for this package. The speeds, the throttle and the instrument scales are a game's and stayed. The four altitude names the start point reads are not the frame and arrive in Phase 7. The host re-exports what it gave."
+    },
+    {
+      "from": "js/environment/elements.js",
+      "to": "js/environment/elements.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "2d7e4668564befd5bc405293d7e6460c15f97496",
+      "disposition": "remove",
+      "note": "The elements a world is made of. Copied whole. Three imports repointed at `js/support/`, the strip's names made general (see `renames`), and every comment that named flight rewritten; no arithmetic touched."
+    },
+    {
+      "from": "js/environment/footprints.js",
+      "to": "js/environment/footprints.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "14f18bd86bbc190c99aeb5ec205d5ac958e860b3",
+      "disposition": "remove",
+      "note": "The regions an element is drawn through. Copied whole, with one import repointed at `js/support/`."
+    },
+    {
+      "from": "js/environment/footprinted.js",
+      "to": "js/environment/footprinted.js",
+      "kind": "module",
+      "phase": 3,
+      "version": "d3ca13383b3c0a6b18a4fdcfa3d09f08abb97d8a",
+      "disposition": "remove",
+      "note": "An element drawn only where a footprint reaches. Copied whole, with the field's `runways` read as `strips` and one comment rewritten."
+    },
+    {
+      "from": "test/terrain-math.test.js",
+      "to": "test/terrain-math.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "7e28a46827d7da8828decbc6e14b755c7503c7c0",
+      "disposition": "keep",
+      "note": "Copied whole; only the import moved. The host keeps its own, which still passes against the re-export."
+    },
+    {
+      "from": "test/mountains.test.js",
+      "to": "test/mountains.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "dfbc5df86885d172b7b30be8190c7c1938354d70",
+      "disposition": "remove",
+      "note": "Copied whole; only the import moved. Goes with the module it covers."
+    },
+    {
+      "from": "test/units.test.js",
+      "to": "test/units.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "a85bd922401583530c71c1d347c7823756697ed1",
+      "disposition": "keep",
+      "note": "The four compass cases of it, rewritten here without the instrument scales, plus one new case pinning the frame itself. The host keeps its own, which covers the whole module it kept."
+    },
+    {
+      "from": "test/environment-elements.test.js",
+      "to": "test/environment-elements.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "df0feba647a34e993282e5c23a5c95fb0f0c991a",
+      "disposition": "remove",
+      "note": "58 of its 59 cases. The one left behind builds every preset, so it comes back in Phase 4."
+    },
+    {
+      "from": "test/footprints.test.js",
+      "to": "test/footprints.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "36ac7267a743bb9afa52ca8e60f6af84971cc573",
+      "disposition": "remove",
+      "note": "30 of its 31 cases, and one written here in place of the 31st, which reads a brush's stamp off the tool table - Phase 9."
+    },
+    {
+      "from": "test/footprinted.test.js",
+      "to": "test/footprinted.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "a8b3f87d439db277d59fc1052fa3b6cbd84fc712",
+      "disposition": "remove",
+      "note": "Nine of its ten cases. The one left behind builds a world from a preset, so it comes back in Phase 4."
+    },
+    {
+      "from": "test/environment-tiles.test.js",
+      "to": "test/environment-tiles.test.js",
+      "kind": "test",
+      "phase": 3,
+      "version": "e4665b44feea36baabb2ecbce2946953cdaf77fd",
+      "disposition": "remove",
+      "note": "28 of its 36 cases. Four wait on a later phase - one on the presets, three on the drawing - and two are dropped as the host's own API rather than this package's; the file's own header says which. Whatever the host keeps of those two is its API's to test."
     }
-  ]
+  ],
+  "renames": {
+    "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those.",
+    "phase": 3,
+    "js/environment/elements.js": {
+      "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
+      "clearRunwayGround": "clearStripGround",
+      "flightStrip": "startingStrip",
+      "runwayDirection": "stripDirection",
+      "runwayPoint": "stripPoint",
+      "runwayOffsets": "stripOffsets",
+      "isOnRunway": "isOnStrip",
+      "runwayThresholds": "stripEnds",
+      "nearestRunway": "nearestStrip",
+      "field.runways": "field.strips",
+      "the strip element's label": "`Runway` became `Strip`; its id is still `runway`"
+    }
+  }
 }
