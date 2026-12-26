@@ -34,7 +34,7 @@ test('the builder entry carries every name of every module it re-exports', async
     'properties-panel.js', 'typed-value.js', 'element-editor.js', 'mode-types.js',
     'build-tools.js', 'build-palette.js', 'lasso.js', 'extrude.js', 'sculpt-tools.js', 'gumball.js',
     'build-select.js', 'build-picking.js', 'build-overlay.js', 'build-camera.js',
-    'build-clipboard.js', 'build-history.js',
+    'build-clipboard.js', 'build-history.js', 'build-mode.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -61,6 +61,9 @@ test('the panel is on the builder entry and not on the runtime entry', () => {
     // reads worlds has no pointer over one, no outline to draw round what is
     // under it, no view to move and nothing to undo.
     'placementAt', 'pickGround', 'placementOutline', 'createBuildCamera', 'copiedPlacement', 'pushHistory',
+    // And the session, for the same reason once more: a game that only reads
+    // worlds has no draft in hand, no tool live and nothing to accept.
+    'createBuildState', 'openBuildMode', 'acceptDraft', 'chooseBuildTool', 'chooseBuildVehicle',
   ]) {
     assert.equal(typeof builder[name], 'function', `the builder entry does not carry ${name}`);
     assert.equal(name in environment, false, `the runtime entry carries ${name}, which is the panel`);

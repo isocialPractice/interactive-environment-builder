@@ -995,8 +995,9 @@ again.
     would refuse **the whole world** - its ground, its buildings, its roads -
     because one field says `city-car`. So the question is split:
     `isVehicleId(id)` is the field's own shape and is what every reader asks,
-    and `vehicleKnown(vehicles, id)` is a game's and is asked by no module of
-    this package. A world naming a kind this game has not got opens, is carried
+    and `vehicleKnown(vehicles, id)` is a game's own list. No *reader* asks the
+    second; the one place in the package that does is the vehicle tile's own
+    choice, which Phase 11 brought - see reading 23. A world naming a kind this game has not got opens, is carried
     and is written back untouched, which is what [the host
     contract](host.md#vehicles) already promised; a game wanting the stricter
     answer asks for it after the world is read. **Three things fell out of
@@ -1075,6 +1076,44 @@ again.
     keys the package declares is; or **it is not a case at all**, as the game's
     own key space is not. What is not an answer is quietly dropping it, which is
     why each of the three is named at the head of the file it was in.
+
+23. **One field, two gates: reading a world's vehicle and choosing one are not
+    the same question.** Read when the session was copied. Reading 18 split
+    `isPlaneId` into the field's own shape and the game's own list, and said
+    that `vehicleKnown` is "asked by no module of this package". That was true
+    of the readers and is no longer true of the session: `chooseBuildVehicle`
+    asks it, because the vehicle tile offers a card for each kind a game
+    registered and a choice naming a kind with no card behind it could not have
+    come from the tile. `openCanvas`, reading the field off a kept or loaded
+    world, still asks only `isVehicleId` and carries whatever it finds. So the
+    two readings are not "the package's and the game's" but **the reader's and
+    the chooser's**, and the host contract's row says so now. The general
+    reading: a value that is carried loosely on the way in may still be held
+    tightly where somebody picks it, and a package that holds both ends at the
+    same tightness either refuses other games' worlds or offers cards it has
+    not got.
+24. **A module may go whole and still be one import short of its own phase.**
+    Read when the session was copied. `js/build-mode.js` asks
+    `js/starter-worlds.js` for exactly one reading - a find by id - and that
+    module is Phase 12's. Three answers were open: bring the module early, which
+    takes a phase's work out of its phase; leave the import dangling, which the
+    boundary check refuses and should; or write the one reading locally,
+    unexported, and let Phase 12's import replace it. The third is what Phase 5
+    already did when it took the condition names as a reader option until
+    `js/world-conditions.js` arrived, and it is what this phase did. **A
+    stand-in is honest only while it is named as one**: the local says which
+    phase closes it, `port-map.json` carries it in the renames table, and
+    nothing exports it, so no host can come to depend on the package's copy of
+    a reading that is about to move.
+25. **Three imports the source never used came with the copy, and a copy is
+    where you find them.** Read when the session was copied. `js/build-mode.js`
+    imports `assetRef`, `SCULPT_REGION_GESTURE` and `sculptTool` and calls none
+    of the three - `sculptTool` only ever appears as `state.sculptTool`, which
+    is a field. They were dropped. The reading is not about these three: it is
+    that **a port is the one time anybody reads a 3,418 line module top to
+    bottom**, and the things worth carrying out of that reading are the ones no
+    check can see. A dead import breaks nothing and costs nothing, which is
+    exactly why it survives every other kind of attention.
 
 
 ## What this page does not decide

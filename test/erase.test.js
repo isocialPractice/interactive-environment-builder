@@ -3,23 +3,26 @@
  * out of that, and the two things kept beside the heights that a cut has to
  * mean more for: the sea's line and the strip.
  *
- * Ten cases of the source's own version of this file are not here yet, each
- * waiting on a module a later phase brings:
+ * Twenty-seven of the source's twenty-eight cases, with one of the package's
+ * own beside them.
  *
- * Nine cases of the source's own version of this file are not here yet, each
- * waiting on a module a later phase brings: the nine under `Erase, the tool`
- * and `Deselect from anywhere` drive the tool, the dock and the popup through
- * the builder's own session, which is `js/build-tools.js`, `js/build-mode.js`,
- * `js/build-panel.js`, `js/build-select.js`, `js/gumball.js` and
- * `js/build-camera.js` - the phases that bring the tools, build mode, the panel
- * and selection.
+ * Ten waited when Phase 4 wrote this file. The first came back in Phase 7, with
+ * the templates it needed: a placed group reached into member by member and its
+ * strip taken by name. Phase 11 brings eight of the remaining nine with the
+ * session - the tool, the batch a stroke begins and the way `alt` turns it, the
+ * canvas drawn with a batch in hand, and the popup a right click on the
+ * selection opens - two of them rewritten as the half that is the package's:
+ * what the dock *draws* for Erase and for a committed batch is
+ * `js/build-panel.js`'s and arrives in Phase 12, where this file's own note
+ * says so at each.
  *
- * The tenth came back in Phase 7, with the templates it waited on: a placed
- * group is reached into member by member and its strip taken by name.
+ * The one still waiting is **"every panel carries DESELECT while something is
+ * selected, and none does without"**, which reads every tool's dock and nothing
+ * else: Phase 12 brings it whole. That a selection is live, and that `DESELECT`
+ * drops it, is held below without the dock.
  *
- * Nothing else was dropped: nineteen of the twenty below are the whole of what
- * this file says about the arithmetic. The twentieth was written here while the
- * lock was a parameter, and now holds what the outliner answers.
+ * The case that is the package's own was written here while the lock was a
+ * parameter, and holds what the outliner answers.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +35,18 @@ import { applyFootprintedElement, cutSampler } from '../js/environment/footprint
 import { footprintWeight, placeFootprint } from '../js/environment/footprints.js';
 import { placementLocked } from '../js/outliner.js';
 import { placeTemplate } from '../js/templates.js';
+import {
+    buildTool, isEraseTool, isStrokeTool, isChoosableTool, toolBrush, toolElementRows, toolRanges, strokeStamp,
+    paintStamp, PAINT_BRUSH, ERASE_ELEMENT_ROWS
+} from '../js/build-tools.js';
+import {
+    createBuildState, openBuildMode, beginCanvas, chooseBuildTool, strokeValues, setStrokeValues, layStroke,
+    acceptDraft, buildDraft, committedPlacements, setSelection, deselect, selectionLive, requestLeave, answerConfirm,
+    openDeselectPopup, deselectPopup, closeDeselectPopup, samePlacement, dropDraft,
+    CONFIRM_STAY, BUILD_FROM_TITLE
+} from '../js/build-mode.js';
+import { placementAt, placementReach } from '../js/build-select.js';
+import { gumballKind, boundHandles, GUMBALL_FLAT } from '../js/gumball.js';
 import {
     ERASE_TYPE, ERASE_ALL, ERASE_TARGETS, ERASE_RANGES, isErase, eraseConfig, erases, eraseRegion, resolveErasures,
     placementRanges
@@ -62,6 +77,20 @@ function splitBy(field, footprint) {
 }
 
 const MOUNTAIN = { type: 'mountain', config: { count: 6, height: [300, 400], radius: [1500, 2500] } };
+
+/** A session open on a canvas with a tool live. */
+function onCanvas(tool = 'erase', environment = 'highlands') {
+    const state = createBuildState();
+    openBuildMode(state, BUILD_FROM_TITLE);
+    beginCanvas(state, environment);
+    if (tool) chooseBuildTool(state, tool);
+    return state;
+}
+
+const LINE = [[-3000, 0], [3000, 0]];
+
+/** The region a selection covers in these cases. */
+const SELECTION = { kind: 'rect', x: 0, z: 0, width: 4000, depth: 4000, feather: 0 };
 
 // --- The erase batch -------------------------------------------------------------------------
 
@@ -395,4 +424,157 @@ test('a placement drawn through a cut alone still takes the stream it always too
     applyFootprintedElement(field, { ...MOUNTAIN, cut: [{ footprint: ACROSS, strength: 1, kept: [] }] }, random);
     applyElement(other, MOUNTAIN, counted);
     assert.equal(draws, plain);
+});
+
+
+// --- Erase, the tool -----------------------------------------------------------------------------
+
+test('Erase is built: a stroke tool laying an erase batch with the paint brush, its rows what it takes and how much', () => {
+    const tool = buildTool('erase');
+    assert.equal(tool.element, ERASE_TYPE);
+    assert.equal(tool.heading, 'ERASE');
+    assert.equal(tool.mindsLasso, true);
+    assert.equal(isEraseTool('erase'), true);
+    assert.equal(isStrokeTool('erase'), true);
+    assert.equal(isChoosableTool('erase'), true);
+    assert.equal(toolBrush(tool), PAINT_BRUSH);
+    assert.deepEqual(toolElementRows(tool), ERASE_ELEMENT_ROWS);
+    assert.deepEqual([...ERASE_ELEMENT_ROWS], ['target', 'strength']);
+    assert.equal(toolRanges(tool), ERASE_RANGES);
+    assert.equal(toolRanges(buildTool('select')), null);
+    assert.deepEqual(strokeStamp(tool, { size: 20, edge: 'soft' }, 10), paintStamp({ size: 20, edge: 'soft' }, 10));
+    for (const id of ['select', 'paint', 'grass']) assert.equal(isEraseTool(id), false, id);
+});
+
+test('Erase\'s panel starts at ALL, whole, and the hard round 25 pixel brush', () => {
+    const state = onCanvas();
+    assert.deepEqual(strokeValues(state), { target: 'all', strength: 1, tip: 'round', edge: 'hard', size: 25 });
+    // What the dock draws from those - the five rows, their labels and the
+    // headings over them - is `js/build-panel.js`\'s, in Phase 12.
+});
+
+test('the first erase stroke begins a batch that takes, or with alt one that puts back', () => {
+    const state = onCanvas();
+    setStrokeValues(state, { target: 'grass', strength: 0.5 });
+    assert.equal(layStroke(state, LINE, paintStamp({}, 20), { size: SIZE }), true);
+    const batch = buildDraft(state);
+    assert.equal(batch.type, ERASE_TYPE);
+    assert.deepEqual(batch.config, { target: 'grass', strength: 0.5 });
+
+    const back = onCanvas();
+    layStroke(back, LINE, paintStamp({}, 20), { size: SIZE, alt: true });
+    assert.deepEqual(buildDraft(back).config, { target: 'all', strength: 1, restore: true });
+});
+
+test('a stroke the batch\'s own way joins it, and one the other way is cut out of it', () => {
+    const state = onCanvas();
+    const stamp = { width: 800, depth: 800, corner: 400 };
+    layStroke(state, LINE, stamp, { size: SIZE });
+    layStroke(state, [[0, 2000], [0, 2500]], stamp, { size: SIZE });
+    assert.equal(buildDraft(state).footprint.of.op, 'union');
+    assert.equal(layStroke(state, [[0, -500], [0, 500]], stamp, { size: SIZE, alt: true }), true);
+    const footprint = buildDraft(state).footprint;
+    assert.equal(footprint.of.op, 'subtract', 'an overshoot taken back');
+    assert.equal(footprintWeight(footprint, 0, 0), 0, 'where the alt stroke went, nothing is erased');
+    assert.ok(footprintWeight(footprint, -2000, 0) > 0, 'and the rest of the stroke still is');
+
+    const back = onCanvas();
+    layStroke(back, LINE, stamp, { size: SIZE, alt: true });
+    layStroke(back, [[0, -500], [0, 500]], stamp, { size: SIZE, alt: true });
+    assert.equal(buildDraft(back).footprint.of.op, 'union', 'a put-back batch grows with alt');
+    layStroke(back, [[0, -500], [0, 500]], stamp, { size: SIZE });
+    assert.equal(buildDraft(back).footprint.of.op, 'subtract', 'and is cut by a stroke without it');
+
+    const grass = onCanvas('grass');
+    layStroke(grass, LINE, { width: 400, depth: 400, corner: 0 }, { size: SIZE });
+    layStroke(grass, LINE, { width: 400, depth: 400, corner: 0 }, { size: SIZE, alt: true });
+    assert.equal(buildDraft(grass).footprint.of.op, 'union', 'alt means nothing to a cover stroke');
+});
+
+test('a committed erase batch is picked by its strokes and held on the Flat gumball', () => {
+    const batch = { ...erase(placeFootprint(ACROSS), { target: 'grass', strength: 0.5 }) };
+    assert.equal(placementAt([batch], 0, 0, SIZE), 0);
+    assert.equal(placementAt([batch], 0, 5000, SIZE), null);
+    assert.ok(placementReach(batch, SIZE)(0, 0) > 0);
+    assert.equal(gumballKind(ERASE_TYPE), GUMBALL_FLAT);
+    assert.ok(boundHandles(batch).some(handle => handle.id === 'move-uniform'), 'its centre moves it');
+
+    assert.equal(samePlacement(batch, { ...batch, config: { target: 'grass', strength: 0.5, restore: false } }), true);
+    assert.equal(samePlacement(batch, { ...batch, config: { target: 'grass', strength: 0.4 } }), false);
+    // The holder the dock edits it through, and the two rows it draws, are
+    // `js/build-panel.js`\'s, in Phase 12. Which two rows a batch has is already
+    // held above, in `placementRanges`.
+});
+
+test('the canvas is drawn with what an erase batch in hand takes', () => {
+    const state = onCanvas('mountain', 'blank-canvas');
+    dropDraft(state, { x: 0, y: 0, z: 0 });
+    acceptDraft(state);
+    chooseBuildTool(state, 'erase');
+    layStroke(state, [[-2000, 0], [2000, 0]], { width: 3000, depth: 3000, corner: 1500 }, { size: SIZE });
+    const placements = committedPlacements(state);
+    const raised = buildEnvironment(getEnvironment('blank-canvas'), { size: SIZE, segments: SEGMENTS, elements: placements });
+    const taken = buildEnvironment(getEnvironment('blank-canvas'), { size: SIZE, segments: SEGMENTS, elements: [...placements, buildDraft(state)] });
+    const bare = buildEnvironment(getEnvironment('blank-canvas'), { size: SIZE, segments: SEGMENTS, elements: [] });
+    const middle = (SEGMENTS / 2) * (SEGMENTS + 1) + SEGMENTS / 2;
+    assert.ok(raised.height[middle] - bare.height[middle] > 50, 'a mountain at the middle');
+    assert.ok(near(taken.height[middle], bare.height[middle]), 'and the stroke in hand takes it');
+});
+
+// --- Deselect from anywhere ------------------------------------------------------------------------
+
+// `every panel carries DESELECT while something is selected, and none does
+// without` reads every tool\'s dock, and waits for Phase 12 whole.
+
+test('a right click on the selection opens the popup there, and nowhere else does', () => {
+    const state = onCanvas('paint');
+    assert.equal(openDeselectPopup(state, { x: 300, y: 200 }), false, 'nothing selected, nothing to offer');
+    setSelection(state, SELECTION);
+    assert.equal(openDeselectPopup(state, { x: 300, y: 200 }, false), false, 'off the selection');
+    assert.equal(openDeselectPopup(state, { x: NaN, y: 200 }), false);
+    assert.equal(openDeselectPopup(state, { x: 300, y: 200 }), true);
+    const at = deselectPopup(state);
+    assert.deepEqual(at, { x: 300, y: 200 });
+    at.x = 0;
+    assert.deepEqual(deselectPopup(state), { x: 300, y: 200 }, 'a copy');
+
+    assert.equal(deselect(state), true, 'DESELECT on it is the panel\'s answer');
+    assert.equal(selectionLive(state), false);
+    assert.equal(deselectPopup(state), null, 'and shuts it');
+    setSelection(state, SELECTION);
+    assert.equal(deselectPopup(state), null, 'for good: a new selection does not bring it back');
+});
+
+test('the popup is shut by a press off it, Escape, a tool change, a question and a new canvas', () => {
+    const state = onCanvas('grass');
+    setSelection(state, SELECTION);
+    openDeselectPopup(state, { x: 1, y: 1 });
+    assert.equal(closeDeselectPopup(state), true);
+    assert.equal(closeDeselectPopup(state), false, 'shut is shut');
+    assert.equal(selectionLive(state), true, 'shutting it drops nothing');
+
+    openDeselectPopup(state, { x: 1, y: 1 });
+    chooseBuildTool(state, 'sand');
+    assert.equal(deselectPopup(state), null, 'a tool change');
+
+    openDeselectPopup(state, { x: 1, y: 1 });
+    requestLeave(state);
+    assert.equal(deselectPopup(state), null, 'a question');
+    assert.equal(openDeselectPopup(state, { x: 1, y: 1 }), false, 'and none opens under one');
+    answerConfirm(state, CONFIRM_STAY);
+    assert.equal(deselectPopup(state), null, 'nor comes back after it');
+
+    // A tool change with an edit in hand asks first; the popup does not come
+    // back once the question is answered.
+    layStroke(state, LINE, { width: 400, depth: 400, corner: 0 }, { size: SIZE });
+    openDeselectPopup(state, { x: 1, y: 1 });
+    chooseBuildTool(state, 'grass');
+    assert.equal(deselectPopup(state), null, 'held under the question');
+    answerConfirm(state, CONFIRM_STAY);
+    assert.equal(deselectPopup(state), null, 'and shut once it is answered');
+
+    openDeselectPopup(state, { x: 1, y: 1 });
+    state.screen = 'picker';
+    beginCanvas(state, 'lakeside');
+    assert.equal(state.popup, null, 'a new canvas');
 });

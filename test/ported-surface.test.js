@@ -35,6 +35,7 @@ import * as buildOverlay from '../js/build-overlay.js';
 import * as buildCamera from '../js/build-camera.js';
 import * as buildClipboard from '../js/build-clipboard.js';
 import * as buildHistory from '../js/build-history.js';
+import * as buildMode from '../js/build-mode.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -58,6 +59,7 @@ const COUNTED = {
     startPoint: 20, assetFit: 54, conditions: 18, modeTypes: 7,
     buildTools: 58, buildPalette: 10, lasso: 25, extrude: 21, sculptTools: 18, gumball: 30,
     buildSelect: 25, buildPicking: 8, buildOverlay: 49, buildCamera: 51, buildClipboard: 5, buildHistory: 15,
+    buildMode: 208,
 };
 
 /**
@@ -97,6 +99,13 @@ const STANDING_IN = {
     // so the game's - `docs/host.md` carries the row - which is why this one
     // does not close in a later phase the way the six above did.
     buildCamera: ['DEFAULT_TILE_REACH'],
+    // Phase 11, and both are the registry handed to a session rather than a
+    // stand-in for a module still to come. The source reads its own five
+    // aeroplanes straight out of a module it imports; a package cannot, so the
+    // kinds a game registered are handed in the way the loaded models and the
+    // shipped worlds already were, with a getter beside the setter. Neither
+    // closes in a later phase: what a car is stays the game's.
+    buildMode: ['setRegisteredVehicles', 'registeredVehicles'],
 };
 
 /**
@@ -119,7 +128,7 @@ test('every export the host module had came across', () => {
         elements, footprints, footprinted, erase, sculpt, presets, file, io, panel, typed, editor,
         objects, templates, prefabs, roads, shapes, outliner, startPoint, assetFit, conditions, modeTypes,
         buildTools, buildPalette, lasso, extrude, sculptTools, gumball,
-        buildSelect, buildPicking, buildOverlay, buildCamera, buildClipboard, buildHistory,
+        buildSelect, buildPicking, buildOverlay, buildCamera, buildClipboard, buildHistory, buildMode,
     };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];

@@ -16,19 +16,24 @@ its context survives being archived.
       All three are live: the home page reads `pass 335`, the boundary page
       carries twelve readings, and the host page carries the format rows.
   - From: version.control = null
-- [ ] Verify the site's own pages deployed with the panel: the home page should
+- [x] Verify the site's own pages deployed with the panel: the home page should
       read `pass 464`, the boundary page should carry fourteen readings and name
       `js/support/panel-fields.js` in its `settings.js` and `config.js` rows, and
       the host page should carry three filled rows under The screen - the field
       kinds, the two marks and the gradient bounds.
-      Five phases have landed since this was queued and three of its figures have
-      moved with them: the home page now reads `pass 844` and the boundary page
-      carries twenty-two readings. Read the test count and the reading count as
-      those, not as the ones above. The two named rows and the three filled rows
-      are unchanged and are still what to look for, and the host page's The
-      screen carries six more rows besides - the keys the camera and the
-      selection claim, which press drives the view, and what the package asks
-      nothing for.
+      Verified at Phase 10's figures, which is what was live when it was read:
+      the home page reads `pass 844`, the boundary page carries twenty-two
+      readings and names `js/support/panel-fields.js` five times, and the host
+      page carries all three filled rows under The screen.
+  - From: version.control = null
+- [ ] Verify the site's own pages deployed with the session: the home page should
+      read `pass 1042`, the boundary page should carry twenty-five readings -
+      the three Phase 11 added are one field read by two gates, a module one
+      import short of its own phase, and three dead imports found by copying -
+      and the host page should carry the five new rows under The world (whether
+      the builder may open, the models somebody loaded, the worlds the game
+      ships, when work is kept without asking, and how far a snap moves) and the
+      new row under The screen (which modifier reaches Select).
   - From: version.control = null
 
 ## The Builder

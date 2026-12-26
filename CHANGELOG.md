@@ -146,3 +146,28 @@ file. The format is based on
 - What going back puts back: whole worlds rather than acts reversed, capped at
   fifty, with a run that makes a sequence of presses one step - so one drag of a
   handle is one step, pushed when it is accepted and not while it is made.
+- The build session itself, which is the editor's state machine and the one
+  thing every tool, every panel and every press reads: whether the builder is
+  open and which of its two screens is showing, the tool in hand and the tool a
+  held key reaches without leaving it, the edit in hand and what has been
+  committed, the placement picked up again and the several selected together,
+  the clipboard, the region a lasso drew, the stages an extrusion passes
+  through, the undo stack, and the two questions asked before work is settled or
+  the builder is left.
+- What a game hands a session, each with a getter beside its setter: the kinds
+  its players travel in, the models somebody loaded, the worlds it ships, the
+  moments work is kept without being asked about, and how far a snap moves. A
+  session fetches nothing and reads no screen, and one handed none of them still
+  builds a world.
+- A world built in one game opens in another, which is now true of the editor
+  as well as of the reader: a session reading a kept or loaded world holds its
+  vehicle to being an id and carries whatever it says, and the tile that chooses
+  one offers a card only for a kind this game registered. Reading a field and
+  choosing one are two questions, and a builder that asked them at one
+  tightness would either refuse other games' worlds or offer cards it has not
+  got.
+- Work kept without the question being asked, at whichever of three moments a
+  game's settings named - the next press that draws, the way out, another tool -
+  with a stroke tool's strokes joined into the one placement they would have
+  been accepted by hand as, and nothing else joined, because a mountain or a
+  strip is one thing where it stands.

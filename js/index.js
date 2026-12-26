@@ -103,3 +103,15 @@ export * from './build-overlay.js';
 export * from './build-camera.js';
 export * from './build-clipboard.js';
 export * from './build-history.js';
+
+// The session itself: whether the builder is open, which of its two screens is
+// showing, the tool in hand, the edit in hand and what has been committed, the
+// two questions asked before work is settled, the selection, the world's own
+// entry and conditions, and the lists a game hands in - the kinds its players
+// travel in, the models they have loaded and the worlds it ships.
+//
+// Whole, for the reason the tools are whole: it is the state machine a host
+// drives, and the layer that drives it from the pointer and the keyboard is
+// Phase 14's. 210 names, and not one of them collides with another module's -
+// `test/entry.test.js` is what holds that true as later phases add to it.
+export * from './build-mode.js';

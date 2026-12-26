@@ -242,7 +242,7 @@
       "phase": 4,
       "version": "f4b9083d302c071c8f9a31ecc1ee68a7622a2e55",
       "disposition": "remove",
-      "note": "Eighteen of its twenty-eight cases - the whole of the arithmetic - and one written here for the lock parameter. The ten left behind drive the tool, the dock and the popup through the session, or place a template; the file's own header names each and the phase that brings it."
+      "note": "Twenty-seven of its twenty-eight cases, with one written here for the lock parameter, arrived over three phases. Phase 4 brought eighteen - the whole of the arithmetic - and left ten waiting on modules later phases bring. Phase 7 brought the nineteenth with the templates: a placed group reached into member by member and its strip taken by name. Phase 11 brought eight with the session - the tool, the batch a stroke begins and the way alt turns it, the canvas drawn with a batch in hand, and the popup a right click on the selection opens - two of them rewritten as the half that is the package's, the dock's share of each going to Phase 12 with the panel. One case still waits, and it is the dock and nothing else: that every tool's dock carries DESELECT while something is selected. The file's own header names it."
     },
     {
       "from": "test/sculpt.test.js",
@@ -846,11 +846,92 @@
       "version": "1397fe35a5eeca96b0fcbaa8259a08f9e1b41528",
       "disposition": "remove",
       "note": "Eight of the source's twenty-six cases: the grid the overlay draws round the pointer, where its lines fall, that it stands still while the pointer crosses a cell, and the step it is drawn at where a cell of the step it snaps to would be too small to see. The other eighteen are the two sizes, which are rows of the builder's settings (Phase 12), and what a drag actually snaps to (Phase 11)."
+    },
+    {
+      "from": "js/build-mode.js",
+      "to": "js/build-mode.js",
+      "kind": "module",
+      "phase": 11,
+      "version": "5ac5c53537bb878dbe1cebc84822d60ef56e19fa",
+      "disposition": "remove",
+      "note": "The editor's state machine, and the largest single file the port brings: 3,418 lines, copied whole. Two hundred and eight names across, five of them renamed and the rest under the names they had, plus two the package needed: setRegisteredVehicles and registeredVehicles, the kinds a game registered handed to a session the way the loaded models and the shipped worlds already were. Three imports the source never used were dropped - assetRef, SCULPT_REGION_GESTURE and sculptTool, none of them called anywhere in the file. Splitting the module is the new repository's own roadmap item, which Phase 19 writes, and not this port's work."
+    },
+    {
+      "from": "test/build-mode.test.js",
+      "to": "test/build-mode.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "993da2d25d33c4c1ae2a08ae520a6dc33572a8c2",
+      "disposition": "remove",
+      "note": "Seventy-two of the source's seventy-four cases. The two left out each ask the game a question - whether anything else has taken the key the builder opens on, and whether its own reserved-key guard names the builder as what that key does - and the file's own header names both and says which row of docs/host.md answers them. Eight imports the source never read were dropped with them, all of them the save and load names test/save-load.test.js exercises."
+    },
+    {
+      "from": "test/auto-accept.test.js",
+      "to": "test/auto-accept.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "04078d3028553ec103fb51269bb0aca9b0823181",
+      "disposition": "remove",
+      "note": "All fifteen of the source's cases. Phase 10 wrote no file for it and said so: every one of them drives the session, which arrives here."
+    },
+    {
+      "from": "test/placed-mountain.test.js",
+      "to": "test/placed-mountain.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "8dcfc750d90d68f09a3846b6a56ca350ae5b121b",
+      "disposition": "remove",
+      "note": "Eighteen of the source's twenty-two cases. The four left out are the dock's - the ground risen under a click read through canvasElements, the rows a draft's panel draws, the count a mountain that was never dropped keeps, and a stepped value not putting a moved mountain back - and wait for js/build-panel.js in Phase 12. Two imports went with those cases, being read by nothing else in the file."
+    },
+    {
+      "from": "test/paint.test.js",
+      "to": "test/paint.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "2fa911655f68aca63301c2acdace96a223552538",
+      "disposition": "remove",
+      "note": "Thirty-five of the source's thirty-seven cases, two of them rewritten as the half that is the package's. The two left out are Free Paint's dock whole - its three sections and its holder - and the two rewritten keep every colour the picker reads and every figure a row steps, leaving the CSS gradient a band is drawn as and the figure a field shows to js/panel-view.js in Phase 12. One import the source never read was dropped, as Phase 9 dropped three."
+    },
+    {
+      "from": "test/drawn-water.test.js",
+      "to": "test/drawn-water.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "f4ca9207102fd256d9c3fce69e480966f6889aaf",
+      "disposition": "remove",
+      "note": "Twenty-two of the source's twenty-four cases. One waits for the swell the sea's own drawing declares, which is Phase 13 - the step across a tile seam is held against nothing else, and the line being level across it is held by the case before it. The other reads a draft's rows through the dock, in Phase 12. One import went with the dock's case."
+    },
+    {
+      "from": "test/surfaces.test.js",
+      "to": "test/surfaces.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "590045e229dd9bd7502884e35e35acfb95ae1ea6",
+      "disposition": "remove",
+      "note": "Fourteen of the source's fifteen cases, three of them rewritten as the half that is the package's: which surface a click chooses and what an eye dropper pressed on a row fills are the session's and are here, where the rows and actions the dock draws for them wait for Phase 12. The one left out is the dock's actions and nothing else."
+    },
+    {
+      "from": "test/save-load.test.js",
+      "to": "test/save-load.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "52a91264273b1a74ebca819c6cd3b472111dee5f",
+      "disposition": "remove",
+      "note": "Seven of the source's twenty-two cases: the session's half, whole - the question a load asks, what counts as a build it would take away, what a save writes, and the name it is written under. Of the fifteen left, six read the world the browser keeps (js/loaded-world.js, Phase 12), eight are the game's own settings screen, which docs/boundary.md leaves with the game, and one is SAVE / LOAD's dock (Phase 12). One case reads differently here: a world written and read back comes back with the half of each row a file carries, because Phase 6 split the row and the document builds its own half - the case says so where it stands."
+    },
+    {
+      "from": "test/insert-plane.test.js",
+      "to": "test/world-entry.test.js",
+      "kind": "test",
+      "phase": 11,
+      "version": "de02695a3d28db17713f406e925b1077ec3eb600",
+      "disposition": "keep",
+      "note": "Five of the source's fifty-three cases, with two of the package's own beside them: the session's half of that file, which is where the world's start point and its vehicle are set. Phase 7 took six of the file to test/start-point.test.js, Phase 8 two to test/vehicles.test.js and Phase 9 one to test/build-tools.test.js; nine are the dock, the panel and the page's handlers, in Phases 12 and 14; and thirty are flight and stay with the game. The file keeps its place there until Phase 14, which is the last phase that reads it. The two cases written here are the registry handed to a session, and the phase's own whole-world case: a small world built through six tools, saved as a file and read back placement for placement."
     }
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7, 8, 9, 10",
+    "phase": "3, 5, 6, 7, 8, 9, 10, 11",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -1020,6 +1101,22 @@
     },
     "js/build-history.js": {
       "note": "Nothing renamed. All fifteen names came across as they were. Three comments were rewritten: what a snapshot holds and which acts push their own step each said `the plane` and say `the vehicle`, and the spelling of redo a Windows keyboard reaches for first no longer names who is at it."
+    },
+    "js/build-mode.js": {
+      "buildPlane": "buildVehicle",
+      "chooseBuildPlane": "chooseBuildVehicle",
+      "buildRunwayTemplate": "buildStripTemplate",
+      "runwayCard": "stripCard",
+      "chooseRunwayTemplate": "chooseStripTemplate",
+      "state.runwayTemplate": "state.stripTemplate",
+      "sessionFlight": "sessionPlay",
+      "flightEditable": "playEditable",
+      "beginCanvas's `flight` argument": "beginCanvas's `play` argument, as Phase 6 renamed keepBuiltWorld's",
+      "flyable": "vehicleCardOffered, which asks the registry where the source asked its own five aeroplanes",
+      "note": "Five names the package publishes, four it does not, and one argument. The strip family follows Phase 7, which made RUNWAY_TEMPLATES into STRIP_TEMPLATES; the `flight` family follows Phase 6, which made the `flown` family `played`. Everything a world file carries is untouched: the session holds the world's vehicle in `state.plane` and hands it back under that key, the use keys `plane`, `city` and `runway` are read as they are, `fliesLike` is unchanged, and the tool ids `plane`, `city` and `runway` and the template ids `basic-runway` and `basic-airport` are the data the tool table and the templates carry. The tile's own words - INSERT PLANE, RUNWAY - are Phase 9's row of the tool table and are Phase 17's to take from the host.",
+      "the vehicle registry": "setRegisteredVehicles and registeredVehicles, written new: the source imports its own js/planes.js and reads the five straight out of it, which a package cannot. The kinds are handed to a session the way the loaded models and the shipped worlds already were, with a getter beside the setter, and a session handed none is handed NO_VEHICLES.",
+      "starterWorld": "a stand-in here until js/starter-worlds.js arrives in Phase 12. The session asks that module for one reading, a find by id; the local is unexported and goes when the module lands, the way js/environment-file.js took its condition names as an option until js/world-conditions.js arrived.",
+      "isPlaneId": "two readings, as Phase 8 split it: openCanvas holds a kept world's field to being an id with isVehicleId and carries whatever it says, and chooseBuildVehicle offers only what vehicleKnown says the game registered. Reading a field and choosing one are two questions, and the source asked them both of one list."
     }
   }
 }
