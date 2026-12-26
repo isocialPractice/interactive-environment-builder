@@ -9,44 +9,60 @@
  * stroke is committed as - is driven through the builder's own session in the
  * source, and waits here on the phases that bring that.
  *
- * Forty-three cases of the source's own version of this file are not here yet:
+ * Twenty-nine cases of the source's own 112 are not here yet, and every one of
+ * them drives a session, a dock or a selection: `js/build-mode.js`,
+ * `js/build-panel.js`, `js/build-select.js` and `js/build-camera.js`, which
+ * arrive in Phases 10, 11 and 12. They are the cases under `The session` and
+ * `Picking Flatten's level off the ground`, the one of `The file` that lays its
+ * stroke through a session, the two that pick a stroke or a region with Select,
+ * the one that lays through both doors with a tool that is not built, and the
+ * one that steps a brush only where a brush is live.
  *
- * - **Forty-two** drive the session, the palette tile, the flyout or the dock:
- *   `js/build-mode.js`, `js/build-panel.js`, `js/build-tools.js`,
- *   `js/sculpt-tools.js`, `js/mode-types.js`, `js/build-camera.js`,
- *   `js/build-select.js` and `js/gumball.js`, which are the phases that bring
- *   the tools, selection, build mode and the panel. They are the twenty-six
- *   under `The session` and `Picking Flatten's level off the ground`, with the
- *   one of `The file` that lays its stroke through a session; the five at the
- *   head of the file that read the tile, its mark, its cards and its flyout;
- *   the five that read a tool's own panel rows; the two that read the step a
- *   drag is gathered at; the one that steps the brush with `[` and `]`; the
- *   two that pick a stroke or a region with Select; and the one that lays
- *   through both doors with a tool that is not built.
- * The one that waited on `js/shapes.js` - `a region gesture draws one of four
- * shapes, carrying the band and the profile its rows name`, the only case about
- * a drag itself becoming a figure - came back in Phase 7 with the shapes, and
- * is below.
+ * Two that waited have come back:
+ *
+ * - **Phase 7**, with the shapes: `a region gesture draws one of four shapes,
+ *   carrying the band and the profile its rows name`, the only case about a
+ *   drag itself becoming a figure.
+ * - **Phase 9**, with the tools, thirteen of them: the five at the head of the
+ *   file that read the tile, its mark, its cards and its flyout; the five that
+ *   read a tool's own panel rows, which are `sculptPanelRows`; the two that
+ *   read the step a drag is gathered at; and the one that steps the brush with
+ *   `[` and `]`. One case here is this package's own, and no source case: the
+ *   two states the answer that picks a level is drawn in, which the source
+ *   reads through the dock.
  *
  * Two assertions of cases that are here wait as well, and say so where they
- * stood: the three modules that reach Flatten by name from outside the group,
- * and the two readings of the site's page about the group, which this
- * package's site does not have yet.
+ * stood: two of the three modules that reach Flatten by name from outside the
+ * group - `js/sculpt-tools.js`, the third, arrived in Phase 9 - and the two
+ * readings of the site's page about the group, which this package's site does
+ * not have yet.
  *
- * The seventy here are the whole of what the file says about the arithmetic and
- * about the ground a written stroke comes back as.
+ * The eighty-four here are the whole of what the file says about the
+ * arithmetic, about the tools as the palette offers them, and about the ground
+ * a written stroke comes back as.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    SCULPT_TYPE, SCULPT_TOOLS, SCULPT_BRUSH, SCULPT_BRUSH_ROWS, SCULPT_FALLOFFS, SCULPT_FULL_SHARE,
-    BUILT_SCULPT_TOOLS,
-    FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP,
-    sculptGesture, sculptRanges, sculptConfig,
+    SCULPT_TYPE, SCULPT_TOOLS, SCULPT_TOOL_IDS, SCULPT_GROUPS, SCULPT_GESTURES,
+    SCULPT_BRUSH, SCULPT_BRUSH_ROWS, SCULPT_FALLOFFS, SCULPT_FULL_SHARE,
+    BUILT_SCULPT_TOOLS, DEFAULT_SCULPT_TOOL, FLATTEN_LEVELS,
+    FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_ROWS, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP,
+    sculptGesture, sculptRanges, sculptConfig, isSculptToolId, sculptToolBuilt, sculptEdgeShown,
     sculptRings, sculptStamp, sculptSpacing, sculptStroke, sculptPoints, sculptFirstPoint, sculptCanvasPoints,
     sculptRegion, sculptRegionEdge, sculptHills, sculptTool,
     reshapeSculpt, pressedStrength, flattenLevel, applySculpt
 } from '../js/environment/sculpt.js';
+import {
+    SCULPT_HEADING, sculptToolArt, sculptToolName, sculptFlyoutTools, sculptGroupCards, sculptTileMark,
+    sculptPanelRows, sculptRowsHeading, brushKeyStep, stepSculptBrush,
+    BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, TOOL_FLYOUT_MARK, FLYOUT_HOLD_MS, LEVEL_PICK_ACTION, levelPickAction
+} from '../js/sculpt-tools.js';
+import {
+    SCULPT_TOOL, BUILD_TOOLS, BUILT_TOOLS, isSculptTool, isStrokeTool, toolBrush, strokeStamp, strokeStep,
+    STROKE_SAMPLE_PIXELS, buildTool, toolModes
+} from '../js/build-tools.js';
+import { modeType } from '../js/mode-types.js';
 import { readEnvironmentDocument, environmentDocument, ENVIRONMENT_VERSION } from '../js/environment-file.js';
 import { ENVIRONMENT_FORMAT } from '../js/support/format.js';
 import { buildEnvironment, getEnvironment } from '../js/environment/presets.js';
@@ -63,6 +79,9 @@ import { fileURLToPath } from 'node:url';
  * exports, and that claim has been wrong twice.
  */
 const sculptSource = readFileSync(fileURLToPath(new URL('../js/environment/sculpt.js', import.meta.url)), 'utf8');
+
+/** Any module of the package read as text, for what is written in it rather than exported from it. */
+const source = (name) => readFileSync(fileURLToPath(new URL(`../js/${name}`, import.meta.url)), 'utf8');
 
 /** A flat field to sculpt, so every height read off it is the stroke's own. */
 function flatField() {
@@ -84,6 +103,89 @@ function heightAt(field, x, z) {
 }
 
 // --- The group ------------------------------------------------------------------------
+
+test('Sculpt is a palette tile that is a group of tools, after Extrude and built', () => {
+    assert.equal(SCULPT_TOOL, 'sculpt');
+    assert.equal(isSculptTool(SCULPT_TOOL), true);
+    assert.equal(isSculptTool('extrude'), false);
+    assert.equal(buildTool(SCULPT_TOOL).element, SCULPT_TYPE);
+    assert.equal(buildTool(SCULPT_TOOL).heading, SCULPT_HEADING);
+    assert.equal(buildTool(SCULPT_TOOL).mindsLasso, true, 'so a stroke is clipped to a lasso like every other');
+    assert.ok(BUILT_TOOLS.includes(SCULPT_TOOL));
+    assert.equal(BUILD_TOOLS.findIndex(tool => tool.id === SCULPT_TOOL) - BUILD_TOOLS.findIndex(tool => tool.id === 'extrude'), 1);
+});
+
+test('it draws by dragging a stroke, as the cover tool and Free Paint do', () => {
+    assert.equal(isStrokeTool(SCULPT_TOOL), true);
+    // Its brush is the stroke's own configuration rather than a pixel brush,
+    // so `toolPlacement` keeps it: nothing is subtracted here.
+    assert.deepEqual(toolBrush(buildTool(SCULPT_TOOL)), {});
+    // And the stamp is read off the brush with the scale ignored, since a
+    // landscape brush is a radius on the ground.
+    const near = strokeStamp(buildTool(SCULPT_TOOL), { radius: 400, falloff: 'smooth' }, 1);
+    const far  = strokeStamp(buildTool(SCULPT_TOOL), { radius: 400, falloff: 'smooth' }, 27);
+    assert.deepEqual(near, far, 'the same brush is the same stamp however far off the camera stands');
+    assert.equal(near.width, 800);
+});
+
+test('every tool declares its group, its gesture and a mode type, and only the built ones are drawn', () => {
+    const groups = SCULPT_GROUPS.map(group => group.id);
+    assert.deepEqual(groups, ['shape', 'carve', 'weather', 'region']);
+    for (const tool of SCULPT_TOOLS) {
+        assert.ok(groups.includes(tool.group), `${tool.id} folds under a group the panel draws`);
+        assert.ok(SCULPT_GESTURES.includes(tool.gesture), `${tool.id} names a gesture`);
+        assert.equal(tool.label, tool.label.toUpperCase(), `${tool.id} is named the way the panels are`);
+        assert.ok(Object.isFrozen(tool), `${tool.id} cannot be rewritten by whoever reads it`);
+    }
+    assert.deepEqual(toolModes(SCULPT_TOOL).map(modeType), SCULPT_TOOL_IDS.map(id => `Sculpt terrain<${id}>`));
+    assert.equal(isSculptToolId('raise'), true);
+    assert.equal(isSculptToolId('hammer'), false);
+    assert.equal(sculptGesture('raise'), 'brush');
+    assert.equal(sculptGesture('hammer'), null);
+});
+
+// A card that does nothing is a card that does nothing with a picture on it.
+test('today the group offers six shaping tools, one carving tool, three weathering ones and three region ones', () => {
+    const drawn = ['raise', 'smooth', 'flatten', 'terrace', 'pinch', 'smudge', 'dig', 'noise', 'thermal',
+        'dunes', 'hills', 'plateau', 'coastline'];
+    assert.deepEqual(BUILT_SCULPT_TOOLS, drawn);
+    assert.equal(DEFAULT_SCULPT_TOOL, 'raise');
+    assert.equal(FLATTEN_TOOL, 'flatten');
+    for (const id of drawn) assert.equal(sculptToolBuilt(id), true, `${id} is drawn`);
+    // Slope is the one shaping tool still undrawn, and it is a line rather than
+    // a brush - which is why the shape group's cards skip over it.
+    assert.equal(sculptToolBuilt('slope'), false);
+    // Hydraulic erosion is the one region tool still undrawn, and it is the
+    // costliest of them rather than one the gesture does not reach.
+    assert.equal(sculptToolBuilt('hydraulic'), false);
+    assert.equal(sculptToolBuilt('hammer'), false);
+    assert.deepEqual(sculptFlyoutTools().map(tool => tool.id), drawn);
+    assert.deepEqual(sculptGroupCards().map(group => group.id), ['shape', 'carve', 'weather', 'region'],
+        'every group now has something built in it');
+    assert.deepEqual(sculptGroupCards().map(group => group.tools.length), [6, 1, 3, 3]);
+    // Handed a wider list, the flyout and the cards draw it - which is what
+    // lets a tool be tried before it joins the shipped list.
+    const all = SCULPT_TOOL_IDS;
+    assert.deepEqual(sculptGroupCards('raise', all).map(group => group.id), ['shape', 'carve', 'weather', 'region']);
+    assert.deepEqual(sculptFlyoutTools('raise', all).map(tool => tool.id), SCULPT_GROUPS.flatMap(
+        group => SCULPT_TOOLS.filter(tool => tool.group === group.id).map(tool => tool.id)
+    ), 'in the order the groups run');
+});
+
+test('each tool has a mark of its own, and the tile shows the tool chosen', () => {
+    assert.equal(sculptToolArt('raise'), 'assets/builder/sculpt-raise.svg');
+    assert.equal(sculptToolArt('hammer'), null);
+    assert.equal(sculptToolName('raise'), 'Raise and lower');
+    assert.equal(sculptToolName('hammer'), '');
+    assert.equal(sculptTileMark('raise'), 'assets/builder/sculpt-raise.svg');
+    assert.equal(sculptTileMark('smooth', ['raise', 'smooth']), 'assets/builder/sculpt-smooth.svg',
+        'whichever tool was chosen, so the tile says what a press on it would draw with');
+    assert.equal(sculptTileMark('hydraulic'), 'assets/builder/sculpt-raise.svg', 'a tool that is not drawn falls back to the first');
+    assert.equal(TOOL_FLYOUT_MARK, 'assets/builder/tool-flyout.svg');
+    assert.ok(FLYOUT_HOLD_MS > 250 && FLYOUT_HOLD_MS < 800, 'long enough not to read a click as a hold, short enough to answer');
+    // The drawings themselves arrive with Phase 15; `test/build-art.test.js`
+    // holds every one of these names against the list that phase is to bring.
+});
 
 /**
  * `FLATTEN_TOOL` carries a docstring saying it is declared so that neither of
@@ -119,18 +221,73 @@ test('the tool\'s id is written where it is declared and read through the consta
     assert.match(declared, /export const BUILT_SCULPT_TOOLS = Object\.freeze\(\[[^\]]*'flatten'[^\]]*\]\);/);
     assert.match(declared, /export const FLATTEN_TOOL = 'flatten';/);
 
-    // The source also holds that the three modules reaching Flatten from
-    // outside the group - `js/build-mode.js`, `js/build-panel.js` and
-    // `js/sculpt-tools.js` - reach it through `FLATTEN_TOOL` rather than
-    // restating the id, and that build mode holds a picked height to
-    // `sculptRanges(FLATTEN_TOOL).level`. None of the three is here yet, so
-    // the phases that bring them bring that half of this case with them. The
+    // And the modules that reach Flatten from outside the group reach it through
+    // `FLATTEN_TOOL` rather than restating the id. `js/sculpt-tools.js` is the
+    // first of the three to arrive; `js/build-mode.js` and `js/build-panel.js`
+    // come in Phases 11 and 12, with the half of this that also holds build
+    // mode's picked height to `sculptRanges(FLATTEN_TOOL).level`. The
     // extrusion's own `flatten` range is a different thing with the same name,
     // which is why the source asks this of those three rather than of all of
     // `js/`.
+    assert.doesNotMatch(code(source('sculpt-tools.js')), /'flatten'/,
+        'js/sculpt-tools.js should reach the tool through FLATTEN_TOOL rather than restating its id');
 });
 
 // --- The brush ------------------------------------------------------------------------
+
+test('the brush is four rows, and a tool adds its own after them', () => {
+    assert.deepEqual(SCULPT_BRUSH_ROWS, ['radius', 'strength', 'falloff', 'spacing']);
+    assert.deepEqual(Object.keys(sculptRanges('raise')), [...SCULPT_BRUSH_ROWS, 'height']);
+    assert.deepEqual(Object.keys(sculptRanges('smooth')), SCULPT_BRUSH_ROWS, 'a tool that declares none shows the brush alone');
+    assert.deepEqual(sculptRanges('hammer'), {}, 'and a name that is no tool shows nothing');
+    // A gesture that is declared and not built takes the brush, which is what
+    // every tool took before the region gesture was written.
+    assert.deepEqual(Object.keys(sculptRanges('canyon')), SCULPT_BRUSH_ROWS);
+
+    const { brush, own } = sculptPanelRows('raise');
+    assert.deepEqual(Object.keys(brush), SCULPT_BRUSH_ROWS);
+    assert.deepEqual(Object.keys(own), ['height']);
+    assert.deepEqual(Object.keys(sculptPanelRows('smooth').own), []);
+});
+
+/**
+ * A region is drawn by a drag that spans one rather than by a brush swept along
+ * a path, so the radius and the spacing have nothing to say about it and are
+ * not on its panel at all - and the shape it is filled with, and the band at
+ * its edge, are not on a brush's.
+ */
+test('a region tool is four rows too, and two of them are not the brush\'s', () => {
+    assert.deepEqual(SCULPT_REGION_ROWS, ['shape', 'edge']);
+    assert.deepEqual(SCULPT_REGION_SHAPES, ['ellipse', 'rectangle', 'free', 'triangle']);
+    assert.equal(SCULPT_REGION.shape.default, 'ellipse', 'a landform is round more often than it is square');
+
+    assert.deepEqual(Object.keys(sculptRanges('hills')),
+        ['shape', 'edge', 'strength', 'falloff', 'count', 'height', 'width', 'seed']);
+    assert.deepEqual(Object.keys(sculptRanges('dig')),
+        ['shape', 'strength', 'falloff', 'depth', 'slope', 'water', 'waterDepth'],
+        'and a tool that measures its own band carries no EDGE row');
+
+    const { brush, own } = sculptPanelRows('dig');
+    assert.deepEqual(Object.keys(brush), ['shape', 'strength', 'falloff']);
+    assert.deepEqual(Object.keys(own), ['depth', 'slope', 'water', 'waterDepth']);
+    assert.equal(sculptRowsHeading('dig'), 'REGION');
+    assert.equal(sculptRowsHeading('raise'), 'BRUSH');
+    assert.equal(sculptRowsHeading('hammer'), 'BRUSH', 'and a name that is no tool reads as the brush');
+
+    // The three that measure their own band, and the two that read the row.
+    for (const id of ['dig', 'plateau', 'coastline']) assert.equal(sculptEdgeShown(id), false, id);
+    for (const id of ['hills', 'dunes']) assert.equal(sculptEdgeShown(id), true, id);
+    assert.equal(sculptEdgeShown('raise'), false, 'a brush tool has no region band at all');
+    assert.equal(sculptEdgeShown('hammer'), false);
+
+    // Every row of both sets is gated on the gesture it belongs to, which is
+    // what a reader of the row needs and the guard on a tool whose gesture
+    // changes - `sculptRanges` is what keeps it off the panel.
+    assert.deepEqual(SCULPT_BRUSH.radius.when, { 'ctx.gesture': 'brush' });
+    assert.deepEqual(SCULPT_REGION.shape.when, { 'ctx.gesture': 'region' });
+    assert.deepEqual(SCULPT_REGION.edge.when, { 'ctx.edge': true },
+        'the band asks whether the tool reads the row, so it is live on a region picked by Select too');
+});
 
 /**
  * The band at a region's edge is the landform for three of the five, which is
@@ -174,6 +331,74 @@ test('SPACING is gated on the gesture, since a click has no path to space readin
     assert.equal(sculptSpacing({ radius: 800, spacing: 0.25 }), 200);
     assert.equal(sculptSpacing({ radius: 160, spacing: 0.05 }), GROUND_STEP, 'never less than a sample of the ground');
     assert.equal(sculptSpacing({ radius: 800 }), 200, 'the declaration fills in for a brush that names none');
+});
+
+/**
+ * `SPACING` was a row that moved nothing. The figure went into the file and was
+ * written onto the stroke, and three Smudge drags at 5%, 25% and 100% left
+ * ground 0.00 units apart, because the drag was gathered by
+ * `STROKE_SAMPLE_PIXELS` - a flat 6 **screen** pixels - and `sculptSpacing` had
+ * no caller at all. `strokeStep` is the caller, and it is what the ribbed smear
+ * came of: a path gathered by the camera is as coarse in world units as the
+ * zoom makes it.
+ */
+test('a brush\'s stroke is gathered at its own SPACING, and a tool with no spacing row at the flat pixel step', () => {
+    const brush = buildTool(SCULPT_TOOL);
+    // A distance on the ground - 100 units for the brush as it opens - turned
+    // into the pixels it comes to at the scale under the press.
+    assert.equal(sculptSpacing({ radius: 400, spacing: 0.25 }), 100);
+    assert.equal(strokeStep(brush, { radius: 400, spacing: 0.25 }, 1), 100, 'a unit a pixel in close, 100 pixels');
+    assert.equal(strokeStep(brush, { radius: 400, spacing: 0.25 }, 25), 4, 'and 25 units a pixel out, four');
+    assert.equal(strokeStep(brush, { radius: 400, spacing: 1 }, 25), 16, 'a wider spacing is a longer step');
+    assert.equal(strokeStep(brush, { radius: 400, spacing: 0.05 }, 25), GROUND_STEP / 25,
+        'floored at one sample of the ground, as `sculptSpacing` floors it');
+    assert.equal(strokeStep(brush, { radius: 400, spacing: 0.25 }, 1e6), 1,
+        'and never closer than a screen pixel, two readings a pixel apart being two readings of one place');
+
+    // The cover tools, Free Paint and Erase declare no spacing, so there is no
+    // distance on the ground for their strokes to be walked at.
+    assert.equal(STROKE_SAMPLE_PIXELS, 6);
+    for (const id of BUILT_TOOLS.filter(id => isStrokeTool(id) && !isSculptTool(id))) {
+        assert.equal(strokeStep(buildTool(id), { size: 25 }, 25), STROKE_SAMPLE_PIXELS, `${id} keeps the pixel step`);
+    }
+    assert.equal(strokeStep(buildTool('select'), {}, 1), null, 'and a tool that draws no strokes has no step');
+    assert.equal(strokeStep(null, {}, 1), null);
+});
+
+test('the sampling floors two of the brush\'s rows, and no comment about the gathering claims a third floor', () => {
+    // The radius and the spacing step, measured: a brush under a sample reads
+    // as a sample, and a step under one is walked a sample at a time.
+    assert.equal(sculptConfig({ tool: 'raise', config: { radius: 1 } }).radius, GROUND_STEP);
+    assert.equal(sculptSpacing({ radius: GROUND_STEP, spacing: 0.25 }), GROUND_STEP);
+    assert.equal(sculptSpacing({ radius: 100, spacing: 0.25 }), GROUND_STEP, 'the default spacing of a 100 unit brush');
+    const narrow = sculptRings(GROUND_STEP);
+    assert.ok(narrow.reach - narrow.full < GROUND_STEP,
+        'while the band is a share of the radius and may be narrower than a sample, being floored by nothing');
+
+    // An exhaustive claim in those comments has now been wrong twice - first
+    // that the band was floored at the sampling, then that the radius was the
+    // only figure that was. Both sentences name the two rows that are floored
+    // and claim nothing about the rest of the brush.
+    assert.doesNotMatch(sculptSource, /nothing else about the brush is measured against it/,
+        'the first wording, which `sculptSpacing` contradicts further down');
+    assert.doesNotMatch(sculptSource, /only figure the sampling sets/, 'and the same claim in the `radius` row');
+    const docstring = sculptSource.slice(0, sculptSource.indexOf('export const GROUND_STEP'));
+    assert.match(docstring, /sculptSpacing/, 'the step is named where the figure is declared');
+
+    // A third wrong claim, from the release that made the step live: the flat
+    // pixel step introduced itself as the closest a stroke is ever gathered, a
+    // figure the gathering never reads. Measured, a sculpt brush at the fine
+    // end of the row is gathered at 3.2 pixels, under the 6 that sentence
+    // called a floor - the floors are a screen pixel and one sample of the
+    // ground, and both are stated where they are declared.
+    assert.doesNotMatch(source('build-tools.js'), /the closest a stroke is ever gathered/,
+        '`STROKE_SAMPLE_PIXELS` is the step for the tools with no spacing row, and no floor under the ones that have one');
+    assert.equal(strokeStep(buildTool(SCULPT_TOOL), { radius: 400, spacing: 0.05 }, 25).toFixed(1), '3.2');
+
+    // And `nearestOnPath` read that same floor as a ceiling, which is the end of
+    // the row the teeth would be shortest at rather than tallest.
+    assert.doesNotMatch(sculptSource, /a sample of the ground at its coarsest/,
+        'the gathering is a sample of the ground at its finest, and a whole brush radius at the top of the row');
 });
 
 /**
@@ -316,6 +541,42 @@ test('a pen\'s pressure scales the strength, and nothing else does', () => {
     assert.equal(pressedStrength(0.8, { type: 'mouse', pressure: 0.5 }), 0.8, 'a mouse reports 0.5 while it is down');
     assert.equal(pressedStrength(0.8, {}), 0.8);
     assert.equal(pressedStrength(2, { type: 'pen', pressure: 1 }), 1);
+});
+
+test('`[` and `]` step the radius, and with shift the strength, by the panel\'s own step', () => {
+    assert.equal(BRUSH_KEY_SMALLER, 'BracketLeft');
+    assert.equal(BRUSH_KEY_LARGER, 'BracketRight');
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_LARGER, {}), { name: 'radius', step: 1 });
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_SMALLER, { shiftKey: true }), { name: 'strength', step: -1 });
+    assert.equal(brushKeyStep('KeyG', {}), null);
+    assert.equal(brushKeyStep(BRUSH_KEY_LARGER, { altKey: true }), null, 'a modified bracket is somebody else\'s');
+
+    // On a region tool the bare brackets point at the band at its edge, which
+    // stands where the radius stands on a brush's panel and is the same kind of
+    // figure. Shift still steps the strength, which both gestures share.
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_LARGER, {}, SCULPT_REGION_GESTURE), { name: 'edge', step: 1 });
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_SMALLER, { shiftKey: true }, SCULPT_REGION_GESTURE), { name: 'strength', step: -1 });
+
+    // One of the range's own steps, which is what a press on the panel's
+    // spinner moves it by - and held to the bounds at either end.
+    const values = { radius: 400, strength: 0.5 };
+    assert.equal(stepSculptBrush(values, 'radius', 1, 'raise').radius, 500);
+    assert.equal(stepSculptBrush(values, 'radius', -1, 'raise').radius, 300);
+    assert.equal(stepSculptBrush({ radius: SCULPT_BRUSH.radius.low }, 'radius', -1, 'raise'), null, 'already at the floor');
+    assert.equal(stepSculptBrush({ strength: 1 }, 'strength', 1, 'raise'), null);
+    assert.equal(stepSculptBrush(values, 'falloff', 1, 'raise'), null, 'a choice is not stepped along a range');
+    assert.equal(stepSculptBrush(values, 'radius', 0, 'raise'), null);
+
+    // The range is the tool's, so a row the tool does not carry answers
+    // nothing: Smooth declares no figures of its own, a region tool has no
+    // radius, and the three that measure their own band have no EDGE row.
+    assert.equal(stepSculptBrush({ height: 200 }, 'height', 1, 'smooth'), null, 'a row the tool does not carry');
+    assert.equal(stepSculptBrush({ radius: 400 }, 'radius', 1, 'hills'), null, 'a region tool has no radius');
+    assert.equal(stepSculptBrush({ edge: 400 }, 'edge', 1, 'hills').edge, 500);
+    assert.equal(stepSculptBrush({ edge: 400 }, 'edge', 1, 'dig'), null, 'and a pit measures its own wall');
+
+    // Which key a press is read on is the live tool's - and what a canvas does
+    // with the answer is build mode's, in Phase 11.
 });
 
 /**
@@ -481,6 +742,40 @@ test('smoothing averages the ground as it stood, so the answer leans no way', ()
 
 // --- Smooth ---------------------------------------------------------------------------
 
+/**
+ * Smooth is the one tool whose arithmetic was built before the tool was: it is
+ * the pass `Shift` reaches from every other tool, now under a card of its own.
+ * So the test that matters is that the two are one pass and not two that happen
+ * to be named alike - a ridge taken out by the tool comes out the shape a ridge
+ * taken out by the modifier does, to the bit.
+ */
+test('Smooth is the pass Shift reaches, under a card of its own', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth' };
+    const step = field => {
+        for (let i = 0; i < field.count; i++) {
+            if (fieldX(field, i) - field.originX > 0) field.height[i] = 400;
+        }
+        return field;
+    };
+    const stroke = (tool, extra) => ({
+        type: SCULPT_TYPE, tool, config: { ...config, ...extra }, footprint: sculptStroke([[0, 0]], config)
+    });
+
+    const byTool = step(flatField());
+    const byShift = step(flatField());
+    assert.ok(applySculpt(byTool, stroke('smooth')) > 0, 'the tool smooths with no modifier held');
+    applySculpt(byShift, stroke('raise', { height: 300, smooth: true }));
+    for (let i = 0; i < byTool.count; i++) {
+        assert.equal(byTool.height[i], byShift.height[i], `vertex ${i} came out the same ground either way`);
+    }
+
+    // And the tool declares no figure of its own, which is the whole tool: what
+    // it does is said by the brush's radius, strength, falloff and spacing.
+    assert.deepEqual(Object.keys(sculptRanges('smooth')), SCULPT_BRUSH_ROWS);
+    assert.deepEqual(Object.keys(sculptPanelRows('smooth').own), []);
+    assert.equal(sculptGesture('smooth'), 'brush');
+});
+
 test('Smooth takes out a step without moving the mean, and ctrl does not turn it into a raise', () => {
     const config = { radius: 1600, strength: 1, falloff: 'smooth' };
     const field = flatField();
@@ -498,6 +793,37 @@ test('Smooth takes out a step without moving the mean, and ctrl does not turn it
 });
 
 // --- Flatten --------------------------------------------------------------------------
+
+test('Flatten\'s rows are the brush, where its level comes from, and the figure behind that', () => {
+    assert.deepEqual(FLATTEN_LEVELS, ['stroke', 'figure']);
+    assert.deepEqual(Object.keys(sculptRanges(FLATTEN_TOOL)), [...SCULPT_BRUSH_ROWS, 'levelFrom', 'level']);
+    assert.deepEqual(Object.keys(sculptPanelRows(FLATTEN_TOOL).own), ['levelFrom', 'level']);
+    assert.equal(sculptRanges(FLATTEN_TOOL).levelFrom.default, 'stroke', 'the gesture\'s own answer, needing no row read');
+    assert.deepEqual(sculptRanges(FLATTEN_TOOL).level.when, { levelFrom: 'figure' },
+        'and the figure is drawn dead until it is the one being used');
+
+    // The extrusion element's `level` is the one other range in the package
+    // that is a height the ground is levelled to, so the two take the same
+    // figures - see the comment on the declaration.
+    const level = sculptRanges(FLATTEN_TOOL).level;
+    assert.equal(level.low, -2000);
+    assert.equal(level.high, 4000);
+    assert.equal(level.default, 0);
+});
+
+/**
+ * The answer the level is picked off the ground with, as the dock draws it. That
+ * the dock offers it for Flatten alone, and that arming it points the next click
+ * at the row, is `js/build-panel.js`'s and `js/build-mode.js`'s and arrives in
+ * Phases 11 and 12.
+ */
+test('the answer that picks a level says which of its two states it is in', () => {
+    assert.equal(LEVEL_PICK_ACTION, 'sculpt-level-pick');
+    assert.deepEqual(levelPickAction(false), { id: LEVEL_PICK_ACTION, label: 'PICK LEVEL' });
+    assert.deepEqual(levelPickAction(), { id: LEVEL_PICK_ACTION, label: 'PICK LEVEL' }, 'not armed until it is');
+    assert.deepEqual(levelPickAction(true), { id: LEVEL_PICK_ACTION, label: 'PICKING\u2026' });
+    assert.deepEqual(levelPickAction('yes'), { id: LEVEL_PICK_ACTION, label: 'PICK LEVEL' }, 'and armed is true, not truthy');
+});
 
 test('Flatten levels the ground to one height, blended into the ground round it by the falloff', () => {
     const config = { radius: 1600, strength: 1, falloff: 'linear', levelFrom: 'figure', level: 100 };
@@ -926,6 +1252,12 @@ test('a higher sharpen pushes further, and ctrl is nothing to Pinch and sharpen'
  * the path, the two being the same arithmetic when the start is nothing.
  */
 const EAST = [[800, 0], [1200, 0], [1600, 0], [2000, 0], [2400, 0]];
+
+test('Smudge declares nothing of its own, as Smooth does', () => {
+    assert.deepEqual(Object.keys(sculptRanges('smudge')), SCULPT_BRUSH_ROWS);
+    assert.equal(sculptGesture('smudge'), 'brush');
+    assert.deepEqual(sculptPanelRows('smudge').own, {});
+});
 
 test('a stroke says every point it covers in the canvas\'s frame, and a frame it was set down in moves them', () => {
     const config = { radius: 400, strength: 1, falloff: 'linear' };

@@ -246,7 +246,7 @@
     },
     {
       "from": "test/sculpt.test.js",
-      "to": "test/sculpt.test.js",
+      "to": "test/sculpt.test.js#the arithmetic: the brush, the region, and what each tool does to the ground",
       "kind": "test",
       "phase": 4,
       "version": "5705e0623a9dccdd8e092e7a58ec7660fa25d6fb",
@@ -585,11 +585,137 @@
       "version": "de02695a3d28db17713f406e925b1077ec3eb600",
       "disposition": "keep",
       "note": "The six cases of the source's `The start point` section, plus two written here: the start point has no test file of its own there. The rest of that file is the vehicle registry's and the tool table's, and arrives in Phases 8 and 9, so the original stays until then."
+    },
+    {
+      "from": "js/build-tools.js",
+      "to": "js/build-tools.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "a7eab5db3f8a5d0d6661860e0c3d631c454bcf3a",
+      "disposition": "remove",
+      "note": "The tool table the palette is drawn from, and the one module of the package that still says a host's words. Fifty-eight names, every one of them across; two renamed, because no name this package publishes is named for flight. The table itself comes as it stands, closed: the vehicle row keeps the id `plane`, its key, its mark, its words and its two mode subjects, because a world already saved carries the id and a person's moved key is stored under it. Phase 17 takes that row off the list and makes it a definition a host hands the mount, and gives the words and the subjects back to the game with it."
+    },
+    {
+      "from": "js/build-palette.js",
+      "to": "js/build-palette.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "76ca43702617a56519400b5ae154068596fafcf2",
+      "disposition": "remove",
+      "note": "The chevrons that fold the tools away, and what remembers the choice. One change: the name the choice is kept under is the package's own, and every function takes a name instead, so a game that already stored it under one of its own passes that name and what its people folded away stays folded. The simulator passes `pilot-matter.builder-palette-folded` at the switch."
+    },
+    {
+      "from": "js/extrude.js",
+      "to": "js/extrude.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "6d215c0273b0121a81a5dc8c7694976c02440a61",
+      "disposition": "remove",
+      "note": "Extrude's seven shapes, its three stages and the two surfaces a lifted block has. Nothing renamed and nothing changed: twenty-one names, all across."
+    },
+    {
+      "from": "js/lasso.js",
+      "to": "js/lasso.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "210b2bc2c1033e4777c7c6bd7b1dbb02fbb1665c",
+      "disposition": "remove",
+      "note": "The ten region tools, what a gesture of each comes to, and how a shape meets the selection already drawn. Nothing renamed: twenty-five names, all across."
+    },
+    {
+      "from": "js/sculpt.js",
+      "to": "js/sculpt-tools.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "c9c89019ba762a9880f35f9eaadf94720aedd76b",
+      "disposition": "remove",
+      "note": "The sculpt group's own side: the marks, the names, the rows of cards the dock leads with, and the two brackets that resize a brush. Renamed on arrival, as `docs/boundary.md` settled in Phase 2, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. Eighteen names, all across, under the names they had."
+    },
+    {
+      "from": "js/gumball.js",
+      "to": "js/gumball.js",
+      "kind": "module",
+      "phase": 9,
+      "version": "493559f5ed357fbc1caa5cd51406b4c5c39902db",
+      "disposition": "remove",
+      "note": "The widget a placement is moved, raised, spread and turned by, and what each handle writes. Nothing renamed: thirty names, all across. Its one host import was the compass frame, which `js/support/units.js` has carried since Phase 3."
+    },
+    {
+      "from": "test/build-tools.test.js",
+      "to": "test/build-tools.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "ca1d2522c08bc7c93f14bbc6d24a29f92f6870f6",
+      "disposition": "remove",
+      "note": "All eighteen of the source's cases, with the two renamed names and three imports it never used dropped."
+    },
+    {
+      "from": "test/build-palette.test.js",
+      "to": "test/build-palette.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "497a70c5bf92e35dd217c44ec69379fa5d1869bf",
+      "disposition": "remove",
+      "note": "All four of the source's cases, and a fifth this package needs: the name the choice is kept under is the package's own, and a game may pass one of its own."
+    },
+    {
+      "from": "test/lasso.test.js",
+      "to": "test/lasso.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "061e29e865f9063f2ed73dc77e907acd331584c9",
+      "disposition": "remove",
+      "note": "All fifteen of the source's cases. One half of one waits: that each tile's icon box lies on the drawing it is cut from, which needs the drawing, in Phase 15."
+    },
+    {
+      "from": "test/gumball.test.js",
+      "to": "test/gumball.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "d25d376aca8f89899363e3220a9694c668f1afd7",
+      "disposition": "remove",
+      "note": "All twenty-two of the source's cases. `draftHolderFor` is `js/build-panel.js`'s and arrives in Phase 12, so the one case that asks whether the panel would hold what a drag wrote builds a mountain's holder from the element's own declaration meanwhile."
+    },
+    {
+      "from": "test/extrude.test.js",
+      "to": "test/extrude.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "dafad97bc35cc0afa558f26a0a2f54095630ce8e",
+      "disposition": "remove",
+      "note": "Ten of the source's twenty-two, and one more from its `test/surfaces.test.js`: the shapes, the element, the stages and the two surfaces. The twelve left drive a session or lay out an airport and arrive in Phases 11 and 12; the vocabulary case itself is `test/shapes.test.js`, from Phase 7."
+    },
+    {
+      "from": "test/tool-keys.test.js",
+      "to": "test/tool-keys.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "c4d045819067d62ca697d3d806c064e5786c1c95",
+      "disposition": "remove",
+      "note": "Four of the source's twenty-four, which are the four about the keys themselves. The other twenty are the hold that reaches Select and the rows both ways to a tool have on the builder's settings, in Phases 11 and 12. Two halves wait with them: what a press does with a key, and the set of keys a canvas already reads, which the source derives from the control reference. The keys a **game** has taken are not in this package at all and never arrive: `docs/host.md` is where they are asked for."
+    },
+    {
+      "from": "test/build-art.test.js",
+      "to": "test/build-art.test.js",
+      "kind": "test",
+      "phase": 9,
+      "version": "84e08c13a95b0477f1959bef8a056079766aaa73",
+      "disposition": "remove",
+      "note": "Written against the list rather than against the drawings, which arrive in Phase 15: every address the package names is one that phase is listed to bring, and every file on the list but the picker's six thumbnails is named. The source's other eight cases ask git what it tracks and read each drawing's own square, and come back with the files."
+    },
+    {
+      "from": "test/sculpt.test.js",
+      "to": "test/sculpt.test.js#the tools: the tile, the flyout, the cards, the panel rows and the two brackets",
+      "kind": "test",
+      "phase": 9,
+      "version": "5705e0623a9dccdd8e092e7a58ec7660fa25d6fb",
+      "disposition": "remove",
+      "note": "Thirteen cases of the source's own file came back with the tools, and one assertion: Phase 4 brought the arithmetic and left forty-three waiting. Twenty-nine still wait, every one on a session, a dock or a selection. The row for Phase 4 is the file's own; this one records what Phase 9 added to it."
     }
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7, 8",
+    "phase": "3, 5, 6, 7, 8, 9",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -726,6 +852,19 @@
       "a plane's `span`": "a kind's `footprint.width`, there being no wing on a car",
       "a plane's `label` and `note`": "a kind's `name` and `note`, unchanged in meaning",
       "a plane's `flight` figures and `parts`": "not here at all: a flight model and a drawn recipe are the game's, and a kind carries `footprint`, `clearance`, `start` and `fields` instead"
+    },
+    "js/build-tools.js": {
+      "note": "Two names, for the reason Phase 8 renamed `isPlaneId`: nothing either entry publishes is named for flight, because a game using the builder may be a drive, an RPG, an adventure or a first person game. `VEHICLE_TOOL` still holds the id `plane`, and `choosesVehicle` still asks the same section, `Insert asset<flight:plane>`, until Phase 17 takes the subject from the host. The tile's own id, key, mark, words and two mode subjects are not names the package publishes - they are data the host wrote and the files already saved carry - and come across untouched.",
+      "PLANE_TOOL": "VEHICLE_TOOL",
+      "choosesPlane": "choosesVehicle"
+    },
+    "js/build-palette.js": {
+      "note": "One value, not a name. The key the folded choice is stored under named the simulator, the way the format's name did, and D3's answer is the same: the package writes its own and reads whatever it is pointed at.",
+      "'pilot-matter.builder-palette-folded'": "'interactive-environment-builder.builder-palette-folded', with the name a parameter of `readPaletteFolded`, `writePaletteFolded` and `createPaletteState` so the simulator passes its own at the switch"
+    },
+    "js/sculpt-tools.js": {
+      "note": "The module's own path, and nothing inside it. `docs/boundary.md` settled the rename in Phase 2: two modules called `sculpt.js`, one the ground and one the tools that move it, is one import nobody can read.",
+      "js/sculpt.js": "js/sculpt-tools.js"
     }
   }
 }

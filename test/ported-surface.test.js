@@ -23,6 +23,12 @@ import * as startPoint from '../js/start-point.js';
 import * as assetFit from '../js/asset-fit.js';
 import * as conditions from '../js/world-conditions.js';
 import * as modeTypes from '../js/mode-types.js';
+import * as buildTools from '../js/build-tools.js';
+import * as buildPalette from '../js/build-palette.js';
+import * as lasso from '../js/lasso.js';
+import * as extrude from '../js/extrude.js';
+import * as sculptTools from '../js/sculpt-tools.js';
+import * as gumball from '../js/gumball.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -44,6 +50,7 @@ const COUNTED = {
     file: 20, io: 5, panel: 38, typed: 11, editor: 69,
     objects: 19, templates: 16, prefabs: 31, roads: 11, shapes: 9, outliner: 8,
     startPoint: 20, assetFit: 54, conditions: 18, modeTypes: 7,
+    buildTools: 58, buildPalette: 10, lasso: 25, extrude: 21, sculptTools: 18, gumball: 30,
 };
 
 /**
@@ -96,6 +103,7 @@ test('every export the host module had came across', () => {
     const brought = {
         elements, footprints, footprinted, erase, sculpt, presets, file, io, panel, typed, editor,
         objects, templates, prefabs, roads, shapes, outliner, startPoint, assetFit, conditions, modeTypes,
+        buildTools, buildPalette, lasso, extrude, sculptTools, gumball,
     };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];
@@ -185,6 +193,10 @@ test('every module this phase brought is recorded with where it came from', () =
         'and the panel: three modules, three test files and the three primitives gathered into the support layer');
     assert.equal(map.rows.filter((row) => row.phase === 7).length, 21,
         'and the placements: ten modules, three cuts into the support layer and eight test files');
+    assert.equal(map.rows.filter((row) => row.phase === 8).length, 1,
+        'and the vehicle registry: one module, written new');
+    assert.equal(map.rows.filter((row) => row.phase === 9).length, 14,
+        'and the tools: six modules and eight test files');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);
@@ -194,6 +206,7 @@ test('every module this phase brought is recorded with where it came from', () =
         ['js/environment/elements.js', elements], ['js/element-editor.js', editor],
         ['js/templates.js', templates], ['js/prefabs.js', prefabs],
         ['js/asset-fit.js', assetFit], ['js/world-conditions.js', conditions],
+        ['js/build-tools.js', buildTools],
     ]) {
         const renamed = map.renames[path];
         assert.ok(renamed, `the renames for ${path} are written down`);

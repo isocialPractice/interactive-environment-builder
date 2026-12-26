@@ -21,6 +21,11 @@ its context survives being archived.
       `js/support/panel-fields.js` in its `settings.js` and `config.js` rows, and
       the host page should carry three filled rows under The screen - the field
       kinds, the two marks and the gradient bounds.
+      Four phases have landed since this was queued and three of its figures have
+      moved with them: the home page now reads `pass 694` and the boundary page
+      carries twenty readings. Read the test count and the reading count as those,
+      not as the ones above. The two named rows and the three filled rows are
+      unchanged and are still what to look for.
   - From: version.control = null
 
 ## The Builder

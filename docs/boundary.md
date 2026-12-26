@@ -837,7 +837,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Seventeen readings changed a row above from what the first pass of this port
+Twenty readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -1008,6 +1008,41 @@ again.
     answers nothing about flight at all: a kind carries an id, a name, a note,
     a mark, a footprint, a clearance, a height band and the rows a game's own
     panel draws, and not one of the five aeroplanes' recipes or figures.
+
+19. **A host's word in the package is one thing when it is a name and another
+    when it is data.** Read when the tool table was copied. Phase 8's rule is
+    that nothing either entry publishes is named for flight, and it held: the
+    table's two flight-named exports became `VEHICLE_TOOL` and
+    `choosesVehicle`. But the row itself is nine tenths data - the id `plane`,
+    the words `INSERT PLANE`, the key `Digit1`, the mark `plane.svg` and the
+    two mode subjects `flight:plane` and `flight:start-point` - and **all of it
+    came across untouched, on purpose**. A world already saved carries the id;
+    a key somebody moved for that tile is stored under the id; the mark is a
+    file named for it; and `js/mode-types.js` already describes those two
+    subjects as the host naming its own in the builder's vocabulary. So
+    `js/build-tools.js` is the one module whose flight-word count is not about
+    the file format, and the whole of it is that one row and the prose saying
+    why it is parked here. **Phase 17 is what takes it off**: the row becomes a
+    definition a host hands the mount, and the words and the subjects go back
+    to the game they belong to. Until then the rule to read is the one Phase 8
+    wrote - a word in a value is a word about where something came from, a word
+    in a *name* is the package pretending to be a game.
+20. **A storage key a host wrote is the same crossing as the format's name, and
+    there are three of them rather than two.** Read when the palette's fold was
+    copied. [The host contract](host.md#storage) listed two keys for
+    Phase 12 - the kept world and the kept models, both
+    `js/builder-settings.js`'s - and `js/build-palette.js` quietly had a third,
+    `pilot-matter.builder-palette-folded`, written into the module. A key is
+    not an import and not an export, so neither the layer table nor the
+    boundary check nor the entry's own name check could see it; what would have
+    seen it is somebody opening the builder after the switch and finding the
+    tools out again. The answer is D3's, applied to a key: the package writes
+    its own name, every function takes a name, and the simulator passes the one
+    it already stored under. The general reading is that **anything a host's
+    people's own choices are filed under is a crossing**, whether or not the
+    import graph shows it - so a phase bringing a module that reads a storage,
+    a cookie, a database or a URL looks for the name before it looks for the
+    imports.
 
 ## What this page does not decide
 

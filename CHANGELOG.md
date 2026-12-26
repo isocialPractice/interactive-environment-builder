@@ -91,3 +91,22 @@ file. The format is based on
   for an aeroplane and a hundred feet of air under a car. What a world file is
   read back against is unchanged, so a world is read at the height it was saved
   at wherever it is opened.
+- The editor's tools, as the palette offers them: the sixteen tiles and the
+  order they stack in, the key each is chosen on and the pool a key may be moved
+  into, the mark each tile carries, the brush and the stamp a stroke is laid
+  with, and the step a drag is gathered at. Four of them bring a vocabulary of
+  their own - the ten regions the lasso draws and how a shape meets the
+  selection already there, the seven shapes Extrude lifts with its three stages
+  and the two surfaces a lifted block has, the thirteen sculpt tools as the
+  flyout and the cards offer them with the two brackets that resize a brush, and
+  the sixteen handles a placement is moved, raised, spread and turned by.
+- Every one of those names is on the builder's entry, because a game that writes
+  a tool of its own builds it out of them.
+- The chevrons that fold the tool column away remember the choice under a name
+  the package owns, and a game that already stored that choice under a name of
+  its own hands it over, so what its people folded away stays folded.
+- The one tile that is a game's rather than the builder's - the vehicle, which
+  the simulator this package was lifted out of calls INSERT PLANE - keeps that
+  game's id, words, key and mark while it is parked on the builder's own list,
+  because a world already saved carries the id and a key somebody moved is
+  stored under it. The package's own names for it are not that game's.

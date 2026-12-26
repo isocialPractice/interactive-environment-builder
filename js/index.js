@@ -7,8 +7,10 @@
 // the file dialogues a browser opens, the panel - the row builder every panel
 // that edits declared ranges is drawn from, the keyboard half of typing a
 // figure into one of those rows, and the element editor, which lists the
-// elements a world was assembled from and moves their declared ranges - and the
-// vocabulary a tool's section says what it does in.
+// elements a world was assembled from and moves their declared ranges - the
+// vocabulary a tool's section says what it does in, and the tools themselves:
+// the palette's table, the regions the lasso draws, Extrude's shapes and
+// stages, the sculpt group, and the gumball.
 //
 // The dialogues are here and not on the runtime entry on purpose. Reading and
 // writing the document is the runtime's, and `js/environment-io.js` is the
@@ -57,3 +59,21 @@ export * from './element-editor.js';
 // its own - which is what Phase 17 opens - says what its section does in the
 // same vocabulary as the builder's own. See `docs/host.md`.
 export * from './mode-types.js';
+
+// The tools. The table the palette is drawn from, the chevrons that fold it
+// away, and the four tools with a vocabulary of their own: the regions the
+// lasso draws, the shapes Extrude lifts and its stages, the sculpt group's
+// marks and rows, and the handles a placement is moved, raised, spread and
+// turned by.
+//
+// Whole, for the reason the panel is whole: a host that writes a tool of its
+// own - Phase 17 - builds it out of these, and the owner's ask was for "the
+// source code, methods, properties, classses, objects" to be what such a tool
+// is made of. What answers the pointer and the keys on top of them is the layer
+// Phase 14 brings.
+export * from './build-tools.js';
+export * from './build-palette.js';
+export * from './lasso.js';
+export * from './extrude.js';
+export * from './sculpt-tools.js';
+export * from './gumball.js';

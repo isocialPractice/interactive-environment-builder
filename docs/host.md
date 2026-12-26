@@ -143,8 +143,9 @@ what it is travelled in.
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| The keys it has taken | Which keys the game answers already, so the builder's tool keys are assigned around them rather than over them. | Not yet - Phase 9 |
-| The keys the builder reserves | Read the other way: the package says which keys it wants while a canvas is open, so a game can keep out of their way. | Not yet - Phase 9 |
+| The keys it has taken | Which keys the game answers already, so the builder's tool keys are assigned around them rather than over them. Today the package offers a pool and a game keeps clear of it; from Phase 17 a tool is given the key it asked for only when nothing holds it, your list included. | Part done - the pool is `TOOL_KEY_POOL`; the assignment around your list is Phase 17 |
+| The keys the builder reserves | Read the other way: the package says which keys it wants while a canvas is open, so a game can keep out of their way. What it wants today is the pool, the key each tile ships on, and the two brackets that resize a sculpt brush. The camera's presses come in Phase 10, the canvas's own in Phase 11, and the whole reference list in Phase 12. | Part done - `TOOL_KEY_POOL`, `toolKeys()`, `toolKey(id)`, `BRUSH_KEY_SMALLER`, `BRUSH_KEY_LARGER`, `BRUSH_STRENGTH_COMBOS` |
+| Where a key somebody moved is stored | A person may move a tool's key. `toolForKey(code, keys)` reads a map of its own - `{ [id]: code }` - so a game that already stores such a map hands it over and the keys its people moved still choose the same tiles. | Done - `toolForKey(code, keys, built)` |
 | The list renderer | The package carries its own: the editor, the picker, the builder's settings and the confirms all draw their rows through one list. A game that has one of its own may pass it, so its panels and the builder's read alike. | Not yet - Phase 12 |
 | Nothing for the element editor | The panel that lists a world's elements and moves their declared ranges is the package's whole. A game draws the rows it is handed and reads the keys; what a row is, what it reads, what one press moves it by and what a typed figure means at it are all the package's. | Done - `createEditorState`, `editorEntries`, `adjustEditorRange`, `applyTypedEditorKey` |
 | The panel field kinds | The package carries its own two: a toggle, and a choice. They are the words the element registry declares a range's kind with, and so the words a world file carries, which is why a game may not change them. They were the game's and are `js/support/panel-fields.js` now; the game re-exports them so its own panels are unchanged. | Done - `TOGGLE_FIELD`, `CHOICE_FIELD` |
@@ -161,6 +162,7 @@ what it is travelled in.
 | --- | --- | --- |
 | The storage | Where the builder keeps what a player saved. The package reads and writes through what it is handed, so a game may pass the browser's own, its own, or none. | Not yet - Phase 12 |
 | The storage keys | The names the kept world and the kept models are held under. A game that already has saved worlds passes the keys it used, so what its players saved is still read. | Not yet - Phase 12 |
+| Where the folded tools are remembered | Whether somebody folded the tool column away is kept for the next session, under a name the package owns. A game that already stored that choice under a name of its own passes that name, and what its people folded away stays folded. | Done - `PALETTE_STORAGE_KEY`, and the name is a parameter of `createPaletteState`, `readPaletteFolded` and `writePaletteFolded` |
 | The asset reader | How a loaded model reaches the builder. The package reads a file through `three`'s loaders by default; a game with a pipeline of its own passes it. | Not yet - Phase 13 |
 
 ### Tools

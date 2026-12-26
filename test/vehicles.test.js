@@ -494,8 +494,8 @@ const FLIGHT = /\b(aeroplanes?|planes?|aircraft|flights?|flies|flown|flying|pilo
  * counts rather than names: a word that creeps in makes a number go up, and the
  * fix is either to take the word out or to raise the number and say why here.
  *
- * Every module not named below says none of them - 22 of the 32 - which is what
- * this phase was for.
+ * Every module not named below says none of them - 28 of the 38 - which is what
+ * Phase 8 was for, and Phase 9 brought five more modules that say none.
  */
 const FLIGHT_WORDS = {
     // `plane` is the field a world file writes its vehicle under, and it is one
@@ -530,6 +530,17 @@ const FLIGHT_WORDS = {
     'js/support/format.js': 1,
     // Where the two field kinds were read from in the source.
     'js/support/panel-fields.js': 1,
+    // Phase 9, and the one row of the tool table that is a host's. `plane` is
+    // the tile's id - the key a person moved for it is stored under that id,
+    // and the simulator's own mark is named for it - and `flight:plane` and
+    // `flight:start-point` are the two subjects its sections are declared with,
+    // which `js/mode-types.js` above already carries as the worked example of a
+    // game naming its own. Thirteen of the twenty are that id and those
+    // subjects; the rest is the prose saying why the row is parked here and
+    // what Phase 17 does with it. The package's own names for the tool are
+    // `VEHICLE_TOOL` and `choosesVehicle`, which is why this is a count in a
+    // comment and not a name on the entry - see the third case below.
+    'js/build-tools.js': 20,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -539,7 +550,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 32, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 38, 'and every module was read');
 });
 
 /**
