@@ -8,11 +8,19 @@ its context survives being archived.
 
 - [x] Verify the documentation site deployed
   - From: version.control = null
-- [ ] Verify the site's own pages deployed with the format: three of them changed
+- [x] Verify the site's own pages deployed with the format: three of them changed
       across the two runs before this one and nothing deployed either time, so
       the live site read a stale test count and carried eight of its readings
       rather than twelve. Check the test count on the home page, the twelve
       readings on the boundary page and the filled format rows on the host page.
+      All three are live: the home page reads `pass 335`, the boundary page
+      carries twelve readings, and the host page carries the format rows.
+  - From: version.control = null
+- [ ] Verify the site's own pages deployed with the panel: the home page should
+      read `pass 464`, the boundary page should carry fourteen readings and name
+      `js/support/panel-fields.js` in its `settings.js` and `config.js` rows, and
+      the host page should carry three filled rows under The screen - the field
+      kinds, the two marks and the gradient bounds.
   - From: version.control = null
 
 ## The Builder

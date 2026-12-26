@@ -69,7 +69,7 @@ table and `npm test` runs it.
 
 | Layer | May import | What is in it |
 | --- | --- | --- |
-| `support` | `support` | The primitives copied out of the host's shared modules: the terrain noise, the bearings, the tile grid, the day cycle, the precipitation vocabulary, the panel field types, the format's name and the version. |
+| `support` | `support` | The primitives copied out of the host's shared modules: the terrain noise, the bearings, the tile grid, the day cycle, the precipitation vocabulary, the panel field vocabulary, the format's name and the version. |
 | `environment` | `support`, `environment` | The runtime: the elements, the presets, the footprints, the placements, and the file the builder writes and a game reads. |
 | `build` | `support`, `environment`, `build` | The builder itself, with no pointer, no key event and no document in it. |
 | `draw` | `support`, `environment`, `draw` | What turns an environment into a scene. One of the two layers that may name `three`, which the host supplies. |
@@ -153,7 +153,7 @@ package's**, **13 split**, and **36 are the game's**.
 | `outliner.js` | The package's | `js/outliner.js` | A placement's name, and whether it is hidden or locked. |
 | `panel-view.js` | The package's | `js/view/panel-view.js` | D8. The dock's own renderer, and nothing else draws through it. 44 references to the document, so it is the view layer. |
 | `prefabs.js` | The package's | `js/prefabs.js` | The shapes a city is assembled from. |
-| `properties-panel.js` | The package's | `js/properties-panel.js` | The rows a panel is built from. Cut 1 frees it of the host's settings. |
+| `properties-panel.js` | The package's | `js/properties-panel.js` | The rows a panel is built from. Cut 1 freed it of the host's settings. Its `SHADE_RANGE` is `js/support/panel-fields.js`'s, because the file reader holds a saved shade to the same bounds, and is re-exported from here. |
 | `roads.js` | The package's | `js/roads.js` | Roads. |
 | `sculpt.js` | The package's | `js/sculpt-tools.js` | The sculpt tools' own vocabulary. Renamed, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. |
 | `shapes.js` | The package's | `js/shapes.js` | The region shapes a tool draws. |
@@ -172,7 +172,7 @@ package's**, **13 split**, and **36 are the game's**.
 | `key-bindings.js` | Split | `js/support/keys.js` | Only `keyLabel`. The flight's bindings stay. |
 | `main.js` | Split | `js/view/` | 149 of its 241 methods move whole and 41 split. The table below names every one. |
 | `menu.js` | Split | `js/build-list.js, js/view/list-view.js` | The list the editor, the picker, the builder settings and the confirms all draw their rows through. The start menu's and the pause menu's own entries stay. |
-| `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The game's settings screen stays. |
+| `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The two marks are here, with the panel that reads them; the other seven are `js/builder-settings.js`'s alone and come with it in Phase 12. The game's settings screen stays. |
 | `sky.js` | Split | `js/sky.js` | The sky a world's conditions ask for is the package's; what flight alone reads from it stays. |
 | `terrain.js` | Split | `js/terrain.js` | D8. Drawing an environment is the package's; streaming tiles around an aircraft is flight's. |
 | `units.js` | Split | `js/support/units.js` | Seven names: the bearing pair, `headingToYaw`, the two altitude conversions, `altitudeUnit` and `METERS_PER_FOOT`. The speeds, the throttle and the HUD units stay. |
@@ -250,8 +250,8 @@ than an edit to the game:
 
 | Cut | What it does | Which phase |
 | --- | --- | --- |
-| **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The nine option and entry primitives and the two field types become `js/support/panel-fields.js`. | Phase 6 |
-| **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 6 |
+| **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The option and entry primitives and the two field kinds become `js/support/panel-fields.js`. | Phase 6 for the panel's share, Phase 12 for the settings' |
+| **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 12, with `js/builder-settings.js` |
 | **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | Phase 8 |
 
 Six more crossings are not cycles but still have to go, and the support layer
@@ -812,7 +812,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Twelve readings changed a row above from what the first pass of this port
+Fourteen readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -899,6 +899,31 @@ again.
     each kind's figures are held to. The alternative - no kind at all until
     Phase 7 - would have the reader refuse every world already written that
     holds a strip's group, which is the one outcome this port may not have.
+
+13. **The row a file carries and the row a panel draws are two halves, and the
+    cut runs the other way than the source's import.** Read when the panel was
+    copied. The source builds the whole row in `js/element-editor.js` - the id,
+    the two resolved configurations and the shades, with a label, a note and a
+    shut mark on top - and has `js/environment-file.js` import it, which is the
+    edge that makes the cycle cut 1 breaks. The layers forbid it from either
+    side: the document is the environment layer and the panel is the build
+    layer. So the document owns the half a file carries, as `fileRow`, and the
+    panel decorates it, as `elementRow`; `keepBuiltWorld` is where a row read
+    back off a file is decorated on its way into the panel. The label and the
+    note are read off the registry every time rather than taken from the row,
+    because a world carrying a label of its own would draw a row the registry
+    does not describe. **This is why the reading taken when the format was
+    copied - that closing the row parameter would make the reader's rows
+    richer - did not come true**: the rows a reader hands back are the
+    document's own, and the three words are put on one level up.
+14. **The shade bounds are read by both sides, so they are the support
+    layer's.** `SHADE_RANGE` is declared beside the panel that draws a gradient
+    end in the source, and the file reader imports it from there. Here the
+    environment layer may not reach the build layer, and the bounds are not a
+    thing to write twice: a shade the panel refuses and the reader took would
+    be a world that opens holding a colour no press could have reached. It sits
+    in `js/support/panel-fields.js` with the field vocabulary, and the panel
+    re-exports it under the name it always had.
 
 ## What this page does not decide
 

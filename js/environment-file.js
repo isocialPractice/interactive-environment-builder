@@ -57,6 +57,7 @@ import { ERASE_TYPE, ERASE_RANGES } from './environment/erase.js';
 import { SCULPT_TYPE, SCULPT_REGION_GESTURE, sculptRanges, isSculptToolId, sculptGesture, sculptPoints } from './environment/sculpt.js';
 import { isFootprint } from './environment/footprints.js';
 import { ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS } from './support/format.js';
+import { SHADE_RANGE } from './support/panel-fields.js';
 
 /**
  * The answers this module does not have of its own yet.
@@ -65,15 +66,15 @@ import { ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS } from '.
  * the element editor's row, the panel's shade bounds, the kinds a group and an
  * object are placed as, a building's recipe, a placement's name, the start
  * point, the models a file carries, the world's conditions and what a vehicle
- * is. None of them is here yet, so each is an option on the two entries below,
- * answered by default with what a world with nothing behind it gives. The
- * phase named against each replaces its option with the import, as
- * `docs/boundary.md` records.
+ * is. The first two are answered now, as the table says. The rest are not here
+ * yet, so each is an option on the two entries below, answered by default with
+ * what a world with nothing behind it gives. The phase named against each
+ * replaces its option with the import, as `docs/boundary.md` records.
  *
  * | Option | Was | Phase |
  * | --- | --- | --- |
- * | `elementRow` | `elementRow` in `element-editor.js` | 6 |
- * | `shadeRange` | `SHADE_RANGE` in `properties-panel.js` | 6 |
+ * | ~~`elementRow`~~ | closed in Phase 6: the row a file holds is `fileRow` below, and `elementRow` in `element-editor.js` puts the panel's words on it | - |
+ * | ~~`shadeRange`~~ | closed in Phase 6: `SHADE_RANGE` in `js/support/panel-fields.js`, which the panel reads too | - |
  * | `groupType`, `groupRanges` | `GROUP_TYPE`, `GROUP_RANGES` in `templates.js` | 7 |
  * | `objectType`, `objectRanges` | `OBJECT_TYPE`, `OBJECT_RANGES` in `objects.js` | 7 |
  * | `readRecipe` | `readRecipe` in `prefabs.js` | 7 |
@@ -92,26 +93,6 @@ import { ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS } from '.
  * declares, the stand-in says so where it stands.
  */
 export const STAND_INS = Object.freeze({
-    /**
-     * A row as the file holds one, with none of the editor's words on it: its
-     * id, its kind, its ranges filled in from the element, and the shades the
-     * file carried. The label, the note and whether the row is open are the
-     * editor's, and arrive with it.
-     */
-    elementRow: (type, at, config, { base = config, shades = null, id = null } = {}) => {
-        const element = getElement(type);
-        return {
-            id: typeof id === 'string' && id !== '' ? id : `${type}-${at}`,
-            type,
-            config: resolveConfig(element, config),
-            base: resolveConfig(element, base),
-            shades: shades ?? {}
-        };
-    },
-
-    /** A shade carried as it stands: how far a gradient may be drawn from its base is the panel's. */
-    shadeRange: Object.freeze({ low: -Infinity, high: Infinity }),
-
     /**
      * The two kinds the format has always written beside the elements. They
      * are the words a world file carries, so they are the words here: the plan
@@ -195,6 +176,31 @@ export const START_FIELDS = Object.freeze(['at', 'heading', 'heightFeet']);
 
 /** The fields an element's row carries in a file. Its label and note are read off the element. */
 export const ROW_FIELDS = Object.freeze(['id', 'type', 'config', 'base', 'shades']);
+
+/**
+ * A row as the file holds one: its id, its kind, its ranges filled in from the
+ * element, and the shades the file carried. `id` is the row's own where it has
+ * one, so a world saved and read back is the rows it was; `at` names it where
+ * it has none.
+ *
+ * The label, the note and whether the row is open are the panel's, and are put
+ * on by `elementRow` in `js/element-editor.js`, which calls this. The source
+ * built the whole row there and imported it here, which the layers forbid - the
+ * document is the environment layer and the panel is the build layer - so the
+ * document owns the half a file carries and the panel decorates it. One place
+ * still works out the id and resolves the two configurations, which is what
+ * having one row builder was for.
+ */
+export function fileRow(type, at, config, { base = config, shades = null, id = null } = {}) {
+    const element = getElement(type);
+    return {
+        id: typeof id === 'string' && id !== '' ? id : `${type}-${at}`,
+        type,
+        config: resolveConfig(element, config),
+        base: resolveConfig(element, base),
+        shades: shades ?? {}
+    };
+}
 
 /**
  * The types a placement may be: an element, an erase batch, a sculpt stroke, a
@@ -491,7 +497,6 @@ function readAssets(assets, problems, { readAsset, assetFileLimit }) {
 
 /** The environment's own rows, each rebuilt as the editor builds one, or [] for none. */
 function readRows(rows, problems, parts) {
-    const { elementRow } = parts;
     if (rows == null) return [];
     if (!Array.isArray(rows)) {
         problems.push('elements: not a list');
@@ -515,10 +520,10 @@ function readRows(rows, problems, parts) {
         if (!isObject(row.config)) problems.push(`${where}: config is not an object`);
         if (row.base != null && !isObject(row.base)) problems.push(`${where}: base is not an object`);
         if (row.id != null && typeof row.id !== 'string') problems.push(`${where}: id is not text`);
-        const shades = readShades(row.shades, `${where}.shades`, problems, parts);
+        const shades = readShades(row.shades, `${where}.shades`, problems);
         if (!isObject(row.config)) return;
 
-        read.push(elementRow(row.type, at, withoutDrawn(row.config), {
+        read.push(fileRow(row.type, at, withoutDrawn(row.config), {
             base: isObject(row.base) ? withoutDrawn(row.base) : withoutDrawn(row.config),
             shades,
             id: typeof row.id === 'string' ? row.id : null
@@ -528,7 +533,7 @@ function readRows(rows, problems, parts) {
 }
 
 /** A row's shades, each end held to what a shade may be, or null for none. */
-function readShades(shades, where, problems, { shadeRange }) {
+function readShades(shades, where, problems) {
     if (shades == null) return null;
     if (!isObject(shades)) {
         problems.push(`${where}: not an object`);
@@ -540,7 +545,7 @@ function readShades(shades, where, problems, { shadeRange }) {
             problems.push(`${where}.${name}: not a light and a dark shade`);
             continue;
         }
-        read[name] = { light: clamp(pair.light, shadeRange.low, shadeRange.high), dark: clamp(pair.dark, shadeRange.low, shadeRange.high) };
+        read[name] = { light: clamp(pair.light, SHADE_RANGE.low, SHADE_RANGE.high), dark: clamp(pair.dark, SHADE_RANGE.low, SHADE_RANGE.high) };
     }
     return read;
 }

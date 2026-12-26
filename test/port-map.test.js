@@ -17,6 +17,14 @@ const RECORDED = ['js', 'css', 'assets/builder'];
 
 const slash = (p) => p.split(sep).join('/');
 
+/**
+ * The file a row lands in, which is its `to` up to the `#`. A row may name the
+ * part of a file it brought, where several rows land in one file: the three
+ * primitives gathered into the support layer do, and every method of the
+ * host's own main.js will.
+ */
+const fileOf = (to) => to.split('#')[0];
+
 function filesUnder(folder) {
   const base = join(ROOT, folder);
   let entries;
@@ -71,8 +79,26 @@ test('no two rows claim the same place', () => {
   }
 });
 
+/**
+ * And a row that names a part of a file names which part, so two rows landing
+ * in one file are told apart by what each brought rather than by their order.
+ */
+test('a row that shares a file with another says which part of it is its own', () => {
+  const files = new Map();
+  for (const row of map.rows) {
+    const file = fileOf(row.to);
+    files.set(file, (files.get(file) ?? 0) + 1);
+  }
+  for (const [file, count] of files) {
+    if (count === 1) continue;
+    for (const row of map.rows.filter((entry) => fileOf(entry.to) === file)) {
+      assert.match(row.to, /#.+/, `${file} has ${count} rows, so ${row.to} should name its part`);
+    }
+  }
+});
+
 test('every file the port map covers has a row', () => {
-  const rows = new Set(map.rows.map((row) => row.to));
+  const rows = new Set(map.rows.map((row) => fileOf(row.to)));
   const missing = [];
   for (const folder of RECORDED) {
     for (const file of filesUnder(folder)) if (!rows.has(file)) missing.push(file);
@@ -82,9 +108,10 @@ test('every file the port map covers has a row', () => {
 
 test('every row that names a file in this repository points at one that is there', () => {
   for (const row of map.rows) {
-    if (!RECORDED.some((folder) => row.to === folder || row.to.startsWith(`${folder}/`))) continue;
+    const file = fileOf(row.to);
+    if (!RECORDED.some((folder) => file === folder || file.startsWith(`${folder}/`))) continue;
     assert.doesNotThrow(
-      () => statSync(join(ROOT, row.to)),
+      () => statSync(join(ROOT, file)),
       `port-map.json has a row for ${row.to}, which is not there`,
     );
   }

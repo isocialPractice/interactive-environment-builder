@@ -10,6 +10,9 @@ import * as sculpt from '../js/environment/sculpt.js';
 import * as presets from '../js/environment/presets.js';
 import * as file from '../js/environment-file.js';
 import * as io from '../js/environment-io.js';
+import * as panel from '../js/properties-panel.js';
+import * as typed from '../js/typed-value.js';
+import * as editor from '../js/element-editor.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -28,7 +31,7 @@ import * as io from '../js/environment-io.js';
  */
 const COUNTED = {
     elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15,
-    file: 20, io: 5,
+    file: 20, io: 5, panel: 38, typed: 11, editor: 69,
 };
 
 /**
@@ -42,8 +45,14 @@ const STANDING_IN = {
     erase: ['NOTHING_LOCKED'],
     sculpt: ['NO_SHAPES'],
     presets: ['NO_GROUPS', 'NO_OBJECTS'],
-    file: ['STAND_INS'],
+    // `fileRow` is the half of a row a file carries. The source builds the
+    // whole row in the element editor and imports it here; the layers forbid
+    // that, so the document builds its own half and the panel decorates it -
+    // which is one name more on this module and none fewer on the editor,
+    // whose `elementRow` is still its own.
+    file: ['STAND_INS', 'fileRow'],
     io: ['ENVIRONMENT_FILE_DESCRIPTION', 'environmentFileTypes'],
+    editor: ['STAND_INS'],
 };
 
 /**
@@ -62,7 +71,9 @@ const MOVED = {
 };
 
 test('every export the host module had came across', () => {
-    const brought = { elements, footprints, footprinted, erase, sculpt, presets, file, io };
+    const brought = {
+        elements, footprints, footprinted, erase, sculpt, presets, file, io, panel, typed, editor,
+    };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];
         const moved = MOVED[name] ?? [];
@@ -147,16 +158,62 @@ test('every module this phase brought is recorded with where it came from', () =
         'and the passes over the base: three modules, four test files and the fixture');
     assert.equal(map.rows.filter((row) => row.phase === 5).length, 5,
         'and the format: two modules, the schema, its test file and the older world it is held against');
+    assert.equal(map.rows.filter((row) => row.phase === 6).length, 9,
+        'and the panel: three modules, three test files and the three primitives gathered into the support layer');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);
     }
 
-    const renamed = map.renames['js/environment/elements.js'];
-    assert.ok(renamed, 'the renames are written down');
-    for (const [was, now] of Object.entries(renamed)) {
-        if (!/^[A-Za-z_]+$/.test(was)) continue;
-        assert.equal(was in elements, false, `${was} is still exported`);
-        assert.ok(now in elements, `${now} is not`);
+    for (const [path, module] of [['js/environment/elements.js', elements], ['js/element-editor.js', editor]]) {
+        const renamed = map.renames[path];
+        assert.ok(renamed, `the renames for ${path} are written down`);
+        for (const [was, now] of Object.entries(renamed)) {
+            // `note` is the table's own prose rather than a name that moved,
+            // and every table carries one.
+            if (was === 'note' || !/^[A-Za-z_]+$/.test(was)) continue;
+            assert.equal(was in module, false, `${path}: ${was} is still exported`);
+            assert.ok(now in module, `${path}: ${now} is not`);
+        }
     }
+});
+
+/**
+ * And nothing the panel exports is named for flight either. The family that was
+ * `flown` is what a game does with a world once it is built - where it starts on
+ * it, what it travels in, in what conditions, and which world it is - and a game
+ * using this package may be a drive, an adventure or a flight.
+ */
+test('nothing the panel exports is named for flight any more', () => {
+    for (const name of [
+        'playedEnvironment', 'playedStartPoint', 'playedVehicle', 'playedConditions',
+        'keptPlay', 'heldOffStrip',
+    ]) {
+        assert.equal(typeof editor[name], 'function', `${name} should be exported`);
+    }
+    for (const name of [
+        'flownEnvironment', 'flownStartPoint', 'flownPlane', 'flownConditions',
+        'keptFlight', 'heldOffRunway',
+    ]) {
+        assert.equal(name in editor, false, `${name} is the name this package left behind`);
+    }
+    assert.equal(editor.EDITOR_CLEARED_NOTE, 'held off the strip');
+});
+
+/**
+ * And the one word that is still flight's, for the reason the strip's id is:
+ * `plane` is the field a world file writes a vehicle under, so the state that
+ * writes the file holds it under that word too. What it holds is whichever id
+ * the host registered, which Phase 8's registry says.
+ */
+test('the vehicle is held under the word the file writes it under', () => {
+    const state = editor.createEditorState('highlands');
+    assert.equal('plane' in state, true, 'the state carries the word the file writes');
+    assert.equal(state.plane, null, 'and nothing until a world names one');
+
+    editor.keepBuiltWorld(state, 'highlands', false, [], 'highlands', null, { plane: 'anything-at-all' });
+    assert.equal(state.plane, 'anything-at-all', 'an opaque host id, carried as it was written');
+    assert.equal(editor.playedVehicle(state, 'highlands'), 'anything-at-all');
+    assert.deepEqual(editor.keptPlay(state, 'highlands'), { plane: 'anything-at-all' },
+        'and handed back under the word the file writes');
 });

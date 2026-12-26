@@ -1,10 +1,13 @@
 // The builder's entry: what a host imports in place of a copy of the builder.
 //
-// The tools, the element editor, the panel and the layer a host mounts arrive
-// phase by phase and are re-exported from here, so a host imports one thing to
-// open the builder. Today it carries the package's version, the name the
-// format is written under - which is what a host checks to see that it
-// resolved the package at all - and the file dialogues a browser opens.
+// The tools and the layer a host mounts arrive phase by phase and are
+// re-exported from here, so a host imports one thing to open the builder.
+// Today it carries the package's version, the name the format is written under
+// - which is what a host checks to see that it resolved the package at all -
+// the file dialogues a browser opens, and the panel: the row builder every
+// panel that edits declared ranges is drawn from, the keyboard half of typing
+// a figure into one of those rows, and the element editor, which lists the
+// elements a world was assembled from and moves their declared ranges.
 //
 // The dialogues are here and not on the runtime entry on purpose. Reading and
 // writing the document is the runtime's, and `js/environment-io.js` is the
@@ -33,3 +36,16 @@ export {
   pickEnvironmentFile,
   pickAssetFile,
 } from './environment-io.js';
+
+// The three are re-exported whole, because they are the builder rather than a
+// chosen face of it: a host draws the rows, reads the keys and holds the state
+// itself, and every name each of them publishes is part of that.
+//
+// `js/element-editor.js` republishes eighteen of the panel's names under the
+// names they always had, which is not a collision: both stars resolve to the
+// one binding in `js/properties-panel.js`, so nothing is dropped. A name two of
+// them declared of their own would be dropped, in silence, which is what
+// `test/entry.test.js` holds against - the same check the runtime entry has.
+export * from './properties-panel.js';
+export * from './typed-value.js';
+export * from './element-editor.js';

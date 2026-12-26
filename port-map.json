@@ -29,7 +29,7 @@
   },
   "rowShape": {
     "from": "Where it was: a path in the simulator, with a method's name or a block's id appended for a part of main.js or index.html. Null for a file written new here.",
-    "to": "Where it is now, as a path in this repository.",
+    "to": "Where it is now, as a path in this repository - with the names it brought appended after a `#` where the row is one part of a file that several rows land in, as `from` carries a part for a method or a block. The path before the `#` is the file: that is what says the file is recorded, and what is checked to be there.",
     "kind": "One of `kinds`.",
     "phase": "The phase that brought it.",
     "version": "The version it was copied at: the blob hash `git rev-parse HEAD:<path>` gives, or for a method a hash of its text. Null for a file written new here.",
@@ -306,6 +306,87 @@
       "version": "428dd5ab28680763122037906206ddc9546eaeb1",
       "disposition": "keep",
       "note": "A world the host ships with its game, copied here only as the proof of D3's promise: a file written under the older format name is read back whole and is one the schema takes. The host keeps the original, which is its own world and not the package's; nothing in `package.json`'s `files` carries this copy, so it never ships."
+    },
+    {
+      "from": "js/properties-panel.js",
+      "to": "js/properties-panel.js",
+      "kind": "module",
+      "phase": 6,
+      "version": "60e0c4089b9d2f15d9bf386b3e225798b4cc057c",
+      "disposition": "remove",
+      "note": "The one row builder every panel that edits declared ranges is drawn from. It read the two option marks off the host's settings screen and the two field kinds off its flight configuration, which is the first of the three cuts in docs/boundary.md: both pairs are js/support/panel-fields.js here, and nothing in this module names a module outside the package. Its SHADE_RANGE moved into the same file, because the file reader holds a saved shade to the same bounds and the environment layer may not reach the build layer; it is re-exported from here under the name it always had."
+    },
+    {
+      "from": "js/typed-value.js",
+      "to": "js/typed-value.js",
+      "kind": "module",
+      "phase": 6,
+      "version": "84a5e63526cd552355fef120a42e16d766f658d3",
+      "disposition": "remove",
+      "note": "Typing a figure into a row rather than stepping it there. Nothing renamed and not one line of code changed: it imports nothing, so the forty-six lines that differ from the source are all comments, each of them a flight word made general."
+    },
+    {
+      "from": "js/element-editor.js",
+      "to": "js/element-editor.js",
+      "kind": "module",
+      "phase": 6,
+      "version": "34a174843bb7107aa859bab0200e956a9402e096",
+      "disposition": "remove",
+      "note": "The panel that lists a world's elements and moves their declared ranges. Four of its imports are stand-ins until Phases 7 and 8 - the start point, the world's conditions and what a vehicle is - and they are the document reader's own, so a host answers both with one table. Its `elementRow` is now the document's `fileRow` with the panel's label, note and shut mark put on top, which is how the cycle in docs/boundary.md is broken: the reader no longer imports the panel."
+    },
+    {
+      "from": "test/properties-panel.test.js",
+      "to": "test/properties-panel.test.js",
+      "kind": "test",
+      "phase": 6,
+      "version": "cfbba28aa88a2be28fb76c56b82480964156606c",
+      "disposition": "remove",
+      "note": "Every case of the source's file bar the walk over the tool table, which arrives with the tools in Phase 9; the two placements outside the registry that walk reaches - the erase batch and the sculpt stroke - are walked here off the modules that declare them. Two cases written here hold the field vocabulary and the shade bounds in the support layer."
+    },
+    {
+      "from": "test/typed-value.test.js",
+      "to": "test/typed-value.test.js",
+      "kind": "test",
+      "phase": 6,
+      "version": "ea7211703da656d3213913c447226d7bdc5f0ad9",
+      "disposition": "remove",
+      "note": "All nineteen cases, whole. Nothing waits on a later phase: the module imports nothing, so neither does its test."
+    },
+    {
+      "from": "test/element-editor.test.js",
+      "to": "test/element-editor.test.js",
+      "kind": "test",
+      "phase": 6,
+      "version": "ec8e3db7a9217ed2ce75b1ad0c21b44897fea656",
+      "disposition": "remove",
+      "note": "All eighty-one cases, whole, with two assertions inside one of them waiting on the row list js/build-list.js brings. Six imports went: five the source never used, and the row list. Three cases written here hold the row seam this phase made - what each half of a row carries, a world written out of the panel and read back handed to the panel whole, and a label read off the registry whatever a row arrived carrying."
+    },
+    {
+      "from": "js/settings.js",
+      "to": "js/support/panel-fields.js#OPTION_LEFT_MARK, OPTION_RIGHT_MARK",
+      "kind": "module",
+      "phase": 6,
+      "version": "eb8445decec1bc99c6db6dd8fe5501dbe478f887",
+      "disposition": "re-export",
+      "note": "Only the two marks a stepped reading sits between, which is the part of the host's settings screen the panel reached for; the screen itself is the game's and stays. The seven other option and entry primitives docs/boundary.md lists against this file are read by js/builder-settings.js alone, which arrives in Phase 12, and come with it rather than being written here with nothing to read them. A host may override the two marks at the mount, so its own panels and the builder's are drawn in one set of characters. The path before the `#` is the file; this row is one part of it, because three of the host's modules were split into it."
+    },
+    {
+      "from": "js/config.js",
+      "to": "js/support/panel-fields.js#CHOICE_FIELD, TOGGLE_FIELD",
+      "kind": "module",
+      "phase": 6,
+      "version": "09b6a0bbd6e4e5dc7c053bf4901569b89b710a30",
+      "disposition": "re-export",
+      "note": "Only the two kinds a field is when it is chosen rather than stepped. They are the words the element registry declares a range's kind with and so the words a world file carries, which is why neither value changed. The host's flight configuration stays where it is and re-exports the two, so its own panels are unchanged. The path before the `#` is the file; this row is one part of it, because three of the host's modules were split into it."
+    },
+    {
+      "from": "js/properties-panel.js",
+      "to": "js/support/panel-fields.js#SHADE_RANGE",
+      "kind": "module",
+      "phase": 6,
+      "version": "60e0c4089b9d2f15d9bf386b3e225798b4cc057c",
+      "disposition": "re-export",
+      "note": "How far either end of a gradient may be drawn from the colour the preset laid it down in. It is declared here rather than with the panel that draws it because the file reader holds a saved shade to the same bounds and the environment layer may not reach the build layer. The panel re-exports it under the name it always had, and so does the host. The path before the `#` is the file; this row is one part of it, because three of the host's modules were split into it."
     }
   ],
   "renames": {
@@ -357,6 +438,32 @@
       "properties.plane.anyOf": "a string: an opaque host vehicle id, which Phase 8's registry validates",
       "$defs.asset.properties.fliesLike.enum": "the same, for the vehicle a loaded model travels like",
       "note": "Every description was rewritten for a game of any kind. The field names are untouched - `plane`, `fliesLike` and the `uses` keys are what every world already written carries - and the element id `runway` stays in `$defs.elementType`."
+    },
+    "js/properties-panel.js": {
+      "SHADE_RANGE": "moved to js/support/panel-fields.js, with the value unchanged, and re-exported from here",
+      "note": "Nothing else renamed. All thirty-eight of its names came across, and the only lines that differ from the source are the two imports, the moved range and six comments that named a pilot or the host's own settings screen."
+    },
+    "js/typed-value.js": {
+      "note": "Nothing renamed, and not one line of code changed. Every one of its eleven names came across as it was."
+    },
+    "js/element-editor.js": {
+      "editorElements(environment, runway)": "editorElements(environment, strip)",
+      "createEditorState(environmentId, runway)": "createEditorState(environmentId, strip)",
+      "setEditorWorld(state, environmentId, runway)": "setEditorWorld(state, environmentId, strip)",
+      "keepBuiltWorld's `runway` argument": "keepBuiltWorld's `strip` argument",
+      "keepBuiltWorld's `flight` argument": "keepBuiltWorld's `play` argument",
+      "state.runway": "state.strip",
+      "heldOffRunway": "heldOffStrip",
+      "keptFlight": "keptPlay",
+      "flownStartPoint": "playedStartPoint",
+      "flownPlane": "playedVehicle",
+      "flownConditions": "playedConditions",
+      "flownEnvironment": "playedEnvironment",
+      "the note an element row carries when the strip held it off": "`held off the runway` became `held off the strip`",
+      "note": "The strip argument is the one Phase 4 renamed on `environmentElements`, read one level up. The `flown` family is what a game does with a world once it is built - where it starts on it, what it travels in, in what conditions, and which world it is - and reads `played` here, because the game may be a drive, an adventure or a flight. The state field a vehicle is held in is still `plane`, and so is the key `keptPlay` hands back, because that is the word every world file already written carries: see the same exemption on js/environment-file.js. The element id `runway` is untouched wherever a row or a placement is filtered by it."
+    },
+    "js/support/panel-fields.js": {
+      "note": "Nothing renamed. The five names it holds are the host's own five, at their own values, written where three layers may read them."
     }
   }
 }

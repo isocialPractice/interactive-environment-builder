@@ -5,10 +5,17 @@
  * Every case of the source's own version of this file is here. What changed is
  * how the world under test is built. The source builds it through the element
  * editor and a placed template (`createEditorState`, `canvasWorld`,
- * `placeTemplate`), neither of which is here: the rows are built through the
- * stand-in row the module carries until the editor arrives, and the group is
- * written out by hand in the shape a template places one in - which is the
- * shape the world fixture below actually holds.
+ * `placeTemplate`); the template is not here, so the group is written out by
+ * hand in the shape a template places one in - which is the shape the world
+ * fixture below actually holds - and the rows are built through `fileRow`,
+ * which is the row this module itself rebuilds one as.
+ *
+ * The rows are deliberately not the panel's. The panel puts a label, a note
+ * and a shut mark on top of what a file carries, and this file is about what a
+ * file carries: a round trip compared against the panel's rows would be
+ * comparing a world against three fields no file holds. That the two halves
+ * meet - a world written out of the panel, read back, and handed to the panel
+ * again - is held in `test/element-editor.test.js`, where the panel is.
  *
  * Four more cases arrive with the format and live in `test/sculpt.test.js`
  * beside the group they are about, as they do in the source.
@@ -18,8 +25,6 @@
  * here - see `STAND_INS` in the module:
  *
  * - the three cases under `D3: the format's own name, and the old one read`;
- * - `a shade is held to the bounds the panel declares, once something declares
- *   them`;
  * - `a placement's name is held to the length the outliner declares`;
  * - `a start point is carried, and clamped by whatever clamps it`;
  * - `a world written under an older format name is read back whole`, which is
@@ -38,13 +43,14 @@ import { readFileSync } from 'node:fs';
 
 import {
     ENVIRONMENT_VERSION, ENVIRONMENT_FILE_LIMIT, ENVIRONMENT_NAME_LIMIT,
-    DOCUMENT_FIELDS, DOCUMENT_REQUIRED, ROW_FIELDS, STAND_INS,
+    DOCUMENT_FIELDS, DOCUMENT_REQUIRED, ROW_FIELDS, STAND_INS, fileRow,
     placementTypes, baseIds, cleanName, defaultEnvironmentName,
     environmentDocument, environmentText, environmentFileName, readEnvironmentDocument
 } from '../js/environment-file.js';
 import {
     ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS
 } from '../js/support/format.js';
+import { SHADE_RANGE } from '../js/support/panel-fields.js';
 import { ELEMENTS_BY_ID, getElement } from '../js/environment/elements.js';
 import { BUILDER_ENVIRONMENTS, getEnvironment, environmentElements } from '../js/environment/presets.js';
 import { ERASE_TYPE } from '../js/environment/erase.js';
@@ -57,15 +63,15 @@ const GROUP_TYPE = STAND_INS.groupType;
 const OBJECT_TYPE = STAND_INS.objectType;
 
 /**
- * The rows an environment's own elements are kept as, as the editor keeps
- * them: every element the preset lays down, bar the strip, which the editor
- * holds apart. Built through the stand-in row until `js/element-editor.js` is
- * here, which is the row this phase's reader rebuilds one as.
+ * The rows an environment's own elements are kept as: every element the preset
+ * lays down, bar the strip, which the panel holds apart. Built through
+ * `fileRow`, which is the row this module's reader rebuilds one as, and so the
+ * row a round trip has to come back to.
  */
 function canvasRows(base) {
     return environmentElements(getEnvironment(base))
         .filter(placement => placement.type !== 'runway')
-        .map((placement, at) => STAND_INS.elementRow(placement.type, at, placement.config ?? {}));
+        .map((placement, at) => fileRow(placement.type, at, placement.config ?? {}));
 }
 
 /**
@@ -304,20 +310,24 @@ test('a group\'s figures are held to its bounds too, so the figure kept is the s
     assert.equal(carried.world.placements.find(placement => placement.type === GROUP_TYPE).config.width, -5000);
 });
 
+/**
+ * The bounds are the panel's, and both sides read the one pair in
+ * `js/support/panel-fields.js`: a shade the panel refuses and the reader took
+ * would be a world that opens holding a colour no press could have reached.
+ * This was a reader option while the panel was not here; the option is gone and
+ * the pair is read off the support layer by name, so the case holds the two
+ * equal rather than holding what was handed in.
+ */
 test('a row\'s shades are held to what a shade may be', () => {
-    const shadeRange = { kind: 'scalar', low: 0.2, high: 2, default: 1 };
     const document = environmentDocument(builtWorld(), { savedAt: SAVED });
     const water = document.elements.find(row => row.type === 'water');
     water.shades.color = { light: 50, dark: -3 };
-    const read = readEnvironmentDocument(JSON.stringify(document), { shadeRange });
+    const read = readEnvironmentDocument(JSON.stringify(document));
     assert.equal(read.ok, true, read.problems.join('; '));
-    assert.deepEqual(read.world.world.find(row => row.type === 'water').shades.color, { light: 2, dark: 0.2 });
-
-    // With nothing declaring the bounds the pair is carried, as the group's
-    // figures are: the panel is what says how far a gradient may be drawn from
-    // its base, and it is not here yet.
-    const carried = readEnvironmentDocument(JSON.stringify(document));
-    assert.deepEqual(carried.world.world.find(row => row.type === 'water').shades.color, { light: 50, dark: -3 });
+    assert.deepEqual(read.world.world.find(row => row.type === 'water').shades.color,
+        { light: SHADE_RANGE.high, dark: SHADE_RANGE.low });
+    assert.deepEqual({ light: SHADE_RANGE.high, dark: SHADE_RANGE.low }, { light: 2, dark: 0.2 },
+        'and the pair is the one the panel draws a gradient end between');
 });
 
 test('a placement\'s name is held to the length the outliner declares', () => {

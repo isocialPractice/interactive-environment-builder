@@ -36,3 +36,17 @@ file. The format is based on
   the older name as well, so no world already saved is refused.
 - The JSON Schema the format is also described by, titled for the package,
   published on its documentation site and shipped in the package.
+- The panel primitives and the element editor: the one row builder every panel
+  that edits a declared range is drawn from, the keyboard half of typing a
+  figure into one of those rows rather than stepping it there, and the panel
+  that lists the elements a world was assembled from and moves each of their
+  declared ranges.
+- The field vocabulary under them, in the support layer: the two kinds a field
+  is when it is chosen rather than stepped, the marks a stepped reading sits
+  between, and how far either end of a gradient may be drawn from the colour a
+  preset laid it down in. All three were the game's and are the package's now,
+  which is what frees the panel of the game's own settings screen.
+- A world written out of the panel, read back off its own text and handed to
+  the panel again is the world it was: the document owns the half of a row a
+  file carries and the panel puts its label, its note and its shut mark on top,
+  so neither side has to import the other.
