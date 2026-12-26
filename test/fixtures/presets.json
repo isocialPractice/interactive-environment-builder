@@ -1,0 +1,783 @@
+{
+  "format": "interactive-environment-builder.preset-fixture",
+  "formatVersion": 1,
+  "phase": 4,
+  "source": {
+    "repository": "pilot-matter",
+    "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
+    "module": "js/environment/presets.js",
+    "blob": "eb54b6572d888209edede66193545741b2954452"
+  },
+  "note": "Every preset the source builds, recorded field by field, so this package can be held to building the same ground rather than to building ground that looks right. Each preset is recorded twice, once as the preset describes itself and once with a strip asked for, at size 4000 and 40 segments - the resolution the suite builds at. A number, a string and null are recorded as they are; a typed array as its constructor, its length and the sha256 of its bytes; an object key by key, sorted. One key was renamed on the way in: the field records the strips cut into it under `strips` here and under `runways` there, which is the rename table in port-map.json. Nothing else was touched. `test/preset-fixture.test.js` says how to write this file again.",
+  "fields": {
+    "back-country": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "f3b11788d20410c8f39fef521e5757f9a283c28a0c8fdf6034d87c077f7786b7",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "af3a8982f8594429c210d0c6480620a1431212cb48f1fa9e00abeafc8d9c148f",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 4,
+          "line": {
+            "length": 1681,
+            "sha256": "4225e071a6a38b80ee6f086629ae8c4e0975613d73162e94ea38c5553ca22a8d",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "272721ac1dbdadf977fe8e02c7a58845372aac1c3d3873011f103c2c1904ec4f",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "1c7979e8973b3aaef820687f12dcd56afbec96d72087233670c9062a32c148df",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": -0.947583987362899,
+            "alongZ": 0.3195067869285867,
+            "cleared": [],
+            "elevation": 298.35589702404684,
+            "heading": 71.36689992132597,
+            "index": 0,
+            "length": 2780.8811208233237,
+            "score": 212.56008491028817,
+            "spread": 198.82921731450026,
+            "width": 229.00692595168948,
+            "x": -82.40660046745555,
+            "z": -213.096332001514
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 4,
+          "line": {
+            "length": 1681,
+            "sha256": "4225e071a6a38b80ee6f086629ae8c4e0975613d73162e94ea38c5553ca22a8d",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "blank-canvas": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "efafbc3503339777fa1e87337bd0f86225e37d5616dc63f23cb00626ab8da762",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "356442ce343bd6cd053c092a6674932682ecbb5ff3cc0067a8b8d699e2a6db1c",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "54cce962413fda144fb5c77f5219e9cc9d2a0b3fca7a326eb06a5be95b204e7c",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "b9868d50d1aa9e3e8c37bb27baa294fa2ed26383779e7ea51b29e848877cb1d3",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": -0.9857146428187472,
+            "alongZ": -0.1684239974965253,
+            "cleared": [],
+            "elevation": 1.5934399439029976,
+            "heading": 99.6961995717138,
+            "index": 0,
+            "length": 2360.638414043933,
+            "score": 76.72806470387259,
+            "spread": 1.1628177071477923,
+            "width": 223.93888468388468,
+            "x": 104.083321824209,
+            "z": 596.2274606306264
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      }
+    },
+    "canyon-country": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "23e0e83cd5c4398d19af2531668be311afc9ad1ce2e14f5d905b52fc65ccbe38",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "21831964f4cd252c6a9c04cdcf4fe0623615cd4971eca317f835909d658fcea3",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "ab2c03326638bf466f8456c83fc1c9f04c6e5370330ab6ace05e925516f4cef6",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "a57acae4e53a5f709fa3a4bde3d832dd2203aa89f8af8a0ab0570fec0dd71586",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.9344756981651994,
+            "alongZ": 0.3560269224913521,
+            "cleared": [],
+            "elevation": 229.53900061503438,
+            "heading": 290.8563952143304,
+            "index": 0,
+            "length": 2319.2686832509935,
+            "score": 544.8564175256647,
+            "spread": 404.47511114865193,
+            "width": 284.9718971224502,
+            "x": -370.85816750560366,
+            "z": 395.5297712440138
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      }
+    },
+    "canyon-reach": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "cb409a8a7fda70d3d00bc5be402f846dccfb0949bfabb1271eeb29a1cf20e531",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "343681592b2f83e0654707e86ca2286ec73af120135aa2a60e3b1a248316bc93",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "727f5dd9c20027069a35f06932da0303bc081b8688f9ae22d79a420f27943032",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "5aa38912ff6689a8e35488fae0bf1b50f93d952a64064a4487614b0d49706b4e",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": -0.04505575750438003,
+            "alongZ": 0.9989844737110315,
+            "cleared": [],
+            "elevation": 288.0453257419281,
+            "heading": 2.582378964871168,
+            "index": 0,
+            "length": 2390.6807601451874,
+            "score": 801.8814558817805,
+            "spread": 464.3762911763561,
+            "width": 252.3651742655784,
+            "x": -13.312623748368216,
+            "z": -376.0095650478992
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      }
+    },
+    "dune-sea": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "6b36e87c4ca1d3d65eb7598d8e1a8dc0c9ecbda76b04a398a10d2c0db5bacaf8",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "0bac3c79e0b25057f2d714da5a467b6927f8cb0165a1f70749167495be34b73f",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "65bd211b472b32f4295ad5795f9767a13e00523b115ddb8b0737aff5bdef1b3d",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "4f4c6a8646f127a86b0dc4d6b3745b5ceebdd7bb935171b7ebd36e9319c05c50",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.12984356143068498,
+            "alongZ": 0.9915344923677623,
+            "cleared": [],
+            "elevation": 32.77283274302705,
+            "heading": 352.53944757324643,
+            "index": 0,
+            "length": 2344.575489871204,
+            "score": 57.67195827382595,
+            "spread": 38.46919044241372,
+            "width": 299.9772429279983,
+            "x": -62.41138337671261,
+            "z": -214.48367194107263
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": null
+      }
+    },
+    "highlands": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "64f4fea4074ac5eaa11b88fd56fca970eb1441d2bbdbdb6835a2bfa1f54ef77b",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "01cd4587dea296445e3e336dbb53b8d62b6ba523d31e29eb302059e262523373",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 4,
+          "line": {
+            "length": 1681,
+            "sha256": "4225e071a6a38b80ee6f086629ae8c4e0975613d73162e94ea38c5553ca22a8d",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "d81a09fda957fb16c9d3514b8fb2b82ac948ab039f34caa370813a45d5878b43",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "fc3908c8ab24241a8d7c923c9c05ae4cdfaf8d3aff7ae97395d3ceca328e4373",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": -0.11724845022040113,
+            "alongZ": -0.9931026134901237,
+            "cleared": [],
+            "elevation": 90.5867437988568,
+            "heading": 173.26667072623968,
+            "index": 0,
+            "length": 2946.9013486988842,
+            "score": 112.5123741618394,
+            "spread": 112.5123741618394,
+            "width": 293.3899036189541,
+            "x": 111.80137696521972,
+            "z": 284.7256704737179
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 4,
+          "line": {
+            "length": 1681,
+            "sha256": "4225e071a6a38b80ee6f086629ae8c4e0975613d73162e94ea38c5553ca22a8d",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "lakeside": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "9da84df84cc56977ad38bfd254630fad58d69aa5445becb213b660215f807da9",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "f9fb745803b173d6f8658f886582d4a837970af798bebf2a0f38e6e5223a96b5",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 18,
+          "line": {
+            "length": 1681,
+            "sha256": "06d32717194affb4ac3d3311806549b06013f882f3de855f36814cf6475346ea",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "3baab884ac38f1c499cbcd10aee606e37928b74128385095cfa9d958f6d64b2b",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "38365250e131d62d6b3eea7f5bfff1de449c1041b9d7115b000db0b16a2f19ef",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.8557252724587372,
+            "alongZ": -0.5174304379096963,
+            "cleared": [],
+            "elevation": 306.7423971125872,
+            "heading": 238.8399523519911,
+            "index": 0,
+            "length": 3164.6752873435616,
+            "score": 519.4073569421405,
+            "spread": 322.3102349043254,
+            "width": 266.9560610130429,
+            "x": 39.089586435191315,
+            "z": -153.35959353960033
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 18,
+          "line": {
+            "length": 1681,
+            "sha256": "06d32717194affb4ac3d3311806549b06013f882f3de855f36814cf6475346ea",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "loop-valley": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "ab1d448b85c6cc3a6553a4e5bf65c9f6385b222ea1a031e3b6171d5238dedc44",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "d53d4245442b37b0f6eb5e3ead61a59b2308c7cc0e9e23196c82b36d7726b037",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 3,
+          "line": {
+            "length": 1681,
+            "sha256": "6d66b3f8dc682e5a1a7df40ff27905de2c2071bb174420d045cfacff4295946a",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "61b89e98e9dd9f2bdab2def5c813bf6e7cda21903303e1603c50e34c29fa5804",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "43a861ba991555a4d3af38cca004203e569078f17504229737e6074de54e48e9",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.9074050693551644,
+            "alongZ": -0.4202571119071624,
+            "cleared": [],
+            "elevation": 174.72422382932214,
+            "heading": 245.14917889935896,
+            "index": 0,
+            "length": 3150.338697154075,
+            "score": 113.84854067327979,
+            "spread": 113.84854067327979,
+            "width": 282.4469398986548,
+            "x": -194.20601387991894,
+            "z": -103.41117619591145
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 3,
+          "line": {
+            "length": 1681,
+            "sha256": "6d66b3f8dc682e5a1a7df40ff27905de2c2071bb174420d045cfacff4295946a",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "open-country": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "6e8d9d760b5628063fa9e49d0be7b9f04f02cc64e7c0c8f464beed5942c68492",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "0771b2ac90fe1d19c16c5a34f4b76079a98fdba3ed750a3da184d5bcadbd4d4c",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 1,
+          "line": {
+            "length": 1681,
+            "sha256": "4a4fad28f03f0bc8fcf91658a579fa844721203de1f706cc89f09c72098d84aa",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "615b7304f7e9906f33dc5a25ca17c40c47a3a135c4dbde8365a1ae66e7070b2a",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "31381ad4988f2de5a61b5b808f68080fe34ec1c35a05265f89bcde5c090fe158",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.9734390848641473,
+            "alongZ": -0.22894616847383886,
+            "cleared": [],
+            "elevation": 28.094521049276246,
+            "heading": 256.7649637723807,
+            "index": 0,
+            "length": 2888.4988142177463,
+            "score": 117.03904623314898,
+            "spread": 59.516686598523044,
+            "width": 304.52113018371165,
+            "x": -290.86647369169253,
+            "z": -203.51394787661368
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 1,
+          "line": {
+            "length": 1681,
+            "sha256": "4a4fad28f03f0bc8fcf91658a579fa844721203de1f706cc89f09c72098d84aa",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "river-basin": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "6a01067b315214da60531d7c30f5964c707fc441815682fee8437c334f0016fe",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "a188936afef3ae37d9ebb04fd36a8d0a694623b43844c5d44467db6002241fb4",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 2,
+          "line": {
+            "length": 1681,
+            "sha256": "2cb8146c210384657a50eea4bd4f5fe0635fbf5c802f292ad85a659e34b331f5",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "c29890f6f05e16d185887265ff08f30e93dda58d670115662a3bd0a965bdd259",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "51a51bbbca334fa444af3ac5b51f748d9f09fb80446873263fbc11509658f384",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": -0.9921022756588899,
+            "alongZ": 0.12543155357585287,
+            "cleared": [],
+            "elevation": 97.33644801827734,
+            "heading": 82.79432186926715,
+            "index": 0,
+            "length": 2604.6187138184905,
+            "score": 86.17540275710934,
+            "spread": 86.17540275710934,
+            "width": 307.73474507033825,
+            "x": 461.7284700606538,
+            "z": 333.70730194164963
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 2,
+          "line": {
+            "length": 1681,
+            "sha256": "2cb8146c210384657a50eea4bd4f5fe0635fbf5c802f292ad85a659e34b331f5",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    },
+    "survey-country": {
+      "plain": {
+        "color": {
+          "length": 5043,
+          "sha256": "a104ccc4f7339a6be28b272b4f6ce0ab3317ae187f8e0dac634de7eb5d967657",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "271df174c4179cb7cd5e4c89f5cc9c423e304fdad21bc48b0819b0300fb5491a",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 8,
+          "line": {
+            "length": 1681,
+            "sha256": "5a127d9b9b3b1b4764646b1e64bd952c8507b1c466c41ed890a70c75cdd574a2",
+            "typed": "Float32Array"
+          }
+        }
+      },
+      "withStrip": {
+        "color": {
+          "length": 5043,
+          "sha256": "ed86c905a4f7f6dd9ed9e7b2f3bef419909f9ca49c753acbe8639c24cdb758f0",
+          "typed": "Float32Array"
+        },
+        "count": 1681,
+        "height": {
+          "length": 1681,
+          "sha256": "f4241862fb52a2e8c5e139517237db32af12a5fe02c329ca85454c690b59496c",
+          "typed": "Float32Array"
+        },
+        "originX": 0,
+        "originZ": 0,
+        "strips": [
+          {
+            "alongX": 0.7633974702844664,
+            "alongZ": -0.6459290226977553,
+            "cleared": [],
+            "elevation": 343.18785519677687,
+            "heading": 229.7646338150371,
+            "index": 0,
+            "length": 2520.5260523594916,
+            "score": 98.35428757300923,
+            "spread": 98.35428757300923,
+            "width": 237.02715537976474,
+            "x": 195.46768559259561,
+            "z": -309.53960660471563
+          }
+        ],
+        "seam": null,
+        "segments": 40,
+        "size": 4000,
+        "step": 100,
+        "stride": 41,
+        "water": {
+          "level": 8,
+          "line": {
+            "length": 1681,
+            "sha256": "5a127d9b9b3b1b4764646b1e64bd952c8507b1c466c41ed890a70c75cdd574a2",
+            "typed": "Float32Array"
+          }
+        }
+      }
+    }
+  }
+}

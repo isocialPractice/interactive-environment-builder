@@ -41,7 +41,7 @@ test('the runtime entry carries every name of every module it re-exports', async
   const carried = Object.keys(environment);
   const missing = [];
 
-  for (const name of ['elements', 'footprints', 'footprinted']) {
+  for (const name of ['elements', 'footprints', 'footprinted', 'erase', 'sculpt', 'presets']) {
     const module = await import(`../js/environment/${name}.js`);
     for (const key of Object.keys(module)) {
       if (!carried.includes(key)) missing.push(`${name}.${key}`);

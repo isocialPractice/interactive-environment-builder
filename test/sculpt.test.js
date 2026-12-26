@@ -1,0 +1,1761 @@
+/**
+ * The sculpt group - what a brush's profile comes to, what a stroke's region
+ * covers, and what each of the group's thirteen tools does to the ground.
+ *
+ * All of it is pure arithmetic, read off the module directly. The group's
+ * other half - which tool is live, the flyout, the cards and rows the dock
+ * draws, what a stroke is committed as, and how a stroke is written to a file
+ * and read back - is driven through the builder's own session in the source,
+ * and waits here on the phases that bring that.
+ *
+ * Forty-seven cases of the source's own version of this file are not here yet:
+ *
+ * - **Forty-six** drive the session, the palette tile, the flyout, the dock or
+ *   a world file: `js/build-mode.js`, `js/build-panel.js`,
+ *   `js/build-tools.js`, `js/sculpt-tools.js`, `js/mode-types.js`,
+ *   `js/build-camera.js`, `js/build-select.js`, `js/gumball.js` and
+ *   `js/environment-file.js`, which are the phases that bring the file format,
+ *   the tools, selection, build mode and the panel. They are the twenty-nine
+ *   under `The session`, `Picking Flatten's level off the ground` and `The
+ *   file`; the five at the head of the file that read the tile, its mark, its
+ *   cards and its flyout; the five that read a tool's own panel rows; the two
+ *   that read the step a drag is gathered at; the one that steps the brush
+ *   with `[` and `]`; the two that pick a stroke or a region with Select; the
+ *   one that lays through both doors with a tool that is not built; and the
+ *   one that writes a region to a file.
+ * - **One** is `a region gesture draws one of four shapes, carrying the band
+ *   and the profile its rows name`, the only case about a drag itself becoming
+ *   a figure. It waits on `js/shapes.js`, and what can be held without the
+ *   shapes is held below by `a region gesture draws nothing until a shape
+ *   vocabulary is behind it`, which is written here - see `dragShape`.
+ *
+ * Two assertions of cases that are here wait as well, and say so where they
+ * stood: the three modules that reach Flatten by name from outside the group,
+ * and the two readings of the site's page about the group, which this
+ * package's site does not have yet.
+ *
+ * The sixty-five here, and the one written here beside them, are the whole of
+ * what the file says about the arithmetic, which is what this phase brought.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    SCULPT_TYPE, SCULPT_TOOLS, SCULPT_BRUSH, SCULPT_BRUSH_ROWS, SCULPT_FALLOFFS, SCULPT_FULL_SHARE,
+    BUILT_SCULPT_TOOLS,
+    FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP, NO_SHAPES,
+    sculptGesture, sculptRanges, sculptConfig,
+    sculptRings, sculptStamp, sculptSpacing, sculptStroke, sculptPoints, sculptFirstPoint, sculptCanvasPoints,
+    sculptRegion, sculptRegionEdge, sculptHills,
+    reshapeSculpt, pressedStrength, flattenLevel, applySculpt
+} from '../js/environment/sculpt.js';
+import { buildEnvironment, getEnvironment } from '../js/environment/presets.js';
+import { createField, fieldX, fieldZ } from '../js/environment/elements.js';
+import {
+    footprintWeight, placeFootprint, FEATHER_PROFILES, FEATHER_SHARE, featherProfile, featherFor
+} from '../js/environment/footprints.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * The module read as text, for the comments that say which of the brush's
+ * figures the sampling floors. What a comment claims is not reachable from the
+ * exports, and that claim has been wrong twice.
+ */
+const sculptSource = readFileSync(fileURLToPath(new URL('../js/environment/sculpt.js', import.meta.url)), 'utf8');
+
+/**
+ * The footprint a drag comes to, standing in for the shape vocabulary.
+ *
+ * `js/shapes.js` is not here yet, so `sculptRegion` takes its reading of a drag
+ * as a parameter - see `NO_SHAPES` in the module. This is that reading for the
+ * two shapes a drag of this file draws, written in the footprint vocabulary
+ * `js/environment/footprints.js` publishes: the box between the drag's two
+ * corners, and the ellipse inside the same box. Everything else about a region
+ * - whether the tool draws one at all, which shape its row names, the band at
+ * its edge and the curve that band falls along - is read off `sculptRegion`
+ * itself, so the only thing standing in here is the two corners becoming a
+ * figure. The phase that brings the shapes passes the real reading.
+ */
+function dragShape(shape, points, _values, { square = false } = {}) {
+    const a = points[0];
+    let   b = points[points.length - 1];
+    if (square) {
+        const side = Math.max(Math.abs(b.x - a.x), Math.abs(b.z - a.z));
+        b = { x: a.x + Math.sign(b.x - a.x || 1) * side, z: a.z + Math.sign(b.z - a.z || 1) * side };
+    }
+    const width = Math.abs(b.x - a.x);
+    const depth = Math.abs(b.z - a.z);
+    if (width < 40 || depth < 40) return null;
+    const x = (a.x + b.x) / 2;
+    const z = (a.z + b.z) / 2;
+    if (shape === 'rectangle') return { kind: 'rect', x, z, width, depth, angle: 0, corner: 0 };
+    if (shape === 'ellipse')   return { kind: 'ellipse', x, z, radiusX: width / 2, radiusZ: depth / 2, angle: 0 };
+    return null;
+}
+
+/** `sculptRegion` with the drag reading above handed to it. */
+const drawRegion = (id, points, config, options = {}) =>
+    sculptRegion(id, points, config, { ...options, shapeFootprint: dragShape });
+
+/** A flat field to sculpt, so every height read off it is the stroke's own. */
+function flatField() {
+    const field = createField({ size: 16000, segments: 200 });
+    field.height.fill(0);
+    return field;
+}
+
+/** The height a flat field reads at a canvas point after a stroke. */
+function heightAt(field, x, z) {
+    let best = null;
+    for (let i = 0; i < field.count; i++) {
+        const dx = fieldX(field, i) - field.originX - x;
+        const dz = fieldZ(field, i) - field.originZ - z;
+        const away = Math.hypot(dx, dz);
+        if (best == null || away < best.away) best = { away, height: field.height[i] };
+    }
+    return best.height;
+}
+
+// --- The group ------------------------------------------------------------------------
+
+/**
+ * `FLATTEN_TOOL` carries a docstring saying it is declared so that neither of
+ * the two places outside the group reaching Flatten's panel restates the
+ * string - the dock's offer to pick the level, and the session that arms the
+ * picker. The session was the one that did: `takeLevelPick` read
+ * `sculptRanges('flatten')` in a module that imports the constant and uses it
+ * two functions above. Nothing failed, since both spelt the same word; what
+ * was wrong is that a docstring claimed something its own module disproved, so
+ * a reader who trusted it stopped looking for the literal.
+ *
+ * The three writes left are all in `js/environment/sculpt.js`, and only one of
+ * them is forced: the tool's own `id` is declared above the constant and cannot
+ * read it. `BUILT_SCULPT_TOOLS` is declared below it and could - a `const`
+ * already initialized has no dead zone left - and keeps its literal by choice,
+ * because that list is a row of ids that read alike and `'raise'` is a literal
+ * in it as well. The third is the constant's own declaration. So this count is
+ * three rather than two, and a reader who notices that the built list could
+ * read the constant is right: the answer is in the constant's docstring and not
+ * in an assertion telling them it cannot.
+ */
+test('the tool\'s id is written where it is declared and read through the constant everywhere else', () => {
+    // The comments come off first. What is being counted is the writes, and a
+    // comment naming the literal - this one, or the docstring over the
+    // constant, which quotes the line that was wrong - is a description of
+    // them rather than one of them.
+    const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+    const declared = code(sculptSource);
+    assert.equal([...declared.matchAll(/'flatten'/g)].length, 3,
+        'the id above the constant, the built list below it that keeps its literal to read alike, and the '
+        + 'constant itself - and nothing else in the module it is declared in');
+    assert.match(declared, /id: 'flatten',/);
+    assert.match(declared, /export const BUILT_SCULPT_TOOLS = Object\.freeze\(\[[^\]]*'flatten'[^\]]*\]\);/);
+    assert.match(declared, /export const FLATTEN_TOOL = 'flatten';/);
+
+    // The source also holds that the three modules reaching Flatten from
+    // outside the group - `js/build-mode.js`, `js/build-panel.js` and
+    // `js/sculpt-tools.js` - reach it through `FLATTEN_TOOL` rather than
+    // restating the id, and that build mode holds a picked height to
+    // `sculptRanges(FLATTEN_TOOL).level`. None of the three is here yet, so
+    // the phases that bring them bring that half of this case with them. The
+    // extrusion's own `flatten` range is a different thing with the same name,
+    // which is why the source asks this of those three rather than of all of
+    // `js/`.
+});
+
+// --- The brush ------------------------------------------------------------------------
+
+/**
+ * The band at a region's edge is the landform for three of the five, which is
+ * why those three carry no row for it: a wall that is 300 units deep at 45
+ * degrees runs 300 units in, and a second row saying how far it runs would be a
+ * second row to disagree with.
+ */
+test('the band at a region\'s edge is the EDGE row, or the figure the tool measures itself', () => {
+    assert.equal(sculptRegionEdge('hills', { edge: 250 }), 250);
+    assert.equal(sculptRegionEdge('hills', {}), SCULPT_REGION.edge.default, 'the declaration fills in for a region that names none');
+    assert.equal(sculptRegionEdge('hills', { edge: -40 }), 0, 'and never a band that runs backwards');
+
+    // A 45 degree wall runs in as far as it is deep; a 60 degree one runs in by
+    // the depth over the tangent, which is a shorter run and a steeper wall.
+    assert.equal(Math.round(sculptRegionEdge('dig', { depth: 300, slope: 45 })), 300);
+    assert.equal(Math.round(sculptRegionEdge('dig', { depth: 300, slope: 60 })), 173);
+    assert.equal(Math.round(sculptRegionEdge('dig', { depth: 300, slope: 45, edge: 20 })), 300, 'the row is not read for such a tool');
+
+    assert.equal(sculptRegionEdge('coastline', { beach: 600 }), 600, 'a coastline\'s band is the beach it was asked for');
+
+    // A plateau's is the two slopes end to end: a quarter of a 400 unit rise up
+    // a 20 degree scree, and the rest of it up a 70 degree wall.
+    const band = sculptRegionEdge('plateau', { height: 400, wall: 70, scree: 20, apron: 0.25 });
+    assert.equal(Math.round(band), Math.round(100 / Math.tan(20 * Math.PI / 180) + 300 / Math.tan(70 * Math.PI / 180)));
+    assert.ok(band > sculptRegionEdge('plateau', { height: 400, wall: 70, scree: 20, apron: 0 }),
+        'and an apron of nothing is the wall alone, which is the shortest run');
+});
+
+test('the radius is in world units and is held to one sample of the ground', () => {
+    assert.equal(GROUND_STEP, 80);
+    assert.equal(SCULPT_BRUSH.radius.low, GROUND_STEP, 'a brush narrower than a sample reaches none at full strength');
+    assert.equal(sculptConfig({ tool: 'raise', config: { radius: 10 } }).radius, GROUND_STEP);
+    assert.equal(sculptConfig({ tool: 'raise', config: { radius: 'wide' } }).radius, SCULPT_BRUSH.radius.default,
+        'and a figure that is no number reads as the declaration');
+    assert.equal(sculptConfig({ tool: 'raise', config: { radius: 640 } }).radius, 640);
+});
+
+test('SPACING is gated on the gesture, since a click has no path to space readings along', () => {
+    assert.deepEqual(SCULPT_BRUSH.spacing.when, { 'ctx.gesture': 'brush' });
+    assert.ok(SCULPT_BRUSH.spacing.high <= 1, 'and never above 1, where the dabs would separate');
+    assert.equal(sculptSpacing({ radius: 800, spacing: 0.25 }), 200);
+    assert.equal(sculptSpacing({ radius: 160, spacing: 0.05 }), GROUND_STEP, 'never less than a sample of the ground');
+    assert.equal(sculptSpacing({ radius: 800 }), 200, 'the declaration fills in for a brush that names none');
+});
+
+/**
+ * The premise the rule above `SCULPT_PASSES` rests on, and the reason no pass
+ * holds a figure of its own: a clamp into the row's own bounds, or a fallback
+ * for a figure that cannot be missing, is arithmetic that never runs. The
+ * release that built the five brush tools made a principle of taking two such
+ * guards out and added five more in the same diff, so the check belongs here -
+ * once, where the resolving happens - rather than being restated in each pass.
+ */
+test('every figure a pass reads arrives finite and inside its own row, whatever the stroke carried', () => {
+    const nonsense = [undefined, null, 'wide', NaN, Infinity, -Infinity, {}, [], -99999, 99999];
+    for (const tool of SCULPT_TOOLS) {
+        const rows = Object.entries(sculptRanges(tool.id)).filter(([, range]) => range.kind === 'scalar');
+        assert.ok(rows.length > 0, `${tool.id} declares at least the brush's scalars`);
+        for (const asked of nonsense) {
+            const filled = sculptConfig({
+                tool: tool.id, config: Object.fromEntries(rows.map(([name]) => [name, asked]))
+            });
+            for (const [name, range] of rows) {
+                const value = filled[name];
+                assert.ok(Number.isFinite(value), `${tool.id}'s ${name} is a number, not ${String(asked)}`);
+                assert.ok(value >= range.low && value <= range.high,
+                    `${tool.id}'s ${name} is inside [${range.low}, ${range.high}], not ${value}`);
+            }
+        }
+    }
+
+    // The bounds the passes lean on, now that none of them holds a figure of
+    // its own. Each of these was a guard inside a pass until this release, and
+    // the row is where it lives instead.
+    assert.ok(sculptRanges('terrace').bench.low > 0, 'a bench of nothing would divide the climb by nothing');
+    assert.ok(sculptRanges('terrace').sharpness.low >= 0 && sculptRanges('terrace').sharpness.high <= 1,
+        'and a sharpness outside nothing-to-one is a riser outside the bench');
+    assert.equal(sculptRanges('noise').scale.low, GROUND_STEP, 'a lattice finer than the field cannot be asked for');
+    assert.ok(sculptRanges('noise').octaves.low >= 1, 'an octave count of nothing is noise that does nothing');
+    assert.ok(sculptRanges('pinch').sharpen.low > 0, 'a sharpen of nothing is a tool that does nothing');
+    assert.ok(sculptRanges('thermal').passes.low >= 1, 'a pass count of nothing is slumping that never runs');
+    assert.ok(sculptRanges('thermal').repose.low > 0, 'an angle of nothing slumps the ground the angle allows');
+    assert.ok(sculptRanges('thermal').repose.high < 90, 'and 90 degrees is a tangent of infinity');
+
+    // The one thing a row cannot say is that a count is whole: `step: 1` is
+    // what the panel steps by and nothing `resolveRange` keeps, so a file may
+    // carry a fraction inside the bounds and the pass rounds it itself.
+    assert.equal(sculptConfig({ tool: 'thermal', config: { passes: 4.2 } }).passes, 4.2);
+    assert.equal(sculptConfig({ tool: 'noise', config: { octaves: 4.2 } }).octaves, 4.2);
+    const brush = { radius: 1600, strength: 1, falloff: 'linear', repose: 10 };
+    const fraction = rampField(20);
+    const whole = rampField(20);
+    sculptAt(fraction, 'thermal', { ...brush, passes: 4.2 });
+    sculptAt(whole, 'thermal', { ...brush, passes: 4 });
+    for (let i = 0; i < whole.count; i++) {
+        assert.equal(fraction.height[i], whole.height[i], `4.2 passes is four passes, not five: vertex ${i}`);
+    }
+
+    const noisy = flatField();
+    const noisyWhole = flatField();
+    sculptAt(noisy, 'noise', { ...brush, scale: 400, octaves: 4.2, height: 60, seed: 1 });
+    sculptAt(noisyWhole, 'noise', { ...brush, scale: 400, octaves: 4, height: 60, seed: 1 });
+    for (let i = 0; i < noisyWhole.count; i++) {
+        assert.equal(noisy.height[i], noisyWhole.height[i], `4.2 octaves is four octaves, not five: vertex ${i}`);
+    }
+
+    // So the passes read their figures straight, and a `Math.max` or a `|| 0`
+    // against a row's own bounds would be a term that never reached an answer.
+    const passes = sculptSource.slice(sculptSource.indexOf('const SCULPT_PASSES'));
+    assert.doesNotMatch(passes, /Number\(config\.(height|scale|octaves|seed|bench|sharpness|sharpen|passes|repose)\)/,
+        'a pass coercing a figure the resolver already made a number');
+    assert.deepEqual(passes.match(/Math\.max\(Number\([a-z]+\)/g), ['Math.max(Number(strength)'],
+        'and the one figure a pass still holds is the brush\'s strength, through `heldStrength`');
+});
+
+test('the two rings are the reach and where the falloff starts, and the stroke is laid between them', () => {
+    assert.equal(SCULPT_FULL_SHARE, 1 - FEATHER_SHARE);
+    assert.deepEqual(sculptRings(800), { reach: 800, full: 400 });
+    assert.deepEqual(sculptRings(400), { reach: 400, full: 200 });
+    assert.deepEqual(sculptRings(GROUND_STEP), { reach: GROUND_STEP, full: GROUND_STEP / 2 });
+    assert.deepEqual(sculptRings(10), sculptRings(GROUND_STEP), 'and a radius under the floor reads as the floor');
+
+    // The band is `FEATHER_SHARE` of the reach at **every** radius, and there
+    // is no floor of the sampling's own feather anywhere in it. One was written
+    // into the function and could never bind - the `max` holding it was handed
+    // the `min`'s own ceiling as its other term - so the three comments
+    // describing it read as a brush measured against the sampling while the
+    // code measured the radius alone. The two cells it asked for are wider than
+    // the hold below 320 units, which is the whole range the claim was about,
+    // so a floor put back as a live term fails here.
+    assert.ok(featherFor(GROUND_STEP) > GROUND_STEP * FEATHER_SHARE, 'the floor asked for more than the hold gives');
+    for (const radius of [GROUND_STEP, 100, 200, 319, 320, 400, 1000, 4000]) {
+        const { reach, full } = sculptRings(radius);
+        assert.equal(reach, radius, `${radius}: the reach is the radius`);
+        assert.equal(reach - full, reach * FEATHER_SHARE, `${radius}: the band is the region's own half, floored by nothing`);
+        assert.equal(full, reach * SCULPT_FULL_SHARE, `${radius}: so the inner ring is the other half`);
+    }
+
+    const stamp = sculptStamp({ radius: 800, falloff: 'linear' });
+    assert.deepEqual(stamp, { width: 1600, depth: 1600, corner: 800, feather: 400, profile: 'linear' });
+    assert.equal(sculptStamp({ radius: 800, falloff: 'nonsense' }).profile, 'smooth');
+});
+
+test('the four falloffs are the region vocabulary\'s own profiles, and each is a different curve', () => {
+    assert.deepEqual(SCULPT_FALLOFFS, FEATHER_PROFILES);
+    const weigh = (falloff, away) => footprintWeight(sculptStroke([[0, 0]], { radius: 800, falloff }), away, 0);
+
+    for (const falloff of SCULPT_FALLOFFS) {
+        assert.equal(weigh(falloff, 0).toFixed(3), '1.000', `${falloff}: whole at the middle`);
+        assert.equal(weigh(falloff, 400).toFixed(3), '1.000', `${falloff}: whole to the inner ring`);
+        assert.equal(weigh(falloff, 800).toFixed(3), '0.000', `${falloff}: nothing at the reach`);
+        assert.equal(weigh(falloff, 900).toFixed(3), '0.000', `${falloff}: nothing beyond it`);
+    }
+
+    // Halfway across the band, each profile reads as its own shape: a dome
+    // above the straight ramp, the eased curve on it, and a point below it.
+    const half = Object.fromEntries(SCULPT_FALLOFFS.map(falloff => [falloff, Number(weigh(falloff, 600).toFixed(3))]));
+    assert.deepEqual(half, { smooth: 0.5, linear: 0.5, sphere: 0.866, tip: 0.125 });
+    assert.ok(half.sphere > half.linear && half.linear > half.tip);
+    // And a quarter across, the eased curve parts from the straight one.
+    assert.ok(Number(weigh('smooth', 700).toFixed(3)) < Number(weigh('linear', 700).toFixed(3)));
+
+    assert.equal(featherProfile(sculptStroke([[0, 0]], { radius: 800, falloff: 'tip' })), 'tip');
+    assert.equal(featherProfile({ kind: 'disc', x: 0, z: 0, radius: 100 }), 'smooth', 'a region that names none is eased');
+
+    // A name off `Object.prototype` is a name the table does not hold. Asked
+    // with `in`, `toString` and `valueOf` passed and were then called as the
+    // curve, which answers a string and an object: the weight stopped being a
+    // number, so a stroke moved nothing and an element's region wrote `NaN`
+    // into the ground it covered.
+    const eased = weigh('smooth', 600);
+    for (const named of ['toString', 'valueOf', 'constructor', 'hasOwnProperty', 'nonsense']) {
+        const region = { ...sculptStroke([[0, 0]], { radius: 800 }), profile: named };
+        assert.equal(featherProfile(region), 'smooth', `${named} is no profile`);
+        assert.equal(footprintWeight(region, 600, 0), eased, `${named} is weighed as the eased curve, in numbers`);
+    }
+});
+
+test('a pen\'s pressure scales the strength, and nothing else does', () => {
+    assert.equal(pressedStrength(0.8, { type: 'pen', pressure: 0.5 }), 0.4);
+    assert.equal(pressedStrength(0.8, { type: 'pen', pressure: 0 }), 0.8, 'a pen reporting nothing reads as a full press');
+    assert.equal(pressedStrength(0.8, { type: 'pen', pressure: 2 }), 0.8, 'and never more than a full one');
+    assert.equal(pressedStrength(0.8, { type: 'mouse', pressure: 0.5 }), 0.8, 'a mouse reports 0.5 while it is down');
+    assert.equal(pressedStrength(0.8, {}), 0.8);
+    assert.equal(pressedStrength(2, { type: 'pen', pressure: 1 }), 1);
+});
+
+/**
+ * What `sculptRegion` says without a shape vocabulary behind it, and what the
+ * drag reading above gives it.
+ *
+ * The source's own case for this - `a region gesture draws one of four shapes,
+ * carrying the band and the profile its rows name` - reads the figure a drag
+ * comes to, which is `js/shapes.js` and not here yet. What can be held without
+ * it is held here: the four shapes a region may be, the one a row filling in
+ * names, and that the gesture lays nothing at all until something answers the
+ * drag. The phase that brings the shapes brings the source's case back.
+ */
+test('a region gesture draws nothing until a shape vocabulary is behind it', () => {
+    const drag = [{ x: -400, z: -400 }, { x: 400, z: 400 }];
+
+    assert.deepEqual([...SCULPT_REGION_SHAPES], ['ellipse', 'rectangle', 'free', 'triangle']);
+    assert.equal(SCULPT_REGION.shape.default, 'ellipse', 'which a region naming no shape is drawn as');
+    assert.equal(sculptGesture('dig'), SCULPT_REGION_GESTURE, 'and Dig is drawn by a region gesture');
+
+    assert.equal(NO_SHAPES('rectangle', drag, {}, {}), null, 'the stand-in reads no drag');
+    assert.equal(sculptRegion('dig', drag, { shape: 'rectangle' }), null,
+        'so a region gesture lays nothing rather than guessing a figure');
+
+    // A reading handed in draws the box the drag spanned, and the tool's own
+    // band and profile are written onto it by the module either way.
+    const pit = drawRegion('dig', drag, { shape: 'rectangle', depth: 300, slope: 45, falloff: 'linear' });
+    assert.equal(pit.kind, 'rect');
+    assert.equal(pit.width, 800);
+    assert.equal(Math.round(pit.feather), Math.round(sculptRegionEdge('dig', { depth: 300, slope: 45 })),
+        'the wall is the band, and the band is the footprint\'s feather');
+    assert.equal(pit.profile, 'linear');
+});
+
+// --- What a stroke is -----------------------------------------------------------------
+
+test('a stroke is a swathe of the brush, written to the whole unit', () => {
+    const stroke = sculptStroke([[10.4, -0.2], [800.6, 0]], { radius: 400, falloff: 'smooth' });
+    assert.deepEqual(stroke.points, [[10, 0], [801, 0]], 'rounded, and never a negative zero');
+    assert.deepEqual(stroke.stamp, { width: 800, depth: 800, corner: 400 });
+    assert.equal(stroke.feather, 200);
+    assert.equal(stroke.profile, 'smooth');
+    assert.equal(sculptStroke([], { radius: 400 }), null, 'a drag that drew nothing is no stroke');
+    assert.deepEqual(sculptPoints(stroke), stroke.points);
+    assert.equal(sculptPoints({ kind: 'disc', x: 0, z: 0, radius: 10 }), null);
+});
+
+test('a stroke drawn again with a stepped brush keeps its points and its frame', () => {
+    const laid = { kind: 'placed', of: sculptStroke([[0, 0], [400, 0]], { radius: 400 }), x: 200, z: 0, angle: 0.5, scaleX: 2, scaleZ: 1 };
+    const again = reshapeSculpt(laid, { radius: 800, falloff: 'tip' });
+    assert.equal(again.kind, 'placed');
+    assert.deepEqual(again.of.points, laid.of.points, 'the points do not move');
+    assert.equal(again.of.stamp.width, 1600);
+    assert.equal(again.of.profile, 'tip');
+    assert.deepEqual([again.x, again.z, again.angle, again.scaleX], [200, 0, 0.5, 2], 'and whatever the gumball did survives');
+    assert.equal(reshapeSculpt(null, { radius: 400 }), null, 'a placement carrying neither a stroke nor a region');
+    assert.equal(reshapeSculpt({ kind: 'stroke', points: 'four' }, { radius: 400 }), null, 'and one whose stroke is no stroke');
+});
+
+/**
+ * A region is redrawn the same way a stroke is, and for the same reason: its
+ * band and the curve that band falls along are the shape of the region rather
+ * than figures beside it. The figure the drag made is kept - the shape row is
+ * not read here, because a box that turned into an ellipse without a drag is a
+ * figure moving behind the builder's back.
+ */
+test('a region drawn again with stepped rows keeps its figure and takes the new band', () => {
+    const drawn = drawRegion('hills', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', edge: 200 });
+    const again = reshapeSculpt(drawn, { tool: 'hills', edge: 350, falloff: 'tip', shape: 'ellipse' });
+    assert.equal(again.kind, 'rect', 'the figure the drag made is the figure it stays');
+    assert.equal(again.width, 800);
+    assert.equal(again.feather, 350);
+    assert.equal(again.profile, 'tip');
+
+    // A pit's band is its own two rows, so stepping either redraws the wall.
+    const pit = drawRegion('dig', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', depth: 300, slope: 45 });
+    const deeper = reshapeSculpt(pit, { tool: 'dig', depth: 200, slope: 45 });
+    assert.equal(Math.round(deeper.feather), 200);
+
+    // And a region set down in a frame is redrawn inside it, as a stroke is.
+    const laid = { kind: 'placed', of: drawn, x: 120, z: 0, angle: 0.25, scaleX: 2, scaleZ: 1 };
+    const moved = reshapeSculpt(laid, { tool: 'hills', edge: 350 });
+    assert.equal(moved.kind, 'placed');
+    assert.equal(moved.of.feather, 350);
+    assert.deepEqual([moved.x, moved.angle, moved.scaleX], [120, 0.25, 2]);
+});
+
+// --- What it does to the ground --------------------------------------------------------
+
+test('Raise and lower lifts the ground by its height at full strength, and lowers it with ctrl', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth', height: 300 };
+    const stroke = extra => ({ type: SCULPT_TYPE, tool: 'raise', config: { ...config, ...extra }, footprint: sculptStroke([[0, 0]], config) });
+
+    const up = flatField();
+    assert.ok(applySculpt(up, stroke()) > 0);
+    assert.equal(heightAt(up, 0, 0).toFixed(2), '300.00');
+    assert.equal(heightAt(up, 400, 0).toFixed(2), '300.00', 'whole to the inner ring');
+    assert.equal(heightAt(up, 2000, 0).toFixed(2), '0.00', 'and nothing beyond the reach');
+
+    const down = flatField();
+    applySculpt(down, stroke({ invert: true }));
+    assert.equal(heightAt(down, 0, 0).toFixed(2), '-300.00');
+
+    const half = flatField();
+    applySculpt(half, stroke({ strength: 0.5 }));
+    assert.equal(heightAt(half, 0, 0).toFixed(2), '150.00', 'the strength is the share of the height a pass applies');
+});
+
+test('a second pass over the same ground moves it again', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth', height: 300 };
+    const stroke = () => ({ type: SCULPT_TYPE, tool: 'raise', config, footprint: sculptStroke([[0, 0]], config) });
+    const field = flatField();
+    applySculpt(field, stroke());
+    applySculpt(field, stroke());
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '600.00', 'which is why a sculpt stroke is never gathered into a batch');
+});
+
+test('shift held smooths the ground instead, whatever the tool, without moving its mean', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth', height: 300, smooth: true };
+    const field = flatField();
+    // A step in the ground, four cells wide, under the middle of the brush.
+    for (let i = 0; i < field.count; i++) {
+        if (fieldX(field, i) - field.originX > 0) field.height[i] = 400;
+    }
+    const before = field.height.reduce((sum, height) => sum + height, 0);
+    const step = () => heightAt(field, GROUND_STEP, 0) - heightAt(field, -GROUND_STEP, 0);
+    const was = step();
+    applySculpt(field, { type: SCULPT_TYPE, tool: 'raise', config, footprint: sculptStroke([[0, 0]], config) });
+    assert.ok(step() < was, 'the step is taken out');
+    const after = field.height.reduce((sum, height) => sum + height, 0);
+    // To the field's own precision: the heights are a Float32Array, so a pass
+    // over 40,401 of them carries a little of its own dust.
+    assert.ok(Math.abs(after - before) / before < 1e-5, `the mean height stays where it was: ${before} to ${after}`);
+});
+
+/**
+ * The pass reads a copy of the heights, so it averages the ground as it stood
+ * rather than the ground it has already moved. Without the copy the answer
+ * depends on the order the vertices are walked in - which is west to east -
+ * and a spike comes out leaning the way the walk went.
+ */
+test('smoothing averages the ground as it stood, so the answer leans no way', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth', height: 300, smooth: true };
+    const field = flatField();
+    const middle = Math.floor(field.count / 2) + Math.floor(field.stride / 2) % field.stride;
+    const spike = field.stride * Math.floor(field.stride / 2) + Math.floor(field.stride / 2);
+    field.height[spike] = 1000;
+    assert.equal(fieldX(field, spike) - field.originX, 0, 'the spike is at the middle of the canvas');
+
+    applySculpt(field, { type: SCULPT_TYPE, tool: 'raise', config, footprint: sculptStroke([[0, 0]], config) });
+    const west = field.height[spike - 1];
+    const east = field.height[spike + 1];
+    assert.ok(west > 0 && east > 0, `both sides took some of the spike: ${west} and ${east}`);
+    assert.ok(Math.abs(west - east) < 1e-3, `and the same amount: west ${west}, east ${east}`);
+    assert.ok(middle >= 0);
+});
+
+// --- Smooth ---------------------------------------------------------------------------
+
+test('Smooth takes out a step without moving the mean, and ctrl does not turn it into a raise', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth' };
+    const field = flatField();
+    for (let i = 0; i < field.count; i++) {
+        if (fieldX(field, i) - field.originX > 0) field.height[i] = 400;
+    }
+    const before = field.height.reduce((sum, height) => sum + height, 0);
+    const across = () => heightAt(field, GROUND_STEP, 0) - heightAt(field, -GROUND_STEP, 0);
+    const was = across();
+
+    applySculpt(field, { type: SCULPT_TYPE, tool: 'smooth', config: { ...config, invert: true }, footprint: sculptStroke([[0, 0]], config) });
+    assert.ok(across() < was, 'the step is taken out, whatever ctrl was doing');
+    const after = field.height.reduce((sum, height) => sum + height, 0);
+    assert.ok(Math.abs(after - before) / before < 1e-5, `and the mean height stays where it was: ${before} to ${after}`);
+});
+
+// --- Flatten --------------------------------------------------------------------------
+
+test('Flatten levels the ground to one height, blended into the ground round it by the falloff', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', levelFrom: 'figure', level: 100 };
+    const field = flatField();
+    field.height.fill(500);
+
+    assert.ok(applySculpt(field, { type: SCULPT_TYPE, tool: FLATTEN_TOOL, config, footprint: sculptStroke([[0, 0]], config) }) > 0);
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '100.00', 'the level itself under the middle of the brush');
+    assert.equal(heightAt(field, 800, 0).toFixed(2), '100.00', 'whole to the inner ring');
+    assert.equal(heightAt(field, 4000, 0).toFixed(2), '500.00', 'and nothing beyond the reach');
+
+    // Across the falloff band the ground is taken part of the way, which is
+    // what sits the patch in the ground rather than on it.
+    const band = heightAt(field, 1200, 0);
+    assert.ok(band > 100 && band < 500, `part way at the middle of the band: ${band}`);
+});
+
+test('a pass at half strength goes half the way, and a pass over levelled ground moves nothing', () => {
+    const config = { radius: 1600, strength: 0.5, falloff: 'smooth', levelFrom: 'figure', level: 0 };
+    const stroke = () => ({ type: SCULPT_TYPE, tool: FLATTEN_TOOL, config, footprint: sculptStroke([[0, 0]], config) });
+    const field = flatField();
+    field.height.fill(400);
+
+    applySculpt(field, stroke());
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '200.00', 'half the remaining way, as an approach rather than a cut');
+    applySculpt(field, stroke());
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '100.00', 'and half of what is left on the pass after');
+
+    const settled = flatField();
+    applySculpt(settled, stroke());
+    assert.equal(heightAt(settled, 0, 0).toFixed(2), '0.00', 'ground already at the level is not moved off it');
+});
+
+/**
+ * The level with nothing typed is the ground under the point the stroke began
+ * at, read off the field as it stands. Read on the field rather than written
+ * into the placement because every tile of the endless world has different
+ * ground under the same canvas coordinate - the reason the elements settle
+ * theirs per tile through `footprintSettles`.
+ */
+test('the level is the ground under the stroke\'s first point, or the figure on its own row', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth' };
+    const field = flatField();
+    // A step in the ground: 400 west of the middle of the canvas, 0 east of it.
+    for (let i = 0; i < field.count; i++) {
+        if (fieldX(field, i) - field.originX < 0) field.height[i] = 400;
+    }
+
+    const from = (points, extra) => ({
+        type: SCULPT_TYPE, tool: FLATTEN_TOOL, config: { ...config, ...extra },
+        footprint: sculptStroke(points, config)
+    });
+    assert.equal(flattenLevel(field, from([[-800, 0], [-400, 0]])), 400, 'begun on the high side');
+    assert.equal(flattenLevel(field, from([[800, 0], [400, 0]])), 0, 'and on the low side');
+    assert.equal(flattenLevel(field, from([[-800, 0]], { levelFrom: 'figure', level: 250 })), 250,
+        'the figure where the row says the figure');
+    assert.equal(flattenLevel(field, from([[-800, 0]], { levelFrom: 'figure' })), 0, 'which fills in from its declaration');
+    assert.equal(flattenLevel(field, { type: SCULPT_TYPE, tool: FLATTEN_TOOL, config, footprint: null }), 0,
+        'and a stroke that cannot say where it began levels to the figure rather than to nothing');
+
+    // The stroke drawn: the ground under it is the high side's, both sides of
+    // the step, because the stroke began there.
+    const levelled = flatField();
+    for (let i = 0; i < levelled.count; i++) {
+        if (fieldX(levelled, i) - levelled.originX < 0) levelled.height[i] = 400;
+    }
+    applySculpt(levelled, from([[-400, 0], [0, 0], [400, 0]]));
+    assert.equal(heightAt(levelled, 0, 0).toFixed(2), '400.00', 'the low side lifted to the level the stroke began at');
+});
+
+/**
+ * Read in the canvas's frame, as every footprinted placement is. The canvas is
+ * one tile of an endless grid and every tile of it stands at an origin of its
+ * own, so a level read at the field's own coordinate rather than at the
+ * canvas's would be the ground a canvas width away - or, past the field's edge,
+ * sea level.
+ */
+test('the level is read in the canvas frame, so each tile levels to its own ground', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth' };
+    const away = createField({ size: 16000, segments: 200, originX: 16000, originZ: -16000 });
+    away.height.fill(0);
+    // Ground standing 500 east of the middle of this tile's own canvas.
+    for (let i = 0; i < away.count; i++) {
+        if (fieldX(away, i) - away.originX > 0) away.height[i] = 500;
+    }
+
+    const begun = at => ({ type: SCULPT_TYPE, tool: FLATTEN_TOOL, config, footprint: sculptStroke([[at, 0]], config) });
+    assert.equal(flattenLevel(away, begun(800)), 500, 'the canvas point, which is the field point less the tile\'s origin');
+    assert.equal(flattenLevel(away, begun(-800)), 0);
+});
+
+/**
+ * A stroke the gumball has moved, turned or stretched answers where it begins
+ * **now**: its points are its frame's own and never move, so the first point
+ * has to be taken out of the frame before the ground under it can be read.
+ */
+test('a stroke set down in a frame says where it begins now, not where it was drawn', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth' };
+    const drawn = sculptStroke([[0, 0], [400, 0]], config);
+    assert.deepEqual(sculptFirstPoint(drawn), [0, 0], 'drawn on the canvas, the first point is already the canvas\'s');
+
+    const placed = placeFootprint(drawn);
+    assert.deepEqual(placed.of.points, [[-200, 0], [200, 0]], 'the frame holds the points about its own middle');
+    assert.deepEqual(sculptFirstPoint(placed), [0, 0], 'a frame nothing has moved stands the stroke where it stood');
+
+    const moved = { ...placed, x: placed.x + 1000, z: placed.z - 600 };
+    assert.deepEqual(sculptFirstPoint(moved), [1000, -600]);
+
+    const turned = { ...placed, angle: Math.PI / 2 };
+    const [x, z] = sculptFirstPoint(turned);
+    assert.equal(Math.round(x), 200);
+    assert.equal(Math.round(z), -200);
+
+    const stretched = { ...placed, scaleX: 2 };
+    assert.deepEqual(sculptFirstPoint(stretched), [-200, 0], 'a swathe stretched about its middle moves its ends');
+
+    assert.equal(sculptFirstPoint(null), null);
+    assert.equal(sculptFirstPoint({ kind: 'rect', x: 0, z: 0, width: 10, depth: 10 }), null, 'and a region that is no stroke has no first point');
+});
+
+/**
+ * A canvas repeats, and the gumball wraps a frame's middle back onto it while
+ * leaving the frame's own points where they are - so a stroke as wide as the
+ * canvas, carried over a seam, has a first point past the edge. The region is
+ * still weighed there, one repeat over, and the level has to be read at the
+ * same repeat: a field has no ground past its own edge and answers 0 for it,
+ * which would level the whole swathe to sea level.
+ */
+test('a stroke carried over a seam reads its level at the repeat it is weighed at', () => {
+    const config = { radius: 1200, strength: 1, falloff: 'smooth' };
+    const field = flatField();
+    field.height.fill(500);
+    // A shelf standing 900 across the canvas's eastern side, which is where the
+    // moved stroke's first point comes back in.
+    for (let i = 0; i < field.count; i++) {
+        if (fieldX(field, i) - field.originX > 2000) field.height[i] = 900;
+    }
+
+    // Drawn right across the canvas - every point of it inside the bounds a
+    // pick is held to - then carried west until its western end is over a seam.
+    const drawn = sculptStroke([[-7000, 0], [7000, 0]], config);
+    const moved = { ...placeFootprint(drawn), x: -6000 };
+    assert.deepEqual(sculptFirstPoint(moved), [-13000, 0], 'the first point stands past the canvas\'s own edge');
+
+    const placement = { type: SCULPT_TYPE, tool: FLATTEN_TOOL, config, footprint: moved };
+    assert.equal(flattenLevel(field, placement), 900, 'the ground at the repeat the stroke begins over, 3000 east');
+
+    applySculpt(field, placement);
+    for (let i = 0; i < field.count; i++) {
+        assert.ok(field.height[i] >= 500, `vertex ${i} is not cut toward sea level, which no ground here stands at`);
+    }
+});
+
+test('ctrl is nothing to Flatten, there being no other way to level ground to a height', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth', levelFrom: 'figure', level: 100 };
+    const stroke = extra => ({
+        type: SCULPT_TYPE, tool: FLATTEN_TOOL, config: { ...config, ...extra }, footprint: sculptStroke([[0, 0]], config)
+    });
+    const plain = flatField();
+    const held = flatField();
+    plain.height.fill(500);
+    held.height.fill(500);
+
+    applySculpt(plain, stroke());
+    applySculpt(held, stroke({ invert: true }));
+    for (let i = 0; i < plain.count; i++) assert.equal(plain.height[i], held.height[i], `vertex ${i}`);
+});
+
+// --- Terrace --------------------------------------------------------------------------
+
+/** A field whose ground climbs `rise` units a vertex eastward, for a tool that reads a slope. */
+function rampField(rise = 20) {
+    const field = flatField();
+    for (let i = 0; i < field.count; i++) field.height[i] = (fieldX(field, i) - field.originX) / GROUND_STEP * rise;
+    return field;
+}
+
+/** One of the group's strokes laid over a field, in one line. */
+function sculptAt(field, tool, config, points = [[0, 0]], extra = {}) {
+    return applySculpt(field, {
+        type: SCULPT_TYPE, tool, config: { ...config, ...extra }, footprint: sculptStroke(points, config)
+    });
+}
+
+test('Terrace\'s rows are the brush, how tall a bench is, and how sharp its steps are', () => {
+    assert.deepEqual(Object.keys(sculptRanges('terrace')), [...SCULPT_BRUSH_ROWS, 'bench', 'sharpness']);
+    assert.equal(sculptGesture('terrace'), 'brush');
+    // The bench is Raise and lower's own bounds, the two being the same kind of
+    // thing - a distance the ground moves vertically.
+    assert.equal(sculptRanges('terrace').bench.low, sculptRanges('raise').height.low);
+    assert.equal(sculptRanges('terrace').bench.high, sculptRanges('raise').height.high);
+    assert.equal(sculptRanges('terrace').sharpness.percent, true, 'and the sharpness reads as a share');
+});
+
+test('Terrace at its sharpest cuts the ground into benches of its own height, and leaves the floors where they are', () => {
+    const config = { radius: 4000, strength: 1, falloff: 'linear', bench: 100, sharpness: 1 };
+    // A ramp climbing 20 units a vertex, so a 100 unit bench is five vertices
+    // across and no vertex lands halfway up a riser.
+    const field = rampField(20);
+    const was = Float32Array.from(field.height);
+    assert.ok(sculptAt(field, 'terrace', config) > 0);
+
+    // Inside the inner ring - half the reach - every vertex is at full weight.
+    for (let x = -1600; x <= 1600; x += GROUND_STEP) {
+        const height = heightAt(field, x, 0);
+        assert.equal((height / 100 - Math.round(height / 100)).toFixed(4), '0.0000', `${x} is on a bench`);
+        assert.ok(Math.abs(height - heightAt(rampField(20), x, 0)) <= 60, `${x} moved to its nearest bench and no further`);
+    }
+    // A vertex already on a bench floor has nowhere to go.
+    const onAFloor = [...was].findIndex((height, i) => Math.abs(fieldZ(field, i) - field.originZ) < 1 && height % 100 === 0);
+    assert.ok(onAFloor > 0);
+    assert.equal(field.height[onAFloor], was[onAFloor], 'ground already level with a bench is left alone');
+});
+
+test('Terrace at its softest contours the ground toward its benches rather than cutting it', () => {
+    const soft = { radius: 4000, strength: 1, falloff: 'linear', bench: 100, sharpness: 0 };
+    const field = rampField(20);
+    const bare = rampField(20);
+    sculptAt(field, 'terrace', soft);
+
+    let moved = 0;
+    let cut = 0;
+    for (let x = -1600; x <= 1600; x += GROUND_STEP) {
+        const height = heightAt(field, x, 0);
+        const before = heightAt(bare, x, 0);
+        if (Math.abs(height - before) > 0.01) moved++;
+        if (Math.abs(height / 100 - Math.round(height / 100)) < 0.0001) cut++;
+        // Every vertex is drawn toward the bench it was nearest rather than past it.
+        assert.ok(Math.abs(height - before) <= 50.01, `${x} moved no further than half a bench`);
+    }
+    assert.ok(moved > 20, 'the ground is contoured');
+    assert.ok(cut < moved, 'and not stepped - most of it is still between its benches');
+
+    // Half the strength takes the ground half of the way onto its bench.
+    const half = rampField(20);
+    sculptAt(half, 'terrace', { ...soft, sharpness: 1, strength: 0.5 });
+    const whole = rampField(20);
+    sculptAt(whole, 'terrace', { ...soft, sharpness: 1 });
+    const at = 1640;
+    assert.equal(
+        ((heightAt(half, at, 0) - heightAt(bare, at, 0)) * 2).toFixed(2),
+        (heightAt(whole, at, 0) - heightAt(bare, at, 0)).toFixed(2));
+});
+
+/**
+ * The riser cannot be nothing wide, which is what the sharpness at the whole of
+ * its range asks for: a vertex exactly halfway up a riser of nothing divides
+ * nothing by nothing, and the ground it writes is NaN - a field of NaN heights,
+ * which draws as nothing at all and says nothing about why.
+ *
+ * A ramp climbing half a bench a vertex is where that happens, and no ramp in
+ * the tests above does: at 20 units a vertex against a 100 unit bench a vertex
+ * lands at a fifth of the way up and never at the middle.
+ */
+test('a vertex exactly halfway up a riser is written a height rather than a NaN', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', bench: 100, sharpness: 1 };
+    const field = rampField(50);
+    assert.ok(sculptAt(field, 'terrace', config) > 0);
+    for (let i = 0; i < field.count; i++) {
+        assert.equal(Number.isFinite(field.height[i]), true, `vertex ${i} is a height`);
+    }
+    // And the middle of the riser is the one place the ground stays put, the
+    // two benches being as far from it as each other.
+    assert.equal(heightAt(field, GROUND_STEP, 0).toFixed(2), '50.00');
+});
+
+/**
+ * Neither pass guards against a figure of nothing, and neither needs to: a
+ * stroke's figures are resolved against the row's own bounds before a pass ever
+ * reads them. A bench of nothing would divide by nothing and write a field of
+ * NaN; a noise scale of nothing would do the same. The bounds are where that is
+ * prevented, so the bounds are what is measured.
+ */
+test('a bench and a noise scale of nothing are held to their rows\' lowest before any pass reads them', () => {
+    assert.equal(sculptConfig({ tool: 'terrace', config: { bench: 0 } }).bench, 10);
+    assert.equal(sculptConfig({ tool: 'terrace', config: { bench: -500 } }).bench, 10);
+    assert.equal(sculptConfig({ tool: 'noise', config: { scale: 0 } }).scale, GROUND_STEP);
+    assert.equal(sculptConfig({ tool: 'noise', config: { scale: 1 } }).scale, GROUND_STEP);
+
+    // And a stroke that asked for one writes heights rather than NaN.
+    for (const [tool, config] of [
+        ['terrace', { radius: 1600, strength: 1, falloff: 'linear', bench: 0, sharpness: 1 }],
+        ['noise',   { radius: 1600, strength: 1, falloff: 'linear', scale: 0, height: 100, seed: 1 }]
+    ]) {
+        const field = rampField(20);
+        assert.ok(sculptAt(field, tool, config) > 0, `${tool} reached ground`);
+        for (let i = 0; i < field.count; i++) {
+            assert.equal(Number.isFinite(field.height[i]), true, `${tool}: vertex ${i} is a height`);
+        }
+    }
+
+    // A bench of 10 is a bench, so the ground comes out stepped at 10 rather
+    // than at whatever a pass that kept its own figure would step it at.
+    const stepped = rampField(20);
+    sculptAt(stepped, 'terrace', { radius: 4000, strength: 1, falloff: 'linear', bench: 0, sharpness: 1 });
+    for (let x = -800; x <= 800; x += GROUND_STEP) {
+        const height = heightAt(stepped, x, 0);
+        assert.equal((height / 10 - Math.round(height / 10)).toFixed(4), '0.0000', `${x} is on a 10 unit bench`);
+    }
+});
+
+test('ctrl is nothing to Terrace', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'smooth', bench: 100, sharpness: 1 };
+    const plain = rampField(20);
+    const held = rampField(20);
+    sculptAt(plain, 'terrace', config);
+    sculptAt(held, 'terrace', config, [[0, 0]], { invert: true });
+    for (let i = 0; i < plain.count; i++) assert.equal(plain.height[i], held.height[i], `vertex ${i}`);
+});
+
+// --- Pinch and sharpen -----------------------------------------------------------------
+
+test('Pinch and sharpen declares one figure, and it goes above 1', () => {
+    assert.deepEqual(Object.keys(sculptRanges('pinch')), [...SCULPT_BRUSH_ROWS, 'sharpen']);
+    assert.equal(sculptGesture('pinch'), 'brush');
+    assert.ok(sculptRanges('pinch').sharpen.high > 1, 'a crag stands further than a strength can push it');
+    assert.ok(sculptRanges('pinch').sharpen.low > 0, 'and a sharpen of nothing would be a tool that does nothing');
+});
+
+test('Pinch and sharpen pushes a ridge further from its flanks, which is the smoothing run the other way', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', sharpen: 1 };
+    const ridge = () => {
+        const field = flatField();
+        for (let i = 0; i < field.count; i++) {
+            if (Math.abs(fieldX(field, i) - field.originX) < 1) field.height[i] = 100;
+        }
+        return field;
+    };
+
+    const sharp = ridge();
+    assert.ok(sculptAt(sharp, 'pinch', config) > 0);
+    // The crest stands over two flanks at 0 and two neighbours of its own at
+    // 100, so it is half a crest above the mean of the four and is pushed that
+    // far again; the flank beside it is a quarter below its own mean.
+    assert.equal(heightAt(sharp, 0, 0).toFixed(2), '150.00');
+    assert.equal(heightAt(sharp, GROUND_STEP, 0).toFixed(2), '-25.00');
+    assert.ok(heightAt(sharp, 0, 0) - heightAt(sharp, GROUND_STEP, 0) > 100, 'so the ridge stands further than it did');
+
+    // The same stroke with `Shift` held is the same arithmetic the other way:
+    // every vertex moves by exactly as much, in the opposite direction.
+    const smoothed = ridge();
+    sculptAt(smoothed, 'pinch', { ...config, smooth: true });
+    const bare = ridge();
+    for (let i = 0; i < bare.count; i++) {
+        assert.equal((sharp.height[i] - bare.height[i]).toFixed(3),
+            (bare.height[i] - smoothed.height[i]).toFixed(3), `vertex ${i}`);
+    }
+});
+
+/**
+ * `SHARPEN` is what the stand is multiplied by and pushed back **on top of**
+ * the stand already there - `was + (was - mean) * sharpen` - so a vertex
+ * standing `d` over the mean of its four neighbours ends up standing
+ * `(1 + sharpen) * d` over it. Two sentences read the figure as a plain
+ * multiplier and said the 4 quadrupled the stand, where the arithmetic makes it
+ * five times, and nothing failed: the suite held the 150 and the -25 at
+ * `sharpen: 1`, which is the one figure both readings agree on.
+ */
+test('SHARPEN is the stand pushed back on top of itself, so the 4 the row reaches is five times it', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear' };
+    const ridge = () => {
+        const field = flatField();
+        for (let i = 0; i < field.count; i++) {
+            if (Math.abs(fieldX(field, i) - field.originX) < 1) field.height[i] = 100;
+        }
+        return field;
+    };
+
+    // The crest stands 100 over flanks at 0, and so 50 over the mean of its four
+    // neighbours - two flanks at 0 and two crest vertices at 100 - which is the
+    // figure `pinchGround` subtracts.
+    const one = ridge();
+    sculptAt(one, 'pinch', { ...config, sharpen: 1 });
+    assert.equal(heightAt(one, 0, 0).toFixed(2), '150.00', 'at 1 the stand doubles - 50 over the mean becomes 100');
+
+    const four = ridge();
+    sculptAt(four, 'pinch', { ...config, sharpen: sculptRanges('pinch').sharpen.high });
+    assert.equal(heightAt(four, 0, 0).toFixed(2), '300.00',
+        'and at the top of the row it is five times the 50, not four');
+
+    // Measured against the mean rather than against the flanks, which move the
+    // other way in the same pass: at the 4 above, the crest ends 400 over its
+    // flank - 300 over a flank pushed to -100 - and not the 500 a flanks-only
+    // reading makes of five times a stand of 100.
+    assert.equal((heightAt(four, 0, 0) - heightAt(four, GROUND_STEP, 0)).toFixed(2), '400.00',
+        'the flanks having been pushed below 0 in the same pass');
+
+    // The sentence the row's own comment needed. The source holds the same of
+    // its own site's page about the group; this package's site has no page
+    // about the group yet, and the phase that writes one brings that reading.
+    assert.doesNotMatch(sculptSource, /quadruple/i, '`pinchGround` said the 4 quadrupled the stand');
+    assert.match(sculptSource, /\*\*five times\*\* as far over them as it did/, 'and it now says five times');
+    assert.doesNotMatch(sculptSource, /stand over the ground either side of it/,
+        'and neither measures the stand against the flanks, which move in the same stroke');
+});
+
+test('a higher sharpen pushes further, and ctrl is nothing to Pinch and sharpen', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', sharpen: 1 };
+    const peak = () => {
+        const field = flatField();
+        field.height[field.stride * Math.floor(field.stride / 2) + Math.floor(field.stride / 2)] = 100;
+        return field;
+    };
+
+    const once  = peak();
+    const twice = peak();
+    sculptAt(once, 'pinch', config);
+    sculptAt(twice, 'pinch', { ...config, sharpen: 2 });
+    assert.ok(Math.max(...twice.height) > Math.max(...once.height), 'twice the figure is twice the push');
+
+    const plain = peak();
+    const held  = peak();
+    sculptAt(plain, 'pinch', config);
+    sculptAt(held, 'pinch', config, [[0, 0]], { invert: true });
+    for (let i = 0; i < plain.count; i++) assert.equal(plain.height[i], held.height[i], `vertex ${i}`);
+});
+
+// --- Smudge ----------------------------------------------------------------------------
+
+/**
+ * A path drawn east, as a drag over the ground comes to.
+ *
+ * It begins at 800 rather than at the middle of the canvas on purpose: the drag
+ * is measured from where the stroke **began**, and a stroke beginning at the
+ * origin cannot tell that apart from a drag measured from the nearest point of
+ * the path, the two being the same arithmetic when the start is nothing.
+ */
+const EAST = [[800, 0], [1200, 0], [1600, 0], [2000, 0], [2400, 0]];
+
+test('a stroke says every point it covers in the canvas\'s frame, and a frame it was set down in moves them', () => {
+    const config = { radius: 400, strength: 1, falloff: 'linear' };
+    const stroke = sculptStroke(EAST, config);
+    assert.deepEqual(sculptCanvasPoints(stroke), EAST);
+    assert.equal(sculptCanvasPoints(null), null);
+    assert.equal(sculptCanvasPoints({ kind: 'rect', x: 0, z: 0, width: 10, depth: 10 }), null);
+    assert.equal(sculptCanvasPoints(sculptStroke([], config)), null, 'and a stroke of no points covers none');
+
+    // Set down in a frame, every point is answered where it stands now - the
+    // first of them being what `sculptFirstPoint` already answers.
+    const placed = placeFootprint(stroke);
+    assert.deepEqual(sculptCanvasPoints(placed), EAST, 'a frame nothing has moved stands the stroke where it stood');
+
+    const moved = { ...placed, x: placed.x + 2000, z: placed.z - 500 };
+    const taken = sculptCanvasPoints(moved);
+    assert.deepEqual(taken[0], sculptFirstPoint(moved));
+    assert.deepEqual(taken.map(point => point.map(Math.round)), EAST.map(([x, z]) => [x + 2000, z - 500]));
+
+    // A point that is no point is left out rather than answered in place, and a
+    // stroke whose first point is unreadable still says it begins nowhere.
+    const broken = { ...stroke, points: [['west', 0], [400, 0]] };
+    assert.deepEqual(sculptCanvasPoints(broken), [[400, 0]]);
+    assert.equal(sculptFirstPoint(broken), null);
+});
+
+test('Smudge carries the ground the stroke starts on along the stroke', () => {
+    const config = { radius: 400, strength: 1, falloff: 'linear' };
+    // A ramp climbing 10 units a vertex, so the ground under each point of the
+    // path is a different height and a drag has something to carry.
+    const field = rampField(10);
+    const bare = rampField(10);
+    assert.ok(sculptAt(field, 'smudge', config, EAST) > 0);
+
+    assert.equal(heightAt(bare, 2400, 0).toFixed(2), '300.00', 'the ramp stood 300 at the far end');
+    assert.equal(heightAt(bare, 800, 0).toFixed(2), '100.00', 'and 100 where the stroke was pressed');
+    assert.ok(Math.abs(heightAt(field, 2400, 0) - heightAt(bare, 800, 0)) < 15,
+        `the far end now reads the ground the stroke was pressed on, not its own (${heightAt(field, 2400, 0).toFixed(2)})`);
+    assert.equal(heightAt(field, 800, 0).toFixed(2), heightAt(bare, 800, 0).toFixed(2), 'the press itself does not move');
+    assert.equal(heightAt(field, 5600, 0).toFixed(2), heightAt(bare, 5600, 0).toFixed(2), 'and nothing past the reach does');
+
+    // Half the strength blends half of the carried ground in.
+    const half = rampField(10);
+    sculptAt(half, 'smudge', { ...config, strength: 0.5 }, EAST);
+    const whole = heightAt(field, 2400, 0) - heightAt(bare, 2400, 0);
+    assert.equal(((heightAt(half, 2400, 0) - heightAt(bare, 2400, 0)) * 2).toFixed(1), whole.toFixed(1));
+});
+
+/**
+ * The ground along the row of vertices at `z` nothing, west to east, as
+ * `[x, height]` pairs. The smudge tests read the ground **at** path points, and
+ * a banded smear is correct exactly there; the ribbing is between them.
+ */
+function alongRow(field) {
+    const row = [];
+    for (let i = 0; i < field.count; i++) {
+        if (fieldZ(field, i) - field.originZ !== 0) continue;
+        row.push([fieldX(field, i) - field.originX, field.height[i]]);
+    }
+    return row.sort((a, b) => a[0] - b[0]);
+}
+
+test('Smudge leaves a smear rather than a ribbed sawtooth, whatever the path was gathered at', () => {
+    const config = { radius: 400, strength: 1, falloff: 'linear' };
+    const field = rampField(10);
+    assert.ok(sculptAt(field, 'smudge', config, EAST) > 0);
+
+    // `EAST`'s points are 400 units apart, which is five vertices. Reading the
+    // nearest **point** of the path, every vertex in a band of five read its
+    // ground from the same offset and the offset jumped a whole band at each
+    // boundary: 100, 110, 120, 80, 90, 100, 110, 120, 80 - a sawtooth with
+    // 40 unit teeth, on a ramp that climbs 10 units a vertex.
+    const row = alongRow(field).filter(([x]) => x >= 600 && x <= 2560);
+    let worst = 0;
+    let at = null;
+    for (let i = 1; i < row.length; i++) {
+        const step = Math.abs(row[i][1] - row[i - 1][1]);
+        if (step > worst) { worst = step; at = row[i][0]; }
+    }
+    assert.ok(worst <= 10 + 1e-6, `the smear climbs no faster than the ramp it is laid on (${worst.toFixed(2)} at ${at})`);
+
+    // And the run between the press and the far end is dead level: every vertex
+    // on it reads the ground that was under the press, which is the drag.
+    const carried = alongRow(field).filter(([x]) => x >= 800 && x <= 2400);
+    assert.equal(carried.length, 21, 'the whole stroke, vertex by vertex');
+    for (const [x, height] of carried) assert.equal(height.toFixed(2), '100.00', `at ${x}`);
+
+    // Past either end of the path the offset stops growing, the nearest place
+    // being that end: ground before the press does not move at all, and ground
+    // past the far end climbs again at the ramp's own gradient rather than
+    // reading further and further back along it.
+    assert.equal(heightAt(field, 720, 0).toFixed(2), '90.00', 'the ramp as it stood, a vertex before the press');
+    assert.equal(heightAt(field, 2480, 0).toFixed(2), '110.00');
+    assert.equal(heightAt(field, 2560, 0).toFixed(2), '120.00');
+});
+
+test('Smudge with ctrl held carries the ground ahead of the stroke back along it, and one point is no drag', () => {
+    const config = { radius: 400, strength: 1, falloff: 'linear' };
+    const held = rampField(10);
+    const bare = rampField(10);
+    sculptAt(held, 'smudge', config, EAST, { invert: true });
+    assert.ok(heightAt(held, 2400, 0) > heightAt(bare, 2400, 0),
+        'the far end reads ground from further on, which on a climbing ramp stands higher');
+
+    const one = rampField(10);
+    assert.ok(sculptAt(one, 'smudge', config, [[800, 0]]) > 0, 'the region still reaches ground');
+    for (let i = 0; i < one.count; i++) assert.equal(one.height[i], bare.height[i], `vertex ${i}`);
+});
+
+// --- Noise ------------------------------------------------------------------------------
+
+test('Noise\'s rows are the brush, then its scale, octaves, height and seed', () => {
+    assert.deepEqual(Object.keys(sculptRanges('noise')), [...SCULPT_BRUSH_ROWS, 'scale', 'octaves', 'height', 'seed']);
+    assert.equal(sculptGesture('noise'), 'brush');
+    assert.equal(sculptRanges('noise').scale.low, GROUND_STEP, 'noise finer than the sampling cannot be drawn');
+    assert.equal(sculptRanges('noise').octaves.step, 1, 'and octaves and seeds are counted, not measured');
+    assert.equal(sculptRanges('noise').seed.step, 1);
+});
+
+test('Noise roughens the ground both ways without raising it, and never past its own height', () => {
+    const config = { radius: 4000, strength: 1, falloff: 'linear', scale: 400, octaves: 4, height: 100, seed: 1 };
+    const field = flatField();
+    assert.ok(sculptAt(field, 'noise', config) > 0);
+
+    const moved = [...field.height].filter(height => height !== 0);
+    assert.ok(moved.length > 500, 'the stroke reached a lot of ground');
+    assert.ok(Math.max(...moved) > 10, 'some of it went up');
+    assert.ok(Math.min(...moved) < -10, 'and some of it came down');
+    assert.ok(Math.max(...moved.map(Math.abs)) <= 100.001, 'none of it further than the height says');
+    const mean = moved.reduce((sum, height) => sum + height, 0) / moved.length;
+    assert.ok(Math.abs(mean) < 25, `the ground is left about where it was, not raised (${mean.toFixed(1)})`);
+});
+
+test('the same seed is the same roughening, a different seed is different ground, and ctrl takes out what it put in', () => {
+    const config = { radius: 2000, strength: 1, falloff: 'linear', scale: 400, octaves: 4, height: 100, seed: 1 };
+    const once = flatField();
+    const again = flatField();
+    sculptAt(once, 'noise', config);
+    sculptAt(again, 'noise', config);
+    for (let i = 0; i < once.count; i++) assert.equal(once.height[i], again.height[i], `vertex ${i}`);
+
+    const other = flatField();
+    sculptAt(other, 'noise', { ...config, seed: 2 });
+    let differs = 0;
+    for (let i = 0; i < once.count; i++) if (Math.abs(once.height[i] - other.height[i]) > 1) differs++;
+    assert.ok(differs > 200, `another seed is another noise (${differs} vertices)`);
+
+    const down = flatField();
+    sculptAt(down, 'noise', config, [[0, 0]], { invert: true });
+    for (let i = 0; i < once.count; i++) {
+        assert.equal(down.height[i].toFixed(4), (-once.height[i]).toFixed(4), `vertex ${i}`);
+    }
+});
+
+test('more octaves are more detail on the same ground, and a scale under the sampling reads as the sampling', () => {
+    const config = { radius: 2000, strength: 1, falloff: 'linear', scale: 800, octaves: 1, height: 100, seed: 3 };
+    const plain = flatField();
+    const detailed = flatField();
+    sculptAt(plain, 'noise', config);
+    sculptAt(detailed, 'noise', { ...config, octaves: 8 });
+
+    // The same lattice underneath, so the two agree on where the ground rises;
+    // the octaves above it are what tell them apart.
+    let differs = 0;
+    for (let i = 0; i < plain.count; i++) if (Math.abs(plain.height[i] - detailed.height[i]) > 1) differs++;
+    assert.ok(differs > 200, 'the octaves show');
+
+    const floored = flatField();
+    const sampled = flatField();
+    sculptAt(floored, 'noise', { ...config, scale: 1 });
+    sculptAt(sampled, 'noise', { ...config, scale: GROUND_STEP });
+    for (let i = 0; i < floored.count; i++) assert.equal(floored.height[i], sampled.height[i], `vertex ${i}`);
+});
+
+// --- Thermal erosion ----------------------------------------------------------------------
+
+test('Thermal erosion\'s rows are the brush, the angle a slope rests at and how many passes it takes', () => {
+    assert.deepEqual(Object.keys(sculptRanges('thermal')), [...SCULPT_BRUSH_ROWS, 'repose', 'passes']);
+    assert.equal(sculptGesture('thermal'), 'brush');
+    assert.equal(sculptRanges('thermal').passes.step, 1, 'passes are counted');
+    assert.ok(sculptRanges('thermal').repose.low > 0 && sculptRanges('thermal').repose.high < 90,
+        'and the angle is one a slope can stand at');
+});
+
+test('Thermal erosion slumps a slope steeper than its angle of repose and leaves a gentler one alone', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', repose: 34, passes: 1 };
+    // A wall: the east half of the canvas 1000 units above the west half, which
+    // is far steeper than anything rests at over one 80 unit sample.
+    const wall = () => {
+        const field = flatField();
+        for (let i = 0; i < field.count; i++) {
+            if (fieldX(field, i) - field.originX > 0) field.height[i] = 1000;
+        }
+        return field;
+    };
+
+    const slumped = wall();
+    const bare = wall();
+    assert.ok(sculptAt(slumped, 'thermal', config) > 0);
+    assert.ok(heightAt(slumped, GROUND_STEP, 0) < heightAt(bare, GROUND_STEP, 0), 'the top of the wall came down');
+    assert.ok(heightAt(slumped, 0, 0) > heightAt(bare, 0, 0), 'and the foot of it came up');
+
+    // Whatever leaves a vertex lands on another, so the ground is moved and
+    // never made or lost.
+    const was = [...bare.height].reduce((sum, height) => sum + height, 0);
+    const now = [...slumped.height].reduce((sum, height) => sum + height, 0);
+    assert.ok(Math.abs(now - was) < Math.abs(was) * 1e-4, `the ground is conserved (${(now - was).toFixed(2)})`);
+
+    // A slope the angle allows is left where it is: 10 units over an 80 unit
+    // sample is about 7 degrees, and sand rests at 34.
+    const gentle = rampField(10);
+    const untouched = rampField(10);
+    sculptAt(gentle, 'thermal', config);
+    for (let i = 0; i < gentle.count; i++) assert.equal(gentle.height[i], untouched.height[i], `vertex ${i}`);
+});
+
+/**
+ * What one pass moves is **half** the steepest excess, not the whole of it and
+ * not the sum of every steep side: the vertex it leaves falls by as much as the
+ * vertex it lands on rises, so the drop between the two closes by twice what
+ * moved, and a pair that shed the whole excess would swap places.
+ *
+ * Both halves of that are measured here, because each fails in a way the other
+ * does not catch. A wall has one steep side, so the whole-excess defect shows in
+ * the drop it comes to rest at; a spike has four, so the sum-of-every-side
+ * defect shows in a spike that ends up a hollow.
+ *
+ * What is shed is shared out among the steep sides rather than given to each of
+ * them, which is why a spike takes several passes to rest while a wall takes
+ * one: a quarter of half the excess down each of four sides closes a quarter of
+ * what one side needed. That is the figure `PASSES` is there to spend.
+ */
+test('one pass brings a pair to rest at the angle, and a spike sheds on every side without inverting', () => {
+    const config = { radius: 1600, strength: 1, falloff: 'linear', repose: 34, passes: 1 };
+    const rest = Math.tan(34 * Math.PI / 180) * GROUND_STEP;
+
+    const wall = flatField();
+    for (let i = 0; i < wall.count; i++) {
+        if (fieldX(wall, i) - wall.originX > 0) wall.height[i] = 1000;
+    }
+    sculptAt(wall, 'thermal', config);
+    assert.equal((heightAt(wall, GROUND_STEP, 0) - heightAt(wall, 0, 0)).toFixed(2), rest.toFixed(2),
+        'the pair rests at exactly the drop the angle allows');
+
+    const spiked = passes => {
+        const field = flatField();
+        const peak = field.stride * Math.floor(field.stride / 2) + Math.floor(field.stride / 2);
+        field.height[peak] = 1000;
+        sculptAt(field, 'thermal', { ...config, passes });
+        return { field, peak };
+    };
+
+    const once = spiked(1);
+    assert.ok(once.field.height[once.peak] < 1000, 'the spike has shed');
+    assert.ok(once.field.height[once.peak] > once.field.height[once.peak + 1],
+        'and is still a spike rather than the hollow shedding every side at once would leave');
+    for (const beside of [once.peak - 1, once.peak + 1, once.peak - once.field.stride, once.peak + once.field.stride]) {
+        assert.equal(once.field.height[beside].toFixed(2), once.field.height[once.peak + 1].toFixed(2),
+            'every side took the same share of it');
+    }
+
+    // What is shed is shared among the four sides, so a spike comes to rest over
+    // several passes where a wall rests in one.
+    const stood = once.field.height[once.peak] - once.field.height[once.peak + 1];
+    const many = spiked(20);
+    const settled = many.field.height[many.peak] - many.field.height[many.peak + 1];
+    assert.ok(settled < stood, `twenty passes rest it further (${settled.toFixed(2)} under ${stood.toFixed(2)})`);
+    assert.ok(settled > rest * 0.9, 'and never past the angle, which is where the slumping stops');
+});
+
+test('more passes carry the slumping further down the slope, and ctrl is nothing to it', () => {
+    const config = { radius: 4000, strength: 1, falloff: 'linear', repose: 34, passes: 1 };
+    const wall = () => {
+        const field = flatField();
+        for (let i = 0; i < field.count; i++) {
+            if (fieldX(field, i) - field.originX > 0) field.height[i] = 1000;
+        }
+        return field;
+    };
+
+    const once = wall();
+    const several = wall();
+    sculptAt(once, 'thermal', config);
+    sculptAt(several, 'thermal', { ...config, passes: 8 });
+    const bare = wall();
+    const reach = field => {
+        let far = 0;
+        for (let x = GROUND_STEP; x < 3000; x += GROUND_STEP) {
+            if (Math.abs(heightAt(field, -x, 0) - heightAt(bare, -x, 0)) > 0.5) far = x;
+        }
+        return far;
+    };
+    assert.ok(reach(several) > reach(once), `eight passes reach further down the slope (${reach(several)} over ${reach(once)})`);
+
+    // A steeper angle of repose holds more of the wall up.
+    const steep = wall();
+    sculptAt(steep, 'thermal', { ...config, repose: 60 });
+    assert.ok(heightAt(steep, GROUND_STEP, 0) > heightAt(once, GROUND_STEP, 0), 'a steeper rest sheds less');
+
+    const plain = wall();
+    const held = wall();
+    sculptAt(plain, 'thermal', config);
+    sculptAt(held, 'thermal', config, [[0, 0]], { invert: true });
+    for (let i = 0; i < plain.count; i++) assert.equal(plain.height[i], held.height[i], `vertex ${i}`);
+});
+
+// --- The region tools -----------------------------------------------------------------
+
+/** The drag a region test spans, 2400 units across and centred on the canvas. */
+const REGION_DRAG = [{ x: -1200, z: -1200 }, { x: 1200, z: 1200 }];
+
+/** One of the group's regions laid over a field, in one line. */
+function regionAt(field, tool, config, drag = REGION_DRAG, extra = {}) {
+    return applySculpt(field, {
+        type: SCULPT_TYPE, tool, config: { ...config, ...extra },
+        footprint: drawRegion(tool, drag, config)
+    });
+}
+
+/** The colour a flat field reads at a canvas point, as `heightAt` reads its height. */
+function colourAt(field, x, z) {
+    let best = null;
+    for (let i = 0; i < field.count; i++) {
+        const dx = fieldX(field, i) - field.originX - x;
+        const dz = fieldZ(field, i) - field.originZ - z;
+        const away = Math.hypot(dx, dz);
+        if (best == null || away < best.away) best = { away, at: i };
+    }
+    return [field.color[best.at * 3], field.color[best.at * 3 + 1], field.color[best.at * 3 + 2]];
+}
+
+/** The water line a field holds at a canvas point, or null where it is dry. */
+function waterAt(field, x, z) {
+    if (!field.water?.line) return null;
+    let best = null;
+    for (let i = 0; i < field.count; i++) {
+        const dx = fieldX(field, i) - field.originX - x;
+        const dz = fieldZ(field, i) - field.originZ - z;
+        const away = Math.hypot(dx, dz);
+        if (best == null || away < best.away) best = { away, at: i };
+    }
+    const line = field.water.line[best.at];
+    return Number.isFinite(line) ? line : null;
+}
+
+test('Dig\'s rows are the region, how deep the pit is, how steep its wall and whether it holds water', () => {
+    assert.deepEqual(Object.keys(sculptRanges('dig')),
+        ['shape', 'strength', 'falloff', 'depth', 'slope', 'water', 'waterDepth']);
+    assert.equal(sculptGesture('dig'), SCULPT_REGION_GESTURE);
+    // The depth is Raise and lower's own bounds, the two being the same kind of
+    // thing - a distance the ground moves vertically.
+    assert.equal(sculptRanges('dig').depth.low, sculptRanges('raise').height.low);
+    assert.equal(sculptRanges('dig').depth.high, sculptRanges('raise').height.high);
+    assert.equal(sculptRanges('dig').water.default, false, 'a quarry rather than a lake');
+    assert.deepEqual(sculptRanges('dig').waterDepth.when, { water: true });
+});
+
+test('Dig cuts a pit with a flat floor at its depth and a wall at the angle it was asked for', () => {
+    const field = flatField();
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 300, slope: 45, water: false };
+    assert.ok(regionAt(field, 'dig', config) > 0);
+
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '-300.00', 'the floor is the depth below the ground it was dug out of');
+    assert.equal(heightAt(field, 800, 0).toFixed(2), '-300.00', 'and flat right out to where the wall begins');
+
+    // A 45 degree wall drops as far as it runs in, so the ground 160 units
+    // inside the boundary stands 160 units above the floor.
+    const wallAt = heightAt(field, 1200 - 160, 0);
+    assert.ok(Math.abs(wallAt - -160) < 20, `the wall is cut at its angle (${wallAt.toFixed(2)} where -160 was asked for)`);
+    assert.equal(heightAt(field, 1600, 0).toFixed(2), '0.00', 'and nothing outside the region moved');
+
+    // Steeper, and the same depth is reached in a shorter run - which is the
+    // band itself, so the floor begins further out.
+    const steep = flatField();
+    regionAt(steep, 'dig', { ...config, slope: 75 });
+    assert.equal(heightAt(steep, 1200 - 160, 0).toFixed(2), '-300.00', 'a 75 degree wall is already at the floor there');
+});
+
+test('Dig cuts and never fills, and ctrl turns the pit into a mound of the same profile', () => {
+    // Ground already below the floor is ground already taken away. The trench
+    // is dug off the middle of the region, which is where the floor is read
+    // from - a trench through the middle would be the ground the pit is cut
+    // into, and the pit would be cut 300 units below the trench.
+    const gully = flatField();
+    for (let i = 0; i < gully.count; i++) {
+        if (Math.abs(fieldX(gully, i) - gully.originX - 600) < 120) gully.height[i] = -900;
+    }
+    regionAt(gully, 'dig', { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 300, slope: 45 });
+    assert.equal(heightAt(gully, 600, 0).toFixed(2), '-900.00', 'the trench is left where it was rather than filled to the floor');
+    assert.equal(heightAt(gully, 0, 0).toFixed(2), '-300.00', 'and the ground beside it is cut to the floor');
+
+    const mound = flatField();
+    regionAt(mound, 'dig', { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 300, slope: 45 }, REGION_DRAG, { invert: true });
+    assert.equal(heightAt(mound, 0, 0).toFixed(2), '300.00', 'and ctrl raises a flat top the same distance above it');
+    assert.equal(heightAt(mound, 1600, 0).toFixed(2), '0.00');
+});
+
+test('Dig fills its pit to the line the switch asks for, and never fills a mound', () => {
+    const field = flatField();
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 300, slope: 45, water: true, waterDepth: 100 };
+    regionAt(field, 'dig', config);
+
+    assert.equal(waterAt(field, 0, 0), -200, 'the line is the floor plus the depth asked for');
+    assert.equal(waterAt(field, 1600, 0), null, 'and no line outside the pit');
+    const wet = colourAt(field, 0, 0);
+    assert.ok(wet[2] > wet[0], 'the water is laid in its own colour, which is bluer than it is red');
+
+    // Filled past its own rim it is full, not a dome of water standing proud.
+    const brimming = flatField();
+    regionAt(brimming, 'dig', { ...config, waterDepth: 2000 });
+    assert.equal(waterAt(brimming, 0, 0), 0, 'held to the ground the pit was cut out of');
+
+    const dry = flatField();
+    regionAt(dry, 'dig', config, REGION_DRAG, { invert: true });
+    assert.equal(waterAt(dry, 0, 0), null, 'and a mound holds none: a line over it would be a sheet in the air');
+});
+
+test('Hills\' rows are the region, how many hills, their heights and widths as ranges, and a seed', () => {
+    assert.deepEqual(Object.keys(sculptRanges('hills')),
+        ['shape', 'edge', 'strength', 'falloff', 'count', 'height', 'width', 'seed']);
+    assert.equal(sculptRanges('hills').count.step, 1, 'a count is whole');
+    assert.equal(sculptRanges('hills').height.kind, 'span', 'and the heights are a range the hills are drawn from');
+    assert.equal(sculptRanges('hills').width.kind, 'span');
+    // Lower and rounder than Mountain's one peak, which is the whole tool.
+    assert.ok(sculptRanges('hills').height.default[1] < sculptRanges('raise').height.default * 1.5);
+});
+
+test('Hills raises a field of domes inside its region, repeatable from its seed', () => {
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', count: 12, height: [100, 300], width: [400, 1200], seed: 7 };
+    const field = flatField();
+    assert.ok(regionAt(field, 'hills', config) > 0);
+
+    let high = 0;
+    let moved = 0;
+    for (let i = 0; i < field.count; i++) {
+        if (field.height[i] !== 0) moved++;
+        if (field.height[i] > high) high = field.height[i];
+    }
+    assert.ok(moved > 100, `the region is filled with them (${moved} vertices moved)`);
+    assert.ok(high > 50, `and they stand up (${high.toFixed(2)})`);
+    assert.equal(heightAt(field, 2400, 0).toFixed(2), '0.00', 'nothing outside the region rose');
+
+    // One hill never stands above the top of its range; a field of them adds
+    // where they overlap, which is what laying them over the ground rather
+    // than onto it means. Only the ceiling is read, because a hill is placed
+    // across the square the region reaches and clipped by the region's own
+    // weight - one whose middle falls near the edge shows only its skirt.
+    const onlyHill = seed => {
+        const one = flatField();
+        regionAt(one, 'hills', { ...config, count: 1, seed });
+        let tallest = 0;
+        for (let i = 0; i < one.count; i++) if (one.height[i] > tallest) tallest = one.height[i];
+        return tallest;
+    };
+    const peak = onlyHill(7);
+    assert.ok(peak > 0 && peak <= 300, `one hill is no taller than its range allows (${peak.toFixed(2)})`);
+
+    // And the heights are drawn from the range rather than taken off one end of
+    // it, which is what makes a field of them varied without a second stroke.
+    const peaks = [3, 11, 19, 23, 31].map(onlyHill);
+    assert.ok(new Set(peaks.map(h => h.toFixed(1))).size > 2,
+        `hills are drawn from their range rather than all one height (${peaks.map(h => h.toFixed(1)).join(', ')})`);
+
+    // The same seed is the same field, which is what lets a stroke be read back
+    // out of a file and drawn again exactly as it was.
+    const again = flatField();
+    regionAt(again, 'hills', config);
+    for (let i = 0; i < field.count; i++) assert.equal(again.height[i], field.height[i], `vertex ${i}`);
+
+    const other = flatField();
+    regionAt(other, 'hills', { ...config, seed: 8 });
+    let same = true;
+    for (let i = 0; i < field.count; i++) if (other.height[i] !== field.height[i]) same = false;
+    assert.equal(same, false, 'and another seed is another field');
+
+    // The hills are added to the ground rather than written over it, so a field
+    // of them laid on a slope rolls along the slope.
+    const slope = rampField(4);
+    const bare = rampField(4);
+    regionAt(slope, 'hills', config);
+    let rose = 0;
+    for (let i = 0; i < slope.count; i++) {
+        // Not one vertex is lower than the ramp was. Written over the ground
+        // rather than added to it, a hill of 150 standing where the ramp was
+        // 400 *lowers* that ground, and the slope stops being a slope - which
+        // counting the risen vertices alone cannot see.
+        assert.ok(slope.height[i] >= bare.height[i] - 0.001,
+            `vertex ${i}: ${slope.height[i].toFixed(2)} is below the ramp's ${bare.height[i].toFixed(2)}`);
+        if (slope.height[i] > bare.height[i] + 1) rose++;
+    }
+    assert.ok(rose > 100, 'the slope is still a slope with hills on it');
+
+    const hollow = flatField();
+    regionAt(hollow, 'hills', config, REGION_DRAG, { invert: true });
+    for (let i = 0; i < field.count; i++) assert.equal(hollow.height[i].toFixed(4), (-field.height[i]).toFixed(4), `vertex ${i}`);
+});
+
+test('Plateau\'s rows are the region, the height of its top, its wall, its scree and the share the scree carries', () => {
+    assert.deepEqual(Object.keys(sculptRanges('plateau')),
+        ['shape', 'strength', 'falloff', 'height', 'wall', 'scree', 'apron']);
+    assert.ok(sculptRanges('plateau').wall.default > sculptRanges('plateau').scree.default,
+        'a wall is steeper than the talus at its foot');
+    assert.equal(sculptRanges('plateau').apron.percent, true);
+});
+
+test('Plateau raises a flat top with a wall under it and an apron at its foot', () => {
+    const field = flatField();
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', height: 400, wall: 70, scree: 20, apron: 0.25 };
+    assert.ok(regionAt(field, 'plateau', config) > 0);
+
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '400.00', 'the top is the height above the ground it rose from');
+    assert.equal(heightAt(field, 600, 0).toFixed(2), '400.00', 'and flat across the whole of it');
+    assert.equal(heightAt(field, 1600, 0).toFixed(2), '0.00', 'with nothing outside the region moved');
+
+    // The band is the two slopes end to end, so the ground climbs gently
+    // through the apron and steeply above it.
+    const band = sculptRegionEdge('plateau', config);
+    const inAt = share => heightAt(field, 1200 - band * share, 0);
+    assert.ok(inAt(0.2) > 0 && inAt(0.2) < 100, `the apron carries the first quarter of the rise (${inAt(0.2).toFixed(2)})`);
+    const screeClimb = inAt(0.5) - inAt(0.2);
+    const wallClimb = inAt(0.95) - inAt(0.65);
+    assert.ok(wallClimb > screeClimb * 2,
+        `and the wall above it is the steeper of the two (${wallClimb.toFixed(2)} against ${screeClimb.toFixed(2)})`);
+
+    // It raises and never cuts, so a plateau drawn over a mountainside is a
+    // shelf on the mountain rather than a lid over it. The spur stands off the
+    // middle of the region, which is where the top is measured from.
+    const hill = flatField();
+    for (let i = 0; i < hill.count; i++) {
+        if (Math.abs(fieldX(hill, i) - hill.originX - 600) < 120) hill.height[i] = 900;
+    }
+    regionAt(hill, 'plateau', config);
+    assert.equal(heightAt(hill, 600, 0).toFixed(2), '900.00', 'the higher ground is left where it was');
+    assert.equal(heightAt(hill, 0, 0).toFixed(2), '400.00', 'and the ground beside it is raised to the top');
+
+    const basin = flatField();
+    regionAt(basin, 'plateau', config, REGION_DRAG, { invert: true });
+    assert.equal(heightAt(basin, 0, 0).toFixed(2), '-400.00', 'and ctrl sinks the same profile into a basin');
+});
+
+test('Dunes\' rows are the region, the wind, the spacing, the height, the wandering and a seed', () => {
+    assert.deepEqual(Object.keys(sculptRanges('dunes')),
+        ['shape', 'edge', 'strength', 'falloff', 'heading', 'apart', 'height', 'wander', 'seed']);
+    assert.equal(sculptRanges('dunes').heading.step, 1, 'whole degrees, as every heading in the project is');
+    assert.equal(sculptRanges('dunes').apart.low, GROUND_STEP * 2,
+        'a crest and the trough beside it never fall between the same pair of vertices');
+    assert.equal(sculptRanges('dunes').height.high, sculptRanges('noise').height.high,
+        'a height laid over the ground rather than one the ground is moved to');
+});
+
+test('Dunes ridges the ground across its wind and lays sand as it draws', () => {
+    const field = flatField();
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', heading: 90, apart: 480, height: 80, wander: 0, seed: 1 };
+    assert.ok(regionAt(field, 'dunes', config) > 0);
+
+    // On 090 the wind runs west to east, so the crests lie north to south: the
+    // ground rises and falls along x and holds its height along z.
+    const row = [];
+    for (let x = -960; x <= 960; x += 80) row.push(heightAt(field, x, 0));
+    assert.ok(Math.max(...row) > 60, `a crest stands up (${Math.max(...row).toFixed(2)})`);
+    assert.ok(Math.min(...row) < 5, `with a trough between (${Math.min(...row).toFixed(2)})`);
+    assert.ok(row.every(h => h >= -0.01), 'and the dunes sit on the ground rather than cutting into it');
+
+    for (const z of [-400, 0, 400]) {
+        assert.equal(heightAt(field, 240, z).toFixed(1), heightAt(field, 240, 0).toFixed(1),
+            `the crest holds its height along its own length at z=${z}`);
+    }
+
+    const sand = colourAt(field, 0, 0);
+    assert.ok(sand[0] > sand[2], 'the sand is laid in its own colour, which is redder than it is blue');
+    assert.equal(colourAt(field, 2400, 0)[0].toFixed(3), colourAt(flatField(), 2400, 0)[0].toFixed(3),
+        'and none of it outside the region');
+
+    // Turned a quarter of the circle the crests lie the other way.
+    const turned = flatField();
+    regionAt(turned, 'dunes', { ...config, heading: 0 });
+    assert.notEqual(heightAt(turned, 240, 0).toFixed(1), heightAt(field, 240, 0).toFixed(1));
+
+    const cut = flatField();
+    regionAt(cut, 'dunes', config, REGION_DRAG, { invert: true });
+    for (let i = 0; i < field.count; i++) assert.equal(cut.height[i].toFixed(4), (-field.height[i]).toFixed(4), `vertex ${i}`);
+});
+
+test('Coastline keeps the region as land, takes the ground beyond it under the sea and lays a beach between', () => {
+    const field = flatField();
+    for (let i = 0; i < field.count; i++) field.height[i] = 200;
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', sea: 20, depth: 200, beach: 600 };
+    assert.ok(regionAt(field, 'coastline', config) > 0);
+
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '200.00', 'the land inside the region is kept');
+    assert.equal(heightAt(field, 3000, 0).toFixed(2), '-180.00', 'the ground beyond the beach is the sea floor');
+    const beach = heightAt(field, 1200 - 300, 0);
+    assert.ok(beach > -180 && beach < 200, `and the beach falls from the one to the other (${beach.toFixed(2)})`);
+
+    assert.equal(waterAt(field, 3000, 0), 20, 'the water rests at the sea\'s own level');
+    assert.equal(waterAt(field, 0, 0), null, 'and the land is dry');
+    const sea = colourAt(field, 3000, 0);
+    assert.ok(sea[2] > sea[0], 'the sea is laid in the water\'s colour');
+    // The dry beach is the inner part of the band - below about half of it the
+    // ground has already fallen under the sea's level, which is the shoreface.
+    const sand = colourAt(field, 1200 - 600 * 0.8, 0);
+    assert.ok(sand[0] > sand[2], 'and the beach above the water in the sand\'s');
+
+    const lake = flatField();
+    for (let i = 0; i < lake.count; i++) lake.height[i] = 200;
+    regionAt(lake, 'coastline', config, REGION_DRAG, { invert: true });
+    assert.equal(heightAt(lake, 0, 0).toFixed(2), '-180.00', 'ctrl takes the region under instead');
+    assert.equal(heightAt(lake, 3000, 0).toFixed(2), '200.00', 'and keeps the ground beyond it, which is a lake');
+});
+
+/**
+ * Coastline is the one pass that writes ground its region does not reach, so
+ * the clip cannot be multiplied into the region's own weight for it: read off
+ * the product, ground a lasso cut away weighs nothing and is flooded, which is
+ * the opposite of what the lasso was asked for.
+ */
+test('a live selection bounds where a coastline acts rather than reducing the land it keeps', () => {
+    const field = flatField();
+    for (let i = 0; i < field.count; i++) field.height[i] = 200;
+    applySculpt(field, {
+        type: SCULPT_TYPE, tool: 'coastline',
+        config: { shape: 'rectangle', strength: 1, falloff: 'linear', sea: 20, depth: 200, beach: 600 },
+        footprint: drawRegion('coastline', REGION_DRAG, { shape: 'rectangle', beach: 600 }),
+        clip: { kind: 'rect', x: 0, z: 0, width: 6000, depth: 6000, feather: 0 }
+    });
+
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '200.00', 'the land is still land');
+    assert.equal(heightAt(field, 2400, 0).toFixed(2), '-180.00', 'the sea inside the selection is cut');
+    assert.equal(heightAt(field, 5000, 0).toFixed(2), '200.00', 'and the ground the selection cut away is left alone, not flooded');
+    assert.equal(waterAt(field, 5000, 0), null);
+});
+
+/**
+ * A selection's edge is feathered - a lasso declares no feather of its own, so
+ * it takes the sampling's - and the band where its weight is neither nothing
+ * nor the whole of it falls inside the land a coastline keeps.
+ *
+ * Read off the product `applySculpt` multiplies, that band is part land and
+ * part sea, so ground inside both the region and the selection is cut toward
+ * the sea floor: 200 came back as 149.90 a band inside a selection drawn in
+ * the land. Gating on the clip alone fixes only its hard edge, which is the
+ * one case a selection written `feather: 0` has; reading the two apart has to
+ * hold across the whole of a selection, so the pass divides it back out.
+ */
+test('a coastline keeps the land inside a feathered selection, not only inside a hard-edged one', () => {
+    // A region of +-3000 under a 600 beach is at full weight inward of 2400,
+    // so a selection of +-1000 puts its feathered band deep inside that land.
+    const drag = [{ x: -3000, z: -3000 }, { x: 3000, z: 3000 }];
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', sea: 20, depth: 200, beach: 600 };
+    const coast = clip => {
+        const field = liftedField(200);
+        applySculpt(field, {
+            type: SCULPT_TYPE, tool: 'coastline', config,
+            footprint: drawRegion('coastline', drag, config), clip
+        });
+        return field;
+    };
+
+    const square = { kind: 'rect', x: 0, z: 0, width: 2000, depth: 2000 };
+    const hard = coast({ ...square, feather: 0 });
+    const soft = coast({ ...square });
+
+    for (const x of [0, 800, 880, 960]) {
+        assert.equal(heightAt(hard, x, 0).toFixed(2), '200.00', `the land ${x} out is kept under a hard-edged selection`);
+        assert.equal(heightAt(soft, x, 0).toFixed(2), '200.00', `and under a feathered one, where the band runs from 840 to 1000`);
+    }
+});
+
+/**
+ * A field whose ground stands at one height everywhere, for a tool that reads
+ * the ground it was drawn over rather than sea level.
+ */
+function liftedField(height = 500) {
+    const field = flatField();
+    field.height.fill(height);
+    return field;
+}
+
+/**
+ * The floor and the top are read from the ground under the middle of the
+ * region, tile by tile - the reading `flattenLevel` makes for the same reason,
+ * because every tile of the endless world has different ground under the same
+ * canvas coordinate.
+ */
+test('a pit is cut below the ground it was dug out of, and a plateau rises from it', () => {
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 300, slope: 45, water: false };
+
+    const pit = liftedField(500);
+    regionAt(pit, 'dig', config);
+    assert.equal(heightAt(pit, 0, 0).toFixed(2), '200.00', 'ground at 500 and a depth of 300 is a floor at 200');
+
+    const sunk = liftedField(-700);
+    regionAt(sunk, 'dig', config);
+    assert.equal(heightAt(sunk, 0, 0).toFixed(2), '-1000.00', 'and ground below sea level is read the same way');
+
+    const mesa = liftedField(500);
+    regionAt(mesa, 'plateau', { shape: 'rectangle', strength: 1, falloff: 'linear', height: 400, wall: 70, scree: 20, apron: 0.25 });
+    assert.equal(heightAt(mesa, 0, 0).toFixed(2), '900.00', 'and a top rises by its height from the ground under it');
+});
+
+/**
+ * The line is never written for an inverted dig, and the guard that says so is
+ * not the one that keeps a line off dry ground: at full strength a mound's
+ * ground always ends up above the line, so the two read alike. Below full
+ * strength a mound raised out of a hollow does not reach it, and then the only
+ * thing keeping a sheet of water out of the air is the tool's own sense.
+ */
+test('a mound raised at half strength out of a hollow is still dry', () => {
+    const field = flatField();
+    for (let i = 0; i < field.count; i++) {
+        if (Math.abs(fieldX(field, i) - field.originX - 600) < 120) field.height[i] = -900;
+    }
+    regionAt(field, 'dig',
+        { shape: 'rectangle', strength: 0.5, falloff: 'linear', depth: 300, slope: 45, water: true, waterDepth: 100 },
+        REGION_DRAG, { invert: true });
+
+    assert.ok(heightAt(field, 600, 0) < -200, 'the trench is raised only part of the way to the mound\'s top');
+    assert.equal(waterAt(field, 600, 0), null, 'and no line is laid over it');
+});
+
+/**
+ * Where the hills stand, read without a field: a region's own square, a count,
+ * two ranges and a seed. Pure, so what the placing comes to can be held
+ * directly rather than inferred from the ground it moved - which is a reading
+ * through two clippings and a sampling, and cannot tell a field of one height
+ * from a field drawn out of its range.
+ */
+test('the hills a region comes to are drawn from their ranges and repeat on their seed', () => {
+    const box = { minX: -1200, maxX: 1200, minZ: -1200, maxZ: 1200 };
+    const config = { count: 12, height: [100, 300], width: [400, 1200], seed: 7 };
+
+    const hills = sculptHills(config, box);
+    assert.equal(hills.length, 12);
+    for (const hill of hills) {
+        assert.ok(hill.x >= box.minX && hill.x <= box.maxX, `a hill stands inside the square (${hill.x})`);
+        assert.ok(hill.z >= box.minZ && hill.z <= box.maxZ, `and inside it the other way (${hill.z})`);
+        assert.ok(hill.radius >= 200 && hill.radius <= 600, `half a width from its range (${hill.radius})`);
+        assert.ok(hill.peak >= 100 && hill.peak <= 300, `and a height from its range (${hill.peak})`);
+    }
+    assert.ok(new Set(hills.map(hill => hill.peak.toFixed(3))).size > 6,
+        'they are drawn from the range rather than taken off one end of it');
+    assert.ok(new Set(hills.map(hill => hill.radius.toFixed(3))).size > 6, 'widths too');
+
+    assert.deepEqual(sculptHills(config, box), hills, 'the same seed is the same field');
+    assert.notDeepEqual(sculptHills({ ...config, seed: 8 }, box), hills, 'and another seed another field');
+
+    // A count is whole, which no row can say, and a square with no room in it
+    // holds nothing.
+    assert.equal(sculptHills({ ...config, count: 4.2 }, box).length, 4);
+    assert.deepEqual(sculptHills(config, null), []);
+    assert.deepEqual(sculptHills(config, { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }), []);
+});
+
+/**
+ * A region picked by Select reaches the dock through the draft path rather than
+ * through the sculpt panel, which is the only place the gesture goes into the
+ * context. Its band still means something there - stepping it redraws the
+ * region - and its shape does not, there being no next drag to draw.
+ */
+test('a tool said to be built before its pass is written lays a stroke that moves nothing', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth', height: 300 };
+    const stroke = { type: SCULPT_TYPE, tool: 'canyon', config, footprint: sculptStroke([[0, 0]], config) };
+    const field = flatField();
+    // Handed a list that says Canyon works, which nothing has written a pass
+    // for: the region is weighed, the ground is left where it was, and the
+    // world is still drawn rather than thrown out half way through.
+    assert.ok(applySculpt(field, stroke, [...BUILT_SCULPT_TOOLS, 'canyon']) > 0, 'the region still reaches ground');
+    assert.equal(heightAt(field, 0, 0).toFixed(2), '0.00', 'and none of it moved');
+});
+
+test('every stroke of a world is replayed, in the order it was drawn', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth', height: 300 };
+    const at = (x, z) => ({ type: SCULPT_TYPE, tool: 'raise', config, footprint: sculptStroke([[x, z]], config) });
+    const field = buildEnvironment(getEnvironment('blank-canvas'), {
+        elements: [at(-4000, 0), at(0, 0), at(4000, 0)], size: 16000, segments: 200
+    });
+    const bare = buildEnvironment(getEnvironment('blank-canvas'), { elements: [], size: 16000, segments: 200 });
+    for (const x of [-4000, 0, 4000]) {
+        assert.ok(heightAt(field, x, 0) - heightAt(bare, x, 0) > 290, `the stroke at ${x} moved the ground`);
+    }
+    assert.equal((heightAt(field, 2000, 0) - heightAt(bare, 2000, 0)).toFixed(2), '0.00', 'and nothing between them did');
+});
+
+test('a stroke of a tool that is not built moves nothing, and a stroke of no region moves nothing', () => {
+    const config = { radius: 800, strength: 1, height: 300 };
+    const region = sculptStroke([[0, 0]], config);
+    assert.equal(applySculpt(flatField(), { type: SCULPT_TYPE, tool: 'canyon', config, footprint: region }), 0);
+    assert.equal(applySculpt(flatField(), { type: SCULPT_TYPE, tool: 'raise', config, footprint: null }), 0);
+    assert.equal(applySculpt(flatField(), { type: 'paint', config, footprint: region }), 0);
+    // Smoothing is reached from any tool, built or not, since `shift` is the
+    // brush's rather than the tool's.
+    assert.ok(applySculpt(flatField(), { type: SCULPT_TYPE, tool: 'canyon', config: { ...config, smooth: true }, footprint: region }) > 0);
+});
+
+test('a stroke is clipped to the selection it was drawn inside', () => {
+    const config = { radius: 800, strength: 1, falloff: 'smooth', height: 300 };
+    const stroke = {
+        type: SCULPT_TYPE, tool: 'raise', config,
+        footprint: sculptStroke([[0, 0]], config),
+        clip: { kind: 'rect', x: 400, z: 0, width: 800, depth: 2000, feather: 0 }
+    };
+    const field = flatField();
+    applySculpt(field, stroke);
+    assert.ok(heightAt(field, 400, 0) > 200, 'inside the clip the ground moved');
+    assert.equal(heightAt(field, -600, 0).toFixed(2), '0.00', 'outside it, nothing did');
+});

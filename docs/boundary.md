@@ -812,7 +812,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Seven readings changed a row above from what the first pass of this port
+Ten readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -854,6 +854,26 @@ again.
    game's own API. The cases wait where they are needed rather than being
    dropped, and each ported test file opens by naming the ones it is missing
    and the phase that brings them back.
+9. **The sculpt reaches the shape vocabulary, so the passes owe four names and
+   not three.** Read when the passes were copied. `js/environment/sculpt.js`
+   calls `shapeFootprint` from `js/shapes.js` to turn the two corners of a drag
+   into the figure a region tool fills, which no list of the port's open ends
+   had. It is a parameter of `sculptRegion` with the other three until the
+   shapes arrive, and its stand-in draws no figure at all rather than guessing
+   one - so a region gesture lays nothing until the shapes are here, and a
+   region built any other way, read back off a file or written down, is
+   sculpted in full.
+10. **The worlds a game mode opens over are the package's too.** The first pass
+    of this port said the presets bring "the five environments", which are the
+    five a host offers. The module holds eleven: those five, the blank canvas,
+    and five more a game mode opens over. The five mode worlds came with the
+    rest, because the ground in them is as general as any of it - low rolling
+    country, a shallow valley, broken wooded ground, a cut plateau, mixed
+    country with a town - and what was a flight simulator's about them was the
+    prose saying what was flown over them, which the rule above rewrites. The
+    alternative was leaving them behind, which would mean `getEnvironment`
+    answering to five of its own ids and not the other five, and the game
+    writing a second registry to hold them.
 
 ## What this page does not decide
 

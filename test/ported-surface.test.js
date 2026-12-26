@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 import * as elements from '../js/environment/elements.js';
 import * as footprints from '../js/environment/footprints.js';
 import * as footprinted from '../js/environment/footprinted.js';
+import * as erase from '../js/environment/erase.js';
+import * as sculpt from '../js/environment/sculpt.js';
+import * as presets from '../js/environment/presets.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -21,12 +24,28 @@ import * as footprinted from '../js/environment/footprinted.js';
  * they changed, and because what this is for is the one failure a copy has: a
  * name that did not come across at all.
  */
-const COUNTED = { elements: 62, footprints: 23, footprinted: 9 };
+const COUNTED = { elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15 };
+
+/**
+ * The names written here that the host module had none of: the answers a
+ * module takes as a parameter because the module that gives it is not here
+ * yet. Each is counted apart from the surface above, so closing one in a later
+ * phase is a number going down here rather than a count that silently fits.
+ */
+const STANDING_IN = {
+    erase: ['NOTHING_LOCKED'],
+    sculpt: ['NO_SHAPES'],
+    presets: ['NO_GROUPS', 'NO_OBJECTS'],
+};
 
 test('every export the host module had came across', () => {
-    assert.equal(Object.keys(elements).length, COUNTED.elements);
-    assert.equal(Object.keys(footprints).length, COUNTED.footprints);
-    assert.equal(Object.keys(footprinted).length, COUNTED.footprinted);
+    const brought = { elements, footprints, footprinted, erase, sculpt, presets };
+    for (const [name, module] of Object.entries(brought)) {
+        const standing = STANDING_IN[name] ?? [];
+        for (const added of standing) assert.ok(added in module, `${name} should export ${added}`);
+        assert.equal(Object.keys(module).length - standing.length, COUNTED[name],
+            `${name} is not the surface the host module had`);
+    }
 });
 
 /**
@@ -87,6 +106,8 @@ test('every module this phase brought is recorded with where it came from', () =
     const brought = map.rows.filter((row) => row.phase === 3);
 
     assert.equal(brought.length, 13, 'six modules and seven test files');
+    assert.equal(map.rows.filter((row) => row.phase === 4).length, 8,
+        'and the passes over the base: three modules, four test files and the fixture');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);

@@ -2,15 +2,16 @@
 // through, so the builder that writes a world and the runtime that reads it
 // stay one package and one format.
 //
-// What is here arrives phase by phase. Today it is the base: the height and
+// What is here arrives phase by phase. Today it is the base - the height and
 // colour field a world is drawn on, the elements it is described in terms of,
 // the regions an element is drawn through, and the seams and water surfaces
-// that let one world be laid beside another. The erasures, the sculpt, the
-// presets and the file reader follow, and are re-exported from here as they
-// land.
+// that let one world be laid beside another - and the passes over that base:
+// what an erasure takes out of the placements laid before it, what the sculpt
+// tools do to the ground, and the assembled worlds a canvas starts from. The
+// file reader follows, and is re-exported from here as it lands.
 //
-// The three modules are re-exported whole, because they are the runtime rather
-// than a chosen face of it: a game drawing its own tiles reads the field, the
+// The modules are re-exported whole, because they are the runtime rather than
+// a chosen face of it: a game drawing its own tiles reads the field, the
 // colours and the strips off them. `test/entry.test.js` holds that every name
 // each of them exports is a name this entry carries, so nothing is lost to a
 // collision between two of them and nothing a later phase adds is left
@@ -31,3 +32,6 @@ export {
 export * from './elements.js';
 export * from './footprints.js';
 export * from './footprinted.js';
+export * from './erase.js';
+export * from './sculpt.js';
+export * from './presets.js';

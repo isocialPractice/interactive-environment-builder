@@ -189,6 +189,78 @@
       "version": "e4665b44feea36baabb2ecbce2946953cdaf77fd",
       "disposition": "remove",
       "note": "28 of its 36 cases. Four wait on a later phase - one on the presets, three on the drawing - and two are dropped as the host's own API rather than this package's; the file's own header says which. Whatever the host keeps of those two is its API's to test."
+    },
+    {
+      "from": "js/environment/erase.js",
+      "to": "js/environment/erase.js",
+      "kind": "module",
+      "phase": 4,
+      "version": "5d08ab77ef0006087067e5a1a1d3e3ac1e8b0d7a",
+      "disposition": "remove",
+      "note": "What an erasure takes out of the placements laid before it. Copied whole. Its one import of a module outside the runtime, `placementLocked` from `js/outliner.js`, is a parameter of `resolveErasures` until that module arrives; the comment that named flight was rewritten. No arithmetic touched."
+    },
+    {
+      "from": "js/environment/sculpt.js",
+      "to": "js/environment/sculpt.js",
+      "kind": "module",
+      "phase": 4,
+      "version": "ff0108fcbc4b646b030481a0327dd1bb8d0f783f",
+      "disposition": "remove",
+      "note": "The ground as the thirteen sculpt tools change it, about 2,000 lines. Copied whole: the only changes to its code are two imports repointed at `js/support/` and `shapeFootprint` from `js/shapes.js` made a parameter of `sculptRegion` until that module arrives. Seven comments that named a pilot were rewritten. No arithmetic touched."
+    },
+    {
+      "from": "js/environment/presets.js",
+      "to": "js/environment/presets.js",
+      "kind": "module",
+      "phase": 4,
+      "version": "eb54b6572d888209edede66193545741b2954452",
+      "disposition": "remove",
+      "note": "The eleven assembled worlds: the five to choose between, the blank canvas, and the five a game mode opens over. Copied whole, including the mode worlds, whose ground is as generic as the rest - what was flight about them was their prose. `expandGroups` from `js/templates.js` and `isObject` from `js/objects.js` are parameters of `buildEnvironment` until those modules arrive. The strip option and the preset key are renamed (see `renames`) and four mode worlds have a general description; `test/fixtures/presets.json` holds every field of every preset equal to the source's."
+    },
+    {
+      "from": "test/environment-presets.test.js",
+      "to": "test/environment-presets.test.js",
+      "kind": "test",
+      "phase": 4,
+      "version": "524085b327554b15401f2b30852e56e211762f0b",
+      "disposition": "remove",
+      "note": "All fifteen cases, whole. Only the names and the prose moved."
+    },
+    {
+      "from": "test/runway.test.js",
+      "to": "test/strip.test.js",
+      "kind": "test",
+      "phase": 4,
+      "version": "b0acbdb0acfd496791d183bca51008e2ba2e02cc",
+      "disposition": "remove",
+      "note": "All twenty-one cases, whole; Phase 3 read that this file waited only on the presets. Renamed with the element: the id in it is still `runway` and every name read off the element is the general one."
+    },
+    {
+      "from": "test/erase.test.js",
+      "to": "test/erase.test.js",
+      "kind": "test",
+      "phase": 4,
+      "version": "f4b9083d302c071c8f9a31ecc1ee68a7622a2e55",
+      "disposition": "remove",
+      "note": "Eighteen of its twenty-eight cases - the whole of the arithmetic - and one written here for the lock parameter. The ten left behind drive the tool, the dock and the popup through the session, or place a template; the file's own header names each and the phase that brings it."
+    },
+    {
+      "from": "test/sculpt.test.js",
+      "to": "test/sculpt.test.js",
+      "kind": "test",
+      "phase": 4,
+      "version": "5705e0623a9dccdd8e092e7a58ec7660fa25d6fb",
+      "disposition": "remove",
+      "note": "Sixty-six of its 112 cases - every one about the arithmetic - and one written here in place of the case that reads a drag becoming a figure. The forty-seven left behind drive the session, the dock or a world file, and the file's own header names them by group with the phase that brings each. Two assertions inside kept cases wait as well and say so where they stood."
+    },
+    {
+      "from": null,
+      "to": "test/fixtures/presets.json",
+      "kind": "world",
+      "phase": 4,
+      "version": null,
+      "disposition": "new",
+      "note": "Every preset the source builds, recorded field by field at the commit above, so the copy is held to the same ground rather than to ground of the same kind. Written here; there is no original. The record is the source's own output with one key renamed, `field.runways` to `field.strips`."
     }
   ],
   "renames": {
@@ -206,6 +278,18 @@
       "nearestRunway": "nearestStrip",
       "field.runways": "field.strips",
       "the strip element's label": "`Runway` became `Strip`; its id is still `runway`"
+    },
+    "js/environment/presets.js": {
+      "environmentElements(environment, runway)": "environmentElements(environment, strip)",
+      "buildEnvironment option `runway`": "buildEnvironment option `strip`",
+      "a preset's `runway` key": "a preset's `strip` key",
+      "note": "The second argument, the build option and the preset key, which said what strip a world wants. The element's own id is still `runway` and so is the type of the placement the option adds, because a world file holds that word. The host's published API keeps `runway` as its own option name and passes the value on, which is one line of the re-export D1 gives it."
+    },
+    "js/environment/erase.js": {
+      "note": "Nothing renamed. The erase target that takes a strip is the element's id, `runway`, which a saved file holds; only the comments that named flight were rewritten."
+    },
+    "js/environment/sculpt.js": {
+      "note": "Nothing renamed. Every one of its forty names came across as it was."
     }
   }
 }
