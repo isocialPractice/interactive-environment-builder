@@ -13,7 +13,8 @@ import {
     toggleSculptFlyout, closeSculptFlyout
 } from '../build-mode.js';
 import {
-    paletteTools, BUILT_TOOLS, isPaletteBar, toolMark, toolName, ACCEPT_TOOL, SCULPT_TOOL
+    paletteTools, BUILT_TOOLS, isPaletteBar, toolMark, toolName, ACCEPT_TOOL, SCULPT_TOOL,
+    BUILDER_ART, artAddress
 } from '../build-tools.js';
 import {
     sculptFlyoutTools, TOOL_FLYOUT_MARK, TOOL_FLYOUT_NAME, FLYOUT_HOLD_MS
@@ -30,10 +31,18 @@ import { cancelLasso, cancelStroke } from './drags.js';
  * One of the builder's marks as an image inside a button. Its own document, so
  * the ids and class names every drawing export carries stay inside it and
  * collide with nothing; and silent, since the button around it is named.
+ *
+ * `art` is where the marks are served from. Every address the package writes is
+ * built from `BUILDER_ART`, so a host that keeps art of its own passes the
+ * folder once at the mount and each mark is read from there instead - which is
+ * the whole of what pointing the builder at other art takes. The addresses are
+ * resolved against the page rather than against the stylesheet, for the reason
+ * `drawCardPictures` gives: a sheet resolves `url()` against itself, so a
+ * folder named in both would have two bases.
  */
-export function markImage(src) {
+export function markImage(src, art = BUILDER_ART) {
     const image = document.createElement('img');
-    image.src = src;
+    image.src = artAddress(src, art);
     image.alt = '';
     image.draggable = false;
     return image;
@@ -85,7 +94,7 @@ export function drawPalette(view, built = BUILT_TOOLS) {
     fold.type = 'button';
     fold.className = 'palette-fold';
     fold.dataset.palette = 'fold';
-    fold.append(markImage(PALETTE_FOLD_MARK));
+    fold.append(markImage(PALETTE_FOLD_MARK, view.art));
     fold.addEventListener('click', (event) => {
         onPaletteFold(view);
         if (event.detail > 0) fold.blur();
@@ -101,7 +110,7 @@ export function drawPalette(view, built = BUILT_TOOLS) {
     gear.dataset.palette = 'settings';
     gear.title = `${BUILDER_SETTINGS_NAME} (O)`;
     gear.setAttribute('aria-label', BUILDER_SETTINGS_NAME);
-    gear.append(markImage(BUILDER_SETTINGS_MARK));
+    gear.append(markImage(BUILDER_SETTINGS_MARK, view.art));
     gear.addEventListener('click', (event) => {
         if (event.detail > 0) gear.blur();
         if (view.openBuilderSettingsPanel(BUILDER_SETTINGS_FROM_BUILDER)) view.syncOverlays();
@@ -119,7 +128,7 @@ export function drawPalette(view, built = BUILT_TOOLS) {
             tile.className = 'palette-bar';
             tile.textContent = tool.label;
         } else {
-            tile.append(markImage(toolMark(tool.id)));
+            tile.append(markImage(toolMark(tool.id), view.art));
         }
         // A tile that is a group of tools rather than a tool carries the wedge
         // in its corner that opens them, and answers a long press on the tile
@@ -143,7 +152,7 @@ export function drawPalette(view, built = BUILT_TOOLS) {
             // tile's own name is the tool's - so a pointer resting on the
             // corner reads the corner rather than reading the tile again.
             corner.title = TOOL_FLYOUT_NAME;
-            corner.append(markImage(TOOL_FLYOUT_MARK));
+            corner.append(markImage(TOOL_FLYOUT_MARK, view.art));
             tile.append(corner);
             tile.addEventListener('pointerdown', (event) => holdPaletteGroup(view, event, tool.id));
             for (const name of ['pointerup', 'pointercancel', 'pointerleave']) {
@@ -262,7 +271,7 @@ export function drawFlyout(view) {
         tile.dataset.sculptTool = tool.id;
         tile.title = tool.name;
         tile.setAttribute('aria-label', tool.name);
-        tile.append(markImage(tool.art));
+        tile.append(markImage(tool.art, view.art));
         tile.addEventListener('click', (event) => {
             onFlyoutClick(view, tool.id);
             if (event.detail > 0) tile.blur();

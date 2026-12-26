@@ -183,8 +183,10 @@ test('each tool has a mark of its own, and the tile shows the tool chosen', () =
     assert.equal(sculptTileMark('hydraulic'), 'assets/builder/sculpt-raise.svg', 'a tool that is not drawn falls back to the first');
     assert.equal(TOOL_FLYOUT_MARK, 'assets/builder/tool-flyout.svg');
     assert.ok(FLYOUT_HOLD_MS > 250 && FLYOUT_HOLD_MS < 800, 'long enough not to read a click as a hold, short enough to answer');
-    // The drawings themselves arrive with Phase 15; `test/build-art.test.js`
-    // holds every one of these names against the list that phase is to bring.
+    // The drawings themselves are in the repository, and
+    // `test/build-art.test.js` holds every one of these names against what
+    // ships, both ways round - and each of these fifteen to the artwork's own
+    // white tile, since every one of them is drawn there rather than copied.
 });
 
 /**

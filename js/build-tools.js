@@ -160,12 +160,34 @@ export const BUILD_TOOLS = Object.freeze([
  * `js/`, at the same relative address wherever the package is served from.
  * Nothing the page or the code draws is read from anywhere else.
  *
- * The files themselves arrive with Phase 15 of the port. Every address this
- * module and its neighbours name is held against the list that phase is to
- * bring, in `test/build-art.test.js`, so a mark named here and never drawn
- * fails now rather than as an empty tile later.
+ * The files themselves are in the repository, thirty-nine of them, copied there
+ * by `tools/sync-builder-assets.mjs` or drawn there because the artwork has no
+ * mark for them. Every address this module and its neighbours name is held
+ * against what actually ships, both ways round, in `test/build-art.test.js`,
+ * so a mark named here and never drawn fails there rather than as an empty tile
+ * on somebody's screen - and a drawing that ships unnamed fails the same way.
+ *
+ * A host that keeps art of its own reads it from `artAddress` below.
  */
 export const BUILDER_ART = 'assets/builder';
+
+/**
+ * One of those addresses, read from wherever a host keeps the art.
+ *
+ * Every address the package writes begins with `BUILDER_ART`, so pointing the
+ * builder at other art is this one substitution and nothing else - which is why
+ * the folder is written down once. A host that named none gets the address
+ * unchanged, so a page served beside the package reads the copies that ship
+ * with it. See `art` in `docs/host.md`.
+ *
+ * @param {string} address An address under `BUILDER_ART`, as `toolMark` and its
+ *   neighbours build one.
+ * @param {string} [art] Where the host keeps the art.
+ * @returns {string}
+ */
+export function artAddress(address, art = BUILDER_ART) {
+    return art === BUILDER_ART ? address : String(address).replace(BUILDER_ART, art);
+}
 
 /**
  * The mark a tool's tile carries: the artwork's own, copied into the

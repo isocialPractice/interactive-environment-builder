@@ -593,7 +593,7 @@
    "phase": 9,
    "version": "a7eab5db3f8a5d0d6661860e0c3d631c454bcf3a",
    "disposition": "remove",
-   "note": "The tool table the palette is drawn from, and the one module of the package that still says a host's words. Fifty-eight names, every one of them across; two renamed, because no name this package publishes is named for flight. The table itself comes as it stands, closed: the vehicle row keeps the id `plane`, its key, its mark, its words and its two mode subjects, because a world already saved carries the id and a person's moved key is stored under it. Phase 17 takes that row off the list and makes it a definition a host hands the mount, and gives the words and the subjects back to the game with it."
+   "note": "The tool table the palette is drawn from, and the one module of the package that still says a host's words. Fifty-eight names, every one of them across; two renamed, because no name this package publishes is named for flight. The table itself comes as it stands, closed: the vehicle row keeps the id `plane`, its key, its mark, its words and its two mode subjects, because a world already saved carries the id and a person's moved key is stored under it. Phase 17 takes that row off the list and makes it a definition a host hands the mount, and gives the words and the subjects back to the game with it. Phase 15 adds one name the host module had none of: artAddress, which reads an address under the art folder from wherever a host keeps the art. The host never had to ask, its art being beside its own page; a package is asked the moment a game loads it from a CDN."
   },
   {
    "from": "js/build-palette.js",
@@ -1410,7 +1410,8 @@
    "kind": "method",
    "phase": 14,
    "version": "e7018deaa5cc89a2ae166e22c9631b28d893c005",
-   "disposition": "remove"
+   "disposition": "remove",
+   "note": " Phase 15 reads each card's picture through the art folder, which cardThumbnail already took as a parameter."
   },
   {
    "from": "js/main.js#onBuilderSettingsKey",
@@ -2339,7 +2340,8 @@
    "kind": "method",
    "phase": 14,
    "version": "1940ad8ac79ea07e4d327655285d93caffab2346",
-   "disposition": "remove"
+   "disposition": "remove",
+   "note": " Phase 15 threads the art folder through every mark it draws - the chevrons, the gear, each tile, the group's corner and the flyout - so a host that keeps art of its own passes it once at the mount."
   },
   {
    "from": "js/main.js#toolTileName",
@@ -2428,7 +2430,7 @@
    "phase": 14,
    "version": "eb64d786598f12f10cac6039c48de7bec01d29d3",
    "disposition": "remove",
-   "note": "Renamed: the host called it `worldStartAltitudeFeet`."
+   "note": "Renamed: the host called it `worldStartAltitudeFeet`. Phase 15 hands the art folder to the dock's renderer with the option marks."
   },
   {
    "from": "js/main.js#applyWorldDay",
@@ -2446,7 +2448,7 @@
    "phase": 14,
    "version": "767a96215a206e01a545281e9840ecac9cae3a6c",
    "disposition": "rewire",
-   "note": "The builder's own fields of the host's one class: the session, the picker, the confirm, the control list, the editor, the preferences, the palette's fold, the camera over a canvas, the pointer, the gumball, the three gestures, the dock's holders and the library. The flight's own stay."
+   "note": "The builder's own fields of the host's one class: the session, the picker, the confirm, the control list, the editor, the preferences, the palette's fold, the camera over a canvas, the pointer, the gumball, the three gestures, the dock's holders and the library. The flight's own stay. Phase 15 adds the art folder to the record every surface reads."
   },
   {
    "from": "js/main.js#init",
@@ -2635,7 +2637,7 @@
    "phase": 14,
    "version": "cb5e998c5b9a759b9add2dbe0f9d7e1e30205ca0",
    "disposition": "rewire",
-   "note": "The builder's ten blocks and the palette's own tiles - `syncPalette` here is the run of it that lights a tile. A game's own chrome, its title screen, its pause and its pads stay."
+   "note": "The builder's ten blocks and the palette's own tiles - `syncPalette` here is the run of it that lights a tile. A game's own chrome, its title screen, its pause and its pads stay. Phase 15 reads the sculpt tile's own mark through the art folder with the rest."
   },
   {
    "from": "js/main.js#setupKeys",
@@ -2851,7 +2853,7 @@
    "phase": 14,
    "version": "5360157e566540cd58c7c42cc1487e325be21d2a",
    "disposition": "remove",
-   "note": "The dock's own renderer, and nothing else draws through it. Two imports repointed, six words rewritten, and the two marks a stepped row is drawn between taken as an option - `docs/host.md`'s row for them, which the mount fills in."
+   "note": "The dock's own renderer, and nothing else draws through it. Two imports repointed, six words rewritten, and the two marks a stepped row is drawn between taken as an option - `docs/host.md`'s row for them, which the mount fills in. Phase 15 gives it the art folder beside the option marks, for the tiles a mode's own sub-palette draws: each is cut from one panel, which is a file under that folder."
   },
   {
    "from": "js/menu.js",
@@ -3013,7 +3015,439 @@
    "phase": 14,
    "version": null,
    "disposition": "new",
-   "note": "The scratch page that check drives: a renderer, a scene, a camera, one call to `drawWorld` and one to `mountBuilder`, and no handler, element or style of its own - which is the proof a game needs none."
+   "note": "The scratch page that check drives: a renderer, a scene, a camera, one call to `drawWorld` and one to `mountBuilder`, and no handler, element or style of its own - which is the proof a game needs none. Phase 15 loads the package's own entry rather than the two modules behind it, which is the one place that entry is loaded for real: three is an optional peer, so npm test holds its three lines as text."
+  },
+  {
+   "from": "assets/builder/accept.svg",
+   "to": "assets/builder/accept.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "f980b47bf5139b595f97048cf60cad1848ff282e",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/builder-settings.svg",
+   "to": "assets/builder/builder-settings.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "37f0a092e0ad933520bf52a3252a2e5c6aee8b68",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/city.svg",
+   "to": "assets/builder/city.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "5444df0c70942dac240ce3f9d1a3c7a4ee1b4229",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/erase.svg",
+   "to": "assets/builder/erase.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "241c2df580bf50cca8db4b56813608793daf8a07",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/extrude-tools.svg",
+   "to": "assets/builder/extrude-tools.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "6b821e29045512c014a9209335fe8b3eeede7420",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/extrude.svg",
+   "to": "assets/builder/extrude.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "6e56d01ecca988d265816c4b8ce8460f13bdc8a5",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/grass.svg",
+   "to": "assets/builder/grass.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "0e5c64c40fee11d301057129f62aabf2b614595d",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/lasso-tools.svg",
+   "to": "assets/builder/lasso-tools.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "2fea95b71899c7b839b4ee7792ae5ec33923e8f2",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/lasso.svg",
+   "to": "assets/builder/lasso.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "a51a101643b4e203b43b2e9853ff928856ff0ca6",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/mountain.svg",
+   "to": "assets/builder/mountain.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "78e699acc68dcc6376df174d969976a7eed9ed76",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/paint.svg",
+   "to": "assets/builder/paint.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "ccf337665ca9016382b17767df4c4b19d483df5f",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/palette-folded.svg",
+   "to": "assets/builder/palette-folded.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "d27cba356cf18ea8991e12db0ee2db06cfd0d17a",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/plane.svg",
+   "to": "assets/builder/plane.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "c67d90464dd8bc1b3df5617a926ffff0e714ea7d",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/runway.svg",
+   "to": "assets/builder/runway.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "aa0c2a8de820d473def97f0d14dcb356963de241",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/sand.svg",
+   "to": "assets/builder/sand.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "e08ddc128b2ed54260349236a62c6f22e8d3dc89",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/sculpt-coastline.svg",
+   "to": "assets/builder/sculpt-coastline.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "69b5b64e872e3850752d4915d300ff9c0c8b03a6",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-dig.svg",
+   "to": "assets/builder/sculpt-dig.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "08344e8dd4f165dd2c396398c7fb558becedaf40",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-dunes.svg",
+   "to": "assets/builder/sculpt-dunes.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "b545ee2159fe754cdedb2091589904c0d126e5a0",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-flatten.svg",
+   "to": "assets/builder/sculpt-flatten.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "0ae7a076bf07bb47ea97d283dda4f9ff66f29c4d",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-hills.svg",
+   "to": "assets/builder/sculpt-hills.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "b1b4e6494fba05aa8af0fbad6a6f86e9fdbfeba0",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-noise.svg",
+   "to": "assets/builder/sculpt-noise.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "22f9d0e0f743e53c5d451813c878a660ca337baa",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-pinch.svg",
+   "to": "assets/builder/sculpt-pinch.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "faf37f8215edb190c35a34ca0e485ead626f5b1a",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-plateau.svg",
+   "to": "assets/builder/sculpt-plateau.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "b2b1d4990ab9146842eac135281602fcfc9b8496",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-raise.svg",
+   "to": "assets/builder/sculpt-raise.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "9583097b47dc4f76dfee426b50b9cbdf25f9c9de",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-smooth.svg",
+   "to": "assets/builder/sculpt-smooth.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "5579c31624e4c3bb3ca10e0221ae8166ce7837a8",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-smudge.svg",
+   "to": "assets/builder/sculpt-smudge.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "ef52b3b85cfd1bd356f5162b3b5e91508f070ebb",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-terrace.svg",
+   "to": "assets/builder/sculpt-terrace.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "2d062ed040c155d0ba6a82947b87af435457764d",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt-thermal.svg",
+   "to": "assets/builder/sculpt-thermal.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "f4a8a2d3c25be943fde10687ef72e7b71f9df6d3",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/sculpt.svg",
+   "to": "assets/builder/sculpt.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "df538e0c4ddf965c8faf86031f7b018e163de0a7",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/select.svg",
+   "to": "assets/builder/select.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "42ea67af9fad2685a200bba93099428b98bcec5e",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/snow.svg",
+   "to": "assets/builder/snow.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "a04865d5f516a17cfa6bf1f0fb4331b96c724bfd",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-blank-canvas.png",
+   "to": "assets/builder/thumb-blank-canvas.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "6eaa9f1a69ce63a7ad1f78a0ca415262c8d7a846",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-canyon-country.png",
+   "to": "assets/builder/thumb-canyon-country.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "c06bbec4110ecebf598f21bc7cbb58c33a221607",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-dune-sea.png",
+   "to": "assets/builder/thumb-dune-sea.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "cd73d8cb1e7483d98d8e4a061e03de835797c21a",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-highlands.png",
+   "to": "assets/builder/thumb-highlands.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "06a7b3fc406a2ae69ef840d1dd238427ce5435c2",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-lakeside.png",
+   "to": "assets/builder/thumb-lakeside.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "ffa3ebad9e484125e471e157b6aed73e2a76327d",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/thumb-river-basin.png",
+   "to": "assets/builder/thumb-river-basin.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "d15a7f868a7bd43c0e9da1093b80d6f839ec7b5f",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": "assets/builder/tool-flyout.svg",
+   "to": "assets/builder/tool-flyout.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "0a6d054b2da3c8d68b6ac42d5b512ec5605f84b3",
+   "disposition": "remove",
+   "note": "Drawn in the simulator's repository rather than copied, because the artwork has no mark for it. The copy step leaves it where it is, and the suite holds it to the artwork's own white tile and square. The simulator's copy goes at the switch with the rest."
+  },
+  {
+   "from": "assets/builder/water.svg",
+   "to": "assets/builder/water.svg",
+   "kind": "art",
+   "phase": 15,
+   "version": "79142e0bfbefba0981ae864d1b0fb90725401179",
+   "disposition": "remove",
+   "note": "Copied out of the designer's own source folder by the tool below, under the name the palette reads it by. The simulator's copy goes at the switch: it mounts the package and passes `art` at the mount, so the marks are read from this package's own folder."
+  },
+  {
+   "from": null,
+   "to": "js/entry-parts.js",
+   "kind": "module",
+   "phase": 15,
+   "version": null,
+   "disposition": "new",
+   "note": "The builder's entry less the two names that reach the renderer. It was js/index.js from Phase 1 until this phase, when the entry gained drawWorld and the mount: three is an optional peer and no copy ships, so the entry cannot be imported where nothing is installed and everything that can be is here. Same split as js/view/mount.js over js/view/builder.js, one layer up."
+  },
+  {
+   "from": null,
+   "to": "index.html",
+   "kind": "markup",
+   "phase": 15,
+   "version": null,
+   "disposition": "new",
+   "note": "The demo page: a renderer, a scene, a camera, one drawWorld and one mountBuilder, and no handler, element or style of the builder's. Written new rather than lifted - the simulator's own index.html is a flight simulator, and the builder's part of it went into js/view/markup.js and css/builder.css in Phase 14. Published at demo/ on the site by the Pages workflow."
+  },
+  {
+   "from": "tools/sync-builder-assets.mjs",
+   "to": "tools/sync-builder-assets.mjs",
+   "kind": "module",
+   "phase": 15,
+   "version": "4b06da740726d9bb46a98d204cf356bfcc9c8c71",
+   "disposition": "remove",
+   "note": "D5: the copy step comes with the copies. Its own .support link, its own explicit list, copying and never pruning, refusing when the source does not resolve, and run by nothing in the suite. The suite reads its two lists rather than keeping a third."
+  },
+  {
+   "from": "worlds/index.json",
+   "to": "worlds/index.json",
+   "kind": "world",
+   "phase": 15,
+   "version": "9519d72feb05d00319759992ecbd4a178abd6483",
+   "disposition": "keep",
+   "note": "The list a worlds folder carries, rewritten for the one world this package ships and under this package's own list format name. The simulator keeps its own list: the worlds it ships are a game's, not a library's."
+  },
+  {
+   "from": "worlds/lakeside-airstrip.pilot-matter.json",
+   "to": "worlds/sample-valley.environment.json",
+   "kind": "world",
+   "phase": 15,
+   "version": "428dd5ab28680763122037906206ddc9546eaeb1",
+   "disposition": "keep",
+   "note": "The sample world, read through this package's reader and written back through its writer, so what ships is a file this package wrote rather than one it merely accepts: the package's own format name, its own suffix, and its own placeholder vehicle id in place of the simulator's. The simulator keeps the world it ships as a game."
+  },
+  {
+   "from": "worlds/lakeside-airstrip.png",
+   "to": "worlds/sample-valley.png",
+   "kind": "art",
+   "phase": 15,
+   "version": "29859e636a97f11a11daae81c18e8687bff24796",
+   "disposition": "keep",
+   "note": "The picture the sample world's card is drawn as: the world seen from above, with no chrome of any game on it."
+  },
+  {
+   "from": null,
+   "to": "test/demo.test.js",
+   "kind": "test",
+   "phase": 15,
+   "version": null,
+   "disposition": "new",
+   "note": "The demo page and the site folder the Pages workflow builds out of it. The folder is assembled by reading the workflow's own Add the demo step and running the copies it names, so a step edited to leave something out fails here rather than on the site; then every import, fetch, mark and picture is followed, and the folder is served and asked for demo/."
+  },
+  {
+   "from": null,
+   "to": "docs/format.md",
+   "kind": "module",
+   "phase": 15,
+   "version": null,
+   "disposition": "new",
+   "note": "The world file as a page of the documentation site: what it carries, the format name and the older one it still reads, how a file is refused whole, the list a worlds folder carries, and the host part D10 adds in Phase 17."
+  },
+  {
+   "from": null,
+   "to": "docs/tools.md",
+   "kind": "module",
+   "phase": 15,
+   "version": null,
+   "disposition": "new",
+   "note": "The sixteen tools, the three sub-palettes, the art folder, and the whole of what a canvas answers to - the last printed from buildHelpLines(), with test/build-help.test.js holding the page to the rows. That pair of cases was deferred from Phase 12 to this phase, which is the phase the site gained the page."
   }
  ],
  "renames": {

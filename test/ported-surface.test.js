@@ -106,6 +106,14 @@ const STANDING_IN = {
     // shipped worlds already were, with a getter beside the setter. Neither
     // closes in a later phase: what a car is stays the game's.
     buildMode: ['setRegisteredVehicles', 'registeredVehicles'],
+    // Phase 15, and a host option rather than a stand-in: where a game keeps
+    // the art. The source's art is beside its own page, so it never had to ask;
+    // a package's is beside the package, which is somewhere else the moment a
+    // game loads it from a CDN. `artAddress` is the one substitution that
+    // answers it, declared beside the one place the folder is written down.
+    // It does not close in a later phase - where a game serves art from stays
+    // the game's - and `docs/host.md` carries the row.
+    buildTools: ['artAddress'],
 };
 
 /**
@@ -145,7 +153,7 @@ test('the format\'s name and suffix are the support layer\'s, and both entries c
     const support = await import('../js/support/format.js');
     assert.equal(support.ENVIRONMENT_FORMAT, 'interactive-environment');
     assert.equal(support.ENVIRONMENT_FILE_SUFFIX, '.environment.json');
-    for (const entry of ['../js/index.js', '../js/environment/index.js']) {
+    for (const entry of ['../js/entry-parts.js', '../js/environment/index.js']) {
         const module = await import(entry);
         assert.equal(module.ENVIRONMENT_FORMAT, support.ENVIRONMENT_FORMAT, entry);
         assert.equal(module.ENVIRONMENT_FILE_SUFFIX, support.ENVIRONMENT_FILE_SUFFIX, entry);

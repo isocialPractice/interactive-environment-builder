@@ -29,6 +29,7 @@ import { createEditorState } from '../element-editor.js';
 import { DEFAULT_ENVIRONMENT_ID } from '../environment/presets.js';
 import { DEFAULT_ALTITUDE_UNIT } from '../support/units.js';
 import { CANVAS_FOG, DEFAULT_TILE_REACH } from '../build-camera.js';
+import { BUILDER_ART } from '../build-tools.js';
 import { workingVectors } from './projection.js';
 import { defaultStorage } from './store.js';
 
@@ -87,6 +88,7 @@ export function createViewSession({
     models = null,
     heightUnit = () => DEFAULT_ALTITUDE_UNIT,
     optionMarks = null,
+    art = BUILDER_ART,
     hidden = () => false,
     chosenEnvironment = null,
     wantsStrip = () => false,
@@ -107,7 +109,7 @@ export function createViewSession({
         renderer, scene, camera, world, elements, win,
         storage, store,
         vehicles, models,
-        heightUnit, optionMarks, hidden, wantsStrip, mayOpen, restoreConditions,
+        heightUnit, optionMarks, art, hidden, wantsStrip, mayOpen, restoreConditions,
         formats, formatName, suffix, description, starterFolder,
         reach, far, fog, canvasFog,
 

@@ -49,10 +49,21 @@ export const DRAWS = Object.freeze(['draw', 'view']);
 export const PEERS = Object.freeze(['three']);
 
 /**
- * The builder's entry. It is the one module outside the layers: a host imports
- * it and it reaches whatever it has to to answer them.
+ * The builder's entry. It is outside the layers: a host imports it and it
+ * reaches whatever it has to to answer them.
  */
 export const TOP_ENTRY = 'js/index.js';
+
+/**
+ * And the half of it that needs no renderer, which is outside the layers for
+ * the same reason - it is the entry, less the drawing and the mount. The two
+ * are one entry split so that `npm test` can import the larger half with
+ * nothing installed; see `js/index.js` for why.
+ */
+export const ENTRY_PARTS = 'js/entry-parts.js';
+
+/** The modules that are the entry rather than a layer of it. */
+export const TOP_ENTRIES = Object.freeze([TOP_ENTRY, ENTRY_PARTS]);
 
 /**
  * Three folders whose contents are a layer outright, read in order.
@@ -163,7 +174,7 @@ function modulesUnder(dir, root) {
  * @returns {{ layer: string | null, problem: string | null }}
  */
 export function layerOf(module) {
-  if (module === TOP_ENTRY) return { layer: null, problem: null };
+  if (TOP_ENTRIES.includes(module)) return { layer: null, problem: null };
   for (const [folder, layer] of LAYER_FOLDERS) {
     if (module.startsWith(folder)) return { layer, problem: null };
   }
@@ -246,7 +257,7 @@ export function checkBoundary(root = ROOT) {
 
       if (!layer) continue; // The entry reaches what it has to.
       const { layer: targetLayer, problem: targetProblem } = layerOf(target);
-      if (target === TOP_ENTRY) {
+      if (TOP_ENTRIES.includes(target)) {
         problems.push(`${where} imports the builder's entry, which only a host does`);
       } else if (targetProblem) {
         problems.push(`${where} imports ${target}, which ${targetProblem}`);

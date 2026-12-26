@@ -64,12 +64,13 @@ export function redrawPicker(view) {
  * folder the tiles' marks come out of, and both are resolved against the page.
  * A sheet resolves a `url()` against its own address instead, so naming the
  * folder there as well would have been two bases for one folder - and a game
- * pointing the art elsewhere would have had to move both. Where the picture is
- * drawn and how big is still the sheet's: that is layout.
+ * pointing the art elsewhere, which `art` at the mount is, would have had to
+ * move both. Where the picture is drawn and how big is still the sheet's: that
+ * is layout.
  */
 export function drawCardPictures(view) {
     for (const { item } of view.lists.pickerCards.items) {
-        const picture = cardThumbnail(item.dataset.entry);
+        const picture = cardThumbnail(item.dataset.entry, view.art);
         item.style.backgroundImage = picture ? `url('${picture}')` : '';
     }
 }

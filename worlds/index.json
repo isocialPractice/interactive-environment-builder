@@ -1,0 +1,13 @@
+{
+  "format": "interactive-environment.worlds",
+  "version": 1,
+  "worlds": [
+    {
+      "id": "sample-valley",
+      "name": "Sample Valley",
+      "note": "A grass strip under wooded hills, with a town on the lake",
+      "file": "sample-valley.environment.json",
+      "picture": "sample-valley.png"
+    }
+  ]
+}

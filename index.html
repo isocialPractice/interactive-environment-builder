@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive Environment Builder - build a 3D game environment in your browser and save it as one file a game reads back.">
+<title>Interactive Environment Builder - demo</title>
+<style>
+    /*
+     * The whole of this page's styling, and none of it is the builder's: a
+     * window-sized box for the renderer to draw in, and a line of type while
+     * the first world is being made. The builder brings its own stylesheet -
+     * `css/builder.css`, which the mount links - so a page that wanted the
+     * builder and nothing else would be these eight rules shorter.
+     */
+    html, body { margin: 0; height: 100%; background: #0d1117; }
+    #world { position: fixed; inset: 0; }
+    #world canvas { display: block; width: 100%; height: 100%; }
+    #saying {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        color: #9fb0c4; font: 15px/1.6 system-ui, sans-serif; text-align: center; padding: 24px;
+    }
+</style>
+</head>
+<body>
+<div id="world"></div>
+<p id="saying">Making a world...</p>
+
+<!--
+    `three` comes from a CDN at the version `package.json` names as its peer,
+    which is the arrangement `docs/host.md` describes for a page with no build
+    step: no install, no bundler, and the same module a game that installs the
+    package would get. `test/demo.test.js` holds the two versions equal.
+-->
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+/*
+ * The demo: the smallest host there can be.
+ *
+ * It makes a renderer, a scene and a camera, asks the package to draw a world
+ * into them, and mounts the builder over it. That is the whole page. There is
+ * no handler of the builder's here, no element of the builder's, and no rule of
+ * the builder's in the style block above - every one of those is the package's,
+ * which is what a game using it does not write.
+ *
+ * There is no flight and no driving either: nothing here moves a vehicle. The
+ * placeholder kind registered below is something to place and to save, so that
+ * the vehicle tile and the start point have a kind to offer; a way to look
+ * round what has been built, with the tools away, is Phase 18's.
+ *
+ * Every address is relative, so the one page works at the root of a local
+ * server and under `demo/` on the site, and nothing outside this folder is
+ * loaded but the renderer the import map names. Saving downloads the file in
+ * your own browser: the page sends nothing anywhere.
+ */
+import * as THREE from 'three';
+import { drawWorld, mountBuilder, BUILD_FROM_TITLE } from './js/index.js';
+// The registry is the environment runtime's rather than the builder's, so a
+// game that only reads worlds can ask what a world is travelled in without
+// pulling the editor in. `docs/host.md` registers them from the same entry.
+import { vehicleRegistry } from './js/environment/index.js';
+
+const saying = document.getElementById('saying');
+
+/**
+ * The one kind this page registers. A game registers its own - cars, horses,
+ * aeroplanes, a walking player - and the builder asks the registry and never
+ * knows what any of them is. See `docs/host.md` for every field.
+ */
+const vehicles = vehicleRegistry([
+    {
+        id: 'rover',
+        name: 'ROVER',
+        note: 'a placeholder: something to place, and nothing drives it',
+        footprint: { width: 2, length: 4 },
+        clearance: 2,
+        start: { low: 0, high: 400, default: 0 }
+    }
+]);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 16384);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById('world').append(renderer.domElement);
+
+// The ground, the sky and the weather, wired to each other and to the world's
+// own conditions. A game that already draws worlds of its own skips this call
+// and mounts the builder over what it drew.
+const world = drawWorld(scene, { environment: 'highlands' });
+
+const builder = mountBuilder({ renderer, scene, camera, world, vehicles });
+
+// The worlds this repository ships, from `worlds/index.json`. One request for
+// all of them, and the cards the dock draws come off the list.
+builder.starters();
+
+builder.open(BUILD_FROM_TITLE);
+saying.remove();
+
+// The page's own frame and the page's own resize. Both are the host's: the
+// package draws when it is asked to and never on its own, which is why a game
+// can mount it inside a loop it already has.
+let last = performance.now();
+(function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 15);
+    last = now;
+    world.update(dt, camera);
+    renderer.render(scene, camera);
+    builder.update(dt);
+    requestAnimationFrame(frame);
+})(last);
+
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    builder.resize();
+});
+</script>
+</body>
+</html>

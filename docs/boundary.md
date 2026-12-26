@@ -101,13 +101,23 @@ unlisted fails the check** until somebody says which layer it is in and writes
 that here, which is the behaviour this phase wanted: the boundary cannot drift
 quietly.
 
-`js/index.js` is the one module outside the layers. It is the builder's entry:
-a host imports it, and it reaches whatever it has to to answer them. Nothing
-inside the package may import it back.
+`js/index.js` is outside the layers. It is the builder's entry: a host imports
+it, and it reaches whatever it has to to answer them. Nothing inside the package
+may import it back.
+
+`js/entry-parts.js` is outside them for the same reason, being the other half of
+that one entry. The entry is split in two because `three` is an optional peer
+and the package ships no copy of it: `js/index.js` is three lines - the star
+over `js/entry-parts.js`, `drawWorld`, and the mount - and those three lines are
+the only ones in the package outside the `draw` and `view` layers that reach a
+renderer. Everything else the entry carries is in `js/entry-parts.js`, which
+loads where nothing is installed, so `npm test` runs on a bare checkout while a
+host still opens the builder with one import. It is the same split
+`js/view/mount.js` makes over `js/view/builder.js`, one layer up.
 
 Four rules hold besides the layers, and the check enforces all five:
 
-1. **Every module is in a layer**, or is that one entry.
+1. **Every module is in a layer**, or is one of the entry's two halves.
 2. **No path leaves the package.** No `../..` out of `js/`, and no bare
    specifier except `three` and `three/addons/...`, which only the `draw` and
    `view` layers may name.
@@ -1272,6 +1282,34 @@ rather than carried on.
     the four at-rules standing where they stood, and the one thing added is the
     custom properties at the top. The general reading: **a stylesheet is a
     sequence and not a set.**
+36. **An entry that reaches the renderer cannot also be the entry the suite
+    loads, so it is two files.** `three` is a peer the host supplies and no
+    copy ships, which is what lets `npm test` and the Pages workflow run with
+    nothing installed - the README promises it. The entry carries `drawWorld`
+    and `mountBuilder`, so one import opens the builder; both reach the
+    renderer, so the moment they were on it nothing in Node could load it, and
+    the check that holds every name of the entry against the module it came
+    from is a check that has to load it. The answer is the one
+    `js/view/mount.js` already made over `js/view/builder.js`: the renderer's
+    half is three lines, and everything else is `js/entry-parts.js`, which
+    loads anywhere. The general reading: **where a module must be two things
+    at once, split it at the import that is the difference, and make the half
+    that cannot be loaded as small as the language allows.**
+37. **A relative address resolves against the page, so the art a package ships
+    is not where a host's page thinks it is.** Reading 34 settled that the art
+    folder is named in one place, resolved against the page rather than against
+    the stylesheet. That is right in a repository whose own page sits beside
+    `assets/`. It is wrong the moment a game loads the package from somewhere
+    else: the marks are beside the modules there, and `assets/builder/select.svg`
+    resolves against the game's own page, which has no such folder. A scratch
+    page served one folder down drew sixteen broken images, which is exactly
+    what a game taking the package from a CDN would draw. So `art` is an option
+    at the mount, over the one substitution `artAddress` makes, and `D9`'s
+    arrangement - a page naming the package on a CDN in its import map - needs
+    it. The general reading: **a package that ships files its code names by
+    address has to let a host say where those files are, because "beside the
+    code" and "beside the page" are the same folder only in the repository
+    that wrote both.**
 
 
 ## What this page does not decide

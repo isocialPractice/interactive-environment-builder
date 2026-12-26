@@ -20,6 +20,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     createField, applyElement, applyBase, getElement, isElementId, readColor, fieldX, fieldZ,
     ELEMENT_ORDER, DEFAULT_SIZE
@@ -82,9 +83,10 @@ test('a shape comes to the same region whichever mode draws it', () => {
 
 /**
  * The boxes each icon is cut by are held to be boxes, and to lie inside the
- * drawing the artwork exported them from - whose own size is written out here,
- * since the drawing itself arrives with Phase 15. That phase reads the
- * drawing's viewBox and holds these against it.
+ * drawing the artwork exported them from - read from the file this repository
+ * ships rather than written out, so that a box lying off the panel is a blank
+ * tile caught here rather than in a rendered picture, and a panel redrawn to
+ * another size is caught the same way.
  */
 test('Extrude\'s shapes are tiles in the artwork\'s rows, each its icon cut from the panel\'s art', () => {
     assert.equal(EXTRUDE_HEADING, 'EXTRUDE SHAPE');
@@ -99,10 +101,19 @@ test('Extrude\'s shapes are tiles in the artwork\'s rows, each its icon cut from
     assert.equal(extrudeToolArt('hexagon'), null);
     assert.equal(extrudeToolName('polycurve'), 'Polycurve');
     assert.equal(extrudeToolName('hexagon'), '');
+    const panel = readFileSync(new URL(`../${EXTRUDE_ART}`, import.meta.url), 'utf8');
+    const [, across, down] = panel.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+    assert.deepEqual([across, down], ['253.11', '452'], 'the panel is the drawing the boxes were cut from');
+
     for (const tool of EXTRUDE_TOOLS) {
         const [x, y, w, h] = tool.art;
-        assert.ok(x >= 0 && y >= 0 && w > 20 && h > 20 && x + w <= 253.11 && y + h <= 452, `${tool.id}'s box is on the art`);
+        assert.ok(
+            x >= 0 && y >= 0 && w > 20 && h > 20 && x + w <= Number(across) && y + h <= Number(down),
+            `${tool.id}'s box is on the art`
+        );
     }
+    const boxes = EXTRUDE_TOOLS.map(tool => tool.art.join(','));
+    assert.equal(new Set(boxes).size, boxes.length, 'every tile is cut from its own square of the panel');
     assert.equal(DEFAULT_EXTRUDE_TOOL, 'rectangle');
 });
 

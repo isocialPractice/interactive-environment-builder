@@ -1,6 +1,6 @@
 # Interactive Environment Builder
 
-`Ctrl + click` to [read the docs](https://isocialpractice.github.io/interactive-environment-builder/).
+`Ctrl + click` to [read the docs](https://isocialpractice.github.io/interactive-environment-builder/) or to [try the demo](https://isocialpractice.github.io/interactive-environment-builder/demo/).
 
 <img src="assets/logo.svg" alt="Interactive Environment Builder logo" width="240">
 
@@ -18,34 +18,55 @@ back, with the renderer supplied by the game.
    ```
 
 2. **Install.** Nothing to install. The package declares no runtime dependency,
-   and the renderer it draws with is an optional peer a game supplies, so
-   Node.js 20 or later is all that is needed to run it here.
-3. **Run.** Run the test suite:
+   and the renderer it draws with is a peer a game supplies, so Node.js 20 or
+   later is all that is needed to run it here.
+3. **Run.** Open the builder in a browser:
+
+   ```shell
+   npm run serve
+   ```
+
+   Then go to `http://localhost:8080/`. The page makes a world, mounts the
+   builder over it, and the renderer comes from a CDN, so there is still
+   nothing to install.
+
+4. **Check it works.** Run the test suite:
 
    ```shell
    npm test
    ```
 
-   It reports `pass 1406` and `fail 0`.
-
-4. **Check it works.** Ask the package's entry for its version:
+   It reports `pass 1426` and `fail 0`, and the package's entry says which
+   version it is:
 
    ```shell
-   node -e "import('./js/index.js').then(m => console.log(m.VERSION))"
+   node -e "import('./js/entry-parts.js').then(m => console.log(m.VERSION))"
    ```
 
    It prints `1.0.0-alpha.0.0.0`.
+
+## The demo
+
+[Try it in your browser](https://isocialpractice.github.io/interactive-environment-builder/demo/):
+build a world with the tools, and save it as a file. Nothing is sent anywhere -
+saving downloads the file in your own browser - and nothing is installed.
+
+The page that does it is `index.html` in this repository, and it is the whole of
+what a game writes: a renderer, a scene, a camera, one call that draws a world
+and one that mounts the builder over it. There is no handler of the builder's in
+it, no element of the builder's, and no rule of the builder's in its styles.
 
 ## Documentation
 
 The full documentation is on the
 [site](https://isocialpractice.github.io/interactive-environment-builder/).
-Two pages matter while the builder is being ported into this repository:
 
 | Page | What it answers |
 | --- | --- |
-| [The boundary](docs/boundary.md) | Which code is the package's and which is a game's, and what each of the package's layers may import. |
 | [What a game supplies](docs/host.md) | Everything a game hands the builder: the one call that mounts it, the renderer, its vehicles, its keys, its storage and its own tools. |
+| [The world file](docs/format.md) | What a built world is saved as, how it is read back, and what a game may put its own name on. |
+| [The tools](docs/tools.md) | The sixteen tools, the sub-palettes under three of them, and everything a canvas answers to. |
+| [The boundary](docs/boundary.md) | Which code is the package's and which is a game's, and what each of the package's layers may import. |
 
 ## License
 

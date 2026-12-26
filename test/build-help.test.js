@@ -7,16 +7,17 @@
  * `helpRowLines` and the case holding that the help key flies nothing - and
  * those stay with the game, which keeps a list of its own controls. Three read
  * the page and the script that writes the rows into it, which is the view
- * layer's and arrives in Phase 14. Two hold the documentation to the list line
- * by line, and the documentation site is Phase 15's; that pair is what makes
- * the list's own text worth holding here, so this file holds it instead and
- * Phase 15 holds the pages against it.
+ * layer's and arrived in Phase 14. Two held the documentation to the list line
+ * by line, and the documentation site is Phase 15's; both are here now, at the
+ * end of this file, against `docs/tools.md`.
  *
- * Two cases are written here: the whole reserved-key reference `docs/host.md`
- * promises, and the list's one row that is a game's rather than the builder's.
+ * Two cases are written here besides: the whole reserved-key reference
+ * `docs/host.md` promises, and the list's one row that is a game's rather than
+ * the builder's.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, DEFAULT_BUILD_KEYS, buildHelpLines, reservedBuildKeys,
     createHelpState, isHelpKey, toggleHelp, expandHelp, applyHelpKey
@@ -29,7 +30,8 @@ import {
 } from '../js/build-select.js';
 import { LIST_SELECT_KEYS } from '../js/build-list.js';
 import { BUILDER_SETTINGS_OPEN_KEYS } from '../js/builder-settings.js';
-import { dropsAtClick, TOOL_KEY_POOL, toolKeys } from '../js/build-tools.js';
+import { dropsAtClick, TOOL_KEY_POOL, toolKeys, BUILD_TOOLS, toolKey } from '../js/build-tools.js';
+import { keyLabel } from '../js/support/keys.js';
 import {
     BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, BRUSH_STRENGTH_COMBOS, brushKeyStep
 } from '../js/sculpt-tools.js';
@@ -362,4 +364,58 @@ test('a key moved is a line that moves with it, and a switch off is a line that 
     assert.ok(!off.some(line => line.id.startsWith('tool-')), 'no tool key, so no row for one');
     assert.ok(!off.some(line => line.id === 'select-hold'), 'and no hold, so no row for that either');
     assert.ok(off.length > 20, 'while every row that is not a key stays');
+});
+
+// --- The documentation, held to the list -------------------------------------
+
+/**
+ * The pair of cases the documentation site owes this list.
+ *
+ * `docs/tools.md` prints what a canvas answers to as a table, and a page that
+ * says a canvas answers to something it does not is worse than a page that says
+ * nothing: somebody reads it, presses what it names, and nothing happens. The
+ * rows are the builder's own, read from `buildHelpLines()`, so the page is held
+ * to the handlers rather than to a spelling of them - which is the same rule
+ * the list itself is written by.
+ */
+test('the tools page prints every row the control list prints, and no row it does not', () => {
+    const page = readFileSync(new URL('../docs/tools.md', import.meta.url), 'utf8');
+    const printed = [...page.matchAll(/^\| `([^`]+)` \| ([^|]+?) \|$/gm)]
+        .map(([, input, action]) => ({ input, action: action.trim() }));
+
+    const rows = buildHelpLines().map((row) => ({ input: row.input, action: row.action }));
+    const lines = new Set(rows.map((row) => `${row.input} - ${row.action}`));
+
+    // The tool column's own table is printed in the same shape, so the rows
+    // the control list owns are the ones whose pair is one of its lines.
+    const controls = printed.filter((row) => lines.has(`${row.input} - ${row.action}`));
+    const unknown = printed
+        .filter((row) => !controls.includes(row) && rows.some((each) => each.input === row.input))
+        .map((row) => `${row.input} - ${row.action}`);
+    assert.deepEqual(unknown, [], 'the page names an input the builder answers to and says the wrong thing about it');
+
+    const missing = rows
+        .filter((row) => !printed.some((each) => each.input === row.input && each.action === row.action))
+        .map((row) => `${row.input} - ${row.action}`);
+    assert.deepEqual(missing, [], `docs/tools.md is missing:\n  ${missing.join('\n  ')}`);
+    assert.equal(controls.length, rows.length, 'and prints each of them once');
+});
+
+/**
+ * And every tool is on the page with the key it stands on, for the same reason:
+ * a tool added to the column with no line here is a tile nobody is told about,
+ * and a key printed where the tool no longer stands is a key somebody presses
+ * for nothing.
+ */
+test('the tools page prints every tool, with the key it stands on', () => {
+    const page = readFileSync(new URL('../docs/tools.md', import.meta.url), 'utf8');
+    for (const tool of BUILD_TOOLS) {
+        const key = toolKey(tool.id);
+        const row = key
+            ? `| ${tool.label} | \`${keyLabel(key)}\` | ${tool.hint} |`
+            : `| ${tool.label} | - | ${tool.hint} |`;
+        assert.ok(page.includes(row), `docs/tools.md does not print: ${row}`);
+    }
+    assert.ok(page.includes(`\`${HELP_KEY === 'KeyH' ? 'H' : HELP_KEY}\` collapses the list`),
+        'and says which key collapses the list');
 });

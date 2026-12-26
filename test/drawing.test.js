@@ -215,26 +215,52 @@ test('a world drawn from its preset is handed no empty list of placements', () =
         'and a world described by no placements is passed straight back');
 });
 
-// --- Where the drawing is not, yet -----------------------------------------
+// --- Where the drawing is reached from, and where it is not ----------------
 
 /**
- * Neither entry carries it. Phase 15 puts the drawing and the mount on the
- * builder's entry; until it does, both entries load with nothing installed,
- * which is what lets `npm test` and the Pages workflow run without an install.
- * This is the case that fails the day the entry reaches the drawing without
- * `package.json` and the README saying so.
+ * The builder's entry reaches the drawing, and it is the only thing in this
+ * package that does so outside the drawing and the view.
+ *
+ * `js/index.js` is three lines: the star over `js/entry-parts.js`, `drawWorld`
+ * and the mount. That shape is what keeps the promise the README makes - `npm
+ * test` on a bare checkout, with nothing installed - while a host still opens
+ * the builder with one import. The two halves are held apart here: the entry
+ * names exactly the two modules that reach the renderer, and the parts name
+ * none of them.
+ *
+ * `package.json` says the same thing in the one way a manifest can: `three` is
+ * a peer the host supplies, and `./drawing` and `./mount` are entries of their
+ * own, so a game that wants one of the two without the editor - or the editor
+ * without a renderer, through `./environment` - names the entry that suits it.
  */
-test('neither entry reaches the drawing yet, so both load with nothing installed', async () => {
-    for (const entry of ['js/index.js', 'js/environment/index.js']) {
-        const source = read(entry);
-        for (const path of Object.keys(DECLARED)) {
-            const file = path.slice('js/'.length);
-            assert.ok(!source.includes(`./${file}`), `${entry} should not reach ${path} until Phase 15`);
+test('the builder entry reaches the drawing, and its parts reach none of it', async () => {
+    const drawing = Object.keys(DECLARED).map((path) => `./${path.slice('js/'.length)}`);
+    const entry = read('js/index.js');
+
+    const reached = drawing.filter((specifier) => entry.includes(`from '${specifier}'`));
+    assert.deepEqual(reached, ['./world-view.js'],
+        'the entry reaches the drawing through the one call that draws a world');
+    assert.match(entry, /from '\.\/view\/mount\.js'/, 'and the mount, which is the other half of opening it');
+
+    // The parts, and the runtime entry, reach neither - which is what lets
+    // both be imported below.
+    for (const parts of ['js/entry-parts.js', 'js/environment/index.js']) {
+        const source = read(parts);
+        for (const specifier of [...drawing, './view/mount.js']) {
+            assert.ok(!source.includes(`from '${specifier}'`), `${parts} should not reach ${specifier}`);
         }
     }
 
     // And both really do load, which is the claim the reading above stands for.
-    for (const entry of ['../js/index.js', '../js/environment/index.js']) {
-        assert.ok(Object.keys(await import(entry)).length > 0, entry);
+    for (const parts of ['../js/entry-parts.js', '../js/environment/index.js']) {
+        assert.ok(Object.keys(await import(parts)).length > 0, parts);
     }
+
+    // The manifest's half of it.
+    const manifest = JSON.parse(read('package.json'));
+    assert.deepEqual(Object.keys(manifest.peerDependencies), ['three']);
+    assert.equal(manifest.exports['.'], './js/index.js');
+    assert.equal(manifest.exports['./drawing'], './js/world-view.js');
+    assert.equal(manifest.exports['./mount'], './js/view/mount.js');
+    assert.equal(manifest.exports['./environment'], './js/environment/index.js');
 });

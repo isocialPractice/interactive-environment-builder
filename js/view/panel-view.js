@@ -42,6 +42,7 @@ import {
     pickerColor, hexColor, parseHex, sameColor, rangeNotice
 } from '../properties-panel.js';
 import { OPTION_LEFT_MARK, OPTION_RIGHT_MARK } from '../support/panel-fields.js';
+import { BUILDER_ART, artAddress } from '../build-tools.js';
 
 /**
  * The keys a field holding a figure steps its row by, in place of the browser's
@@ -193,6 +194,11 @@ export class PanelView {
             left: handlers.marks?.left ?? OPTION_LEFT_MARK,
             right: handlers.marks?.right ?? OPTION_RIGHT_MARK
         };
+        // Where the art is kept, for the tiles a mode's own sub-palette draws:
+        // each is cut from one panel by a view of its own box, and the panel is
+        // a file under the art folder like every other mark. See `art` in
+        // `docs/host.md`.
+        this.art      = handlers.art ?? BUILDER_ART;
         this.heading  = root.querySelector('[data-dock="heading"]');
         this.bar      = root.querySelector('[data-dock="bar"]');
         this.fields   = root.querySelector('[data-dock="fields"]');
@@ -554,7 +560,7 @@ export class PanelView {
                 tile.setAttribute('aria-label', tool.name);
                 if (tool.art) {
                     const mark = document.createElement('img');
-                    mark.src = tool.art;
+                    mark.src = artAddress(tool.art, this.art);
                     mark.alt = '';
                     mark.draggable = false;
                     tile.append(mark);

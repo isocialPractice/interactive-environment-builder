@@ -1,14 +1,28 @@
+/**
+ * The two entries `package.json` names, and what each carries.
+ *
+ * The builder's entry is read here as `js/entry-parts.js`, which is every name
+ * `js/index.js` carries bar five: `drawWorld`, `mountBuilder`, `createBuilder`,
+ * `BUILDER_NEEDS` and `BUILDER_MODELS`, the names that reach the renderer a
+ * host supplies. Nothing can import those on a bare checkout - `three` is an
+ * optional peer and no copy ships - and `npm test` running on one is what the
+ * README promises. So they are held as text, in the last case of this file and
+ * in `test/drawing.test.js`, and loaded for real in a browser by
+ * `tools/view-check.mjs`; everything else is imported and read off the module.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import * as builder from '../js/index.js';
+import * as builder from '../js/entry-parts.js';
 import * as environment from '../js/environment/index.js';
 
 const manifest = JSON.parse(
   readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
 );
+
+const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
 
 test('both entries named in exports resolve', () => {
   assert.equal(typeof builder.VERSION, 'string');
@@ -235,4 +249,50 @@ test('a row that does something is one declaration, published from both screens'
   assert.equal(picker.ACTION_ENTRY, fields.ACTION_ENTRY, 'the picker publishes the one declaration');
   assert.equal(settings.ACTION_ENTRY, fields.ACTION_ENTRY, 'and so does the settings screen');
   assert.equal(builder.ACTION_ENTRY, fields.ACTION_ENTRY, 'so the entry carries it rather than dropping it');
+});
+
+/**
+ * And the entry itself, read as text, because it is the one module of the two
+ * that nothing here can load.
+ *
+ * It is three lines over `js/entry-parts.js`: the star that carries every name
+ * above, and the five that reach the renderer. The failure this holds against
+ * is the quiet one - a name added to the entry's renderer half that nothing
+ * says is there, or the star dropped so that a host importing the package gets
+ * the drawing and none of the editor.
+ */
+test('the entry is its parts, the drawing and the mount, and nothing else', () => {
+  const entry = read('js/index.js');
+  const lines = entry.split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('export'));
+
+  assert.deepEqual(lines, [
+    "export * from './entry-parts.js';",
+    "export { drawWorld } from './world-view.js';",
+    "export { mountBuilder, createBuilder, BUILDER_NEEDS, BUILDER_MODELS } from './view/mount.js';",
+  ], 'the entry is its parts and the two modules that name the renderer');
+
+  // Each of the five is declared by the module the entry takes it from. Read
+  // off the source for the same reason the lines are: these two modules are
+  // the ones that cannot be imported here.
+  const declares = (path, name) => new RegExp(`export\\s+(?:async\\s+)?(?:function|const|class)\\s+${name}\\b`)
+    .test(read(path));
+  assert.ok(declares('js/world-view.js', 'drawWorld'), 'the drawing declares drawWorld');
+  for (const name of ['mountBuilder', 'BUILDER_MODELS']) {
+    assert.ok(declares('js/view/mount.js', name), `the mount declares ${name}`);
+  }
+  // The other two are the mount's own re-export of the builder it wraps, which
+  // is how a host with a model pipeline of its own reaches `createBuilder`
+  // without the one import that names the renderer.
+  assert.match(read('js/view/mount.js'), /export \{ createBuilder, BUILDER_NEEDS \} from '\.\/builder\.js';/);
+  for (const name of ['createBuilder', 'BUILDER_NEEDS']) {
+    assert.ok(declares('js/view/builder.js', name), `the builder declares ${name}`);
+  }
+
+  // And none of the five is a name `js/entry-parts.js` already carries, which a
+  // named re-export would refuse at the import rather than drop in silence.
+  for (const name of ['drawWorld', 'mountBuilder', 'createBuilder', 'BUILDER_NEEDS', 'BUILDER_MODELS']) {
+    assert.equal(name in builder, false, `${name} is on the entry's renderer half alone`);
+  }
 });

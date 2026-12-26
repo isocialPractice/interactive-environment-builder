@@ -24,7 +24,8 @@ import {
     buildModeShowing, buildModeDrawing, buildModePicking, buildModeTool, buildDraft,
     BUILD_FROM_TITLE, canUndoBuild, sessionWorld
 } from '../js/build-mode.js';
-import { SELECT_TOOL, ACCEPT_TOOL, BUILT_TOOLS, paletteTools, toolKey } from '../js/build-tools.js';
+import { SELECT_TOOL, ACCEPT_TOOL, BUILT_TOOLS, paletteTools, toolKey, BUILDER_ART } from '../js/build-tools.js';
+import { cardThumbnail } from '../js/build-picker.js';
 import { PICKER_START_ID } from '../js/build-picker.js';
 import { DOCK_ACCEPT } from '../js/build-panel.js';
 import { onDockAction } from '../js/view/dock.js';
@@ -753,6 +754,45 @@ test('what a dispose takes off, a second mount puts back', () => {
         assert.equal(second.container.byId('build-palette') != null, true);
         assert.equal(shim.document.listening('mousemove'), 1, 'the lists work the pointer again');
         second.handle.dispose();
+        clear();
+    });
+});
+
+/**
+ * The one row the art adds to a host's list: where the marks are served from.
+ *
+ * Every address the package writes is built from `BUILDER_ART`, so a game that
+ * keeps art of its own - or that loads the package from a CDN, where the marks
+ * are beside the modules rather than beside its page - passes the folder once
+ * and every mark is read from there. A mount that was given none reads the
+ * package's own, which is the address the repository's own pages use.
+ */
+test('a game may point the builder at art of its own, and gets the package\'s with no word', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim, { art: 'https://cdn.example.com/builder/art' });
+        const marks = handle.elements.palette.children
+            .flatMap((tile) => tile.children)
+            .filter((child) => child.tag === 'img');
+
+        assert.ok(marks.length > 10, `${marks.length} marks is too few to be the column`);
+        for (const mark of marks) {
+            assert.ok(mark.src.startsWith('https://cdn.example.com/builder/art/'), mark.src);
+            assert.ok(!mark.src.includes(BUILDER_ART), `${mark.src} still names the package's own folder`);
+        }
+
+        // And the card pictures, which are written onto the row rather than
+        // named in the stylesheet, for the same reason.
+        assert.equal(cardThumbnail('highlands', 'https://cdn.example.com/builder/art'),
+            'https://cdn.example.com/builder/art/thumb-highlands.png');
+        clear();
+    });
+
+    withPage((shim) => {
+        const { handle } = mounted(shim);
+        const mark = handle.elements.palette.children
+            .flatMap((tile) => tile.children)
+            .find((child) => child.tag === 'img');
+        assert.ok(mark.src.startsWith(`${BUILDER_ART}/`), mark.src);
         clear();
     });
 });

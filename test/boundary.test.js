@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   checkBoundary, layerOf, specifiersOf,
-  LAYERS, PEERS, DRAWS, FLAT_LAYERS, TOP_ENTRY,
+  LAYERS, PEERS, DRAWS, FLAT_LAYERS, TOP_ENTRIES,
 } from '../tools/check-boundary.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -52,7 +52,7 @@ test('every module this package ships is in a layer, or is the entry', () => {
   for (const module of checkBoundary().modules) {
     const { layer, problem } = layerOf(module);
     assert.equal(problem, null, `${module}: ${problem}`);
-    if (module !== TOP_ENTRY) assert.ok(Object.hasOwn(LAYERS, layer), `${module} is in no layer`);
+    if (!TOP_ENTRIES.includes(module)) assert.ok(Object.hasOwn(LAYERS, layer), `${module} is in no layer`);
   }
 });
 

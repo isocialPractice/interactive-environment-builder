@@ -1,35 +1,28 @@
 /**
- * Builder art - every drawing the package names, held against the list of what
- * Phase 15 is to bring.
+ * Builder art in the repository - the marks, the folded column and the card
+ * pictures the builder ships, copied into `assets/builder/` and read from
+ * nowhere else.
  *
- * The drawings are not here yet. They are copied out of a designer's own source
- * folder, which resolves through a link on one machine, and what ships is the
- * copy under `assets/builder/` - D5. Phase 15 brings those copies and the tool
- * that refreshes them, and its own version of this file asks **git** whether
- * each is tracked rather than asking the disk, because through that link every
- * file is present on the machine the art is drawn on and absent everywhere else.
+ * The art is drawn in the designer's own source folder, which a checkout
+ * reaches through a local link that resolves on one machine. Through that link
+ * every file is present on that disk, so a check that only asked the disk would
+ * pass there and fail everywhere else - which is the failure these exist to
+ * catch. So "in the repository" is asked of **git**: tracked, not merely there.
  *
- * What this phase can hold, and what the plan asks of it, is the other half:
- * **every address the code writes is a file that list has a line for.** A mark
- * named here and never drawn is an empty tile on the palette, and the name is
- * written months before the drawing arrives - so the check that the two agree is
- * worth having now, in the phase that writes the names, rather than in the phase
- * that would find them missing.
+ * Two halves, and both are held here now that Phase 15 has brought the files:
  *
- * These assertions of the host's own version wait on Phase 15, which brings the
- * files, or on Phase 12, which brings the picker that names the thumbnails:
- *
- * - that git tracks the folder, and tracks every file on the copy step's list;
- * - that each tile's mark draws the artwork's white rounded square under its
- *   figure, and on the artwork's own 31.13 or 31.1 square;
- * - that a mark drawn here rather than copied is on neither list twice;
- * - that no drawing links anything outside itself, and that nothing shipped
- *   names the source folder behind the link;
- * - that each canvas has its thumbnail, named for the canvas.
+ * - **Every address the code writes is a file that ships.** Not one of them is
+ *   written down: each is built from `BUILDER_ART` and a tool's id, so a mark
+ *   arrives by a tool joining a list, with no line anywhere saying a drawing
+ *   was wanted.
+ * - **Every file that ships is drawn the way the palette expects.** On the
+ *   artwork's own square, with its white rounded tile under the figure, filled
+ *   by the drawing's own stylesheet, and linking nothing outside itself.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
 import { BUILD_TOOLS, BUILDER_ART, toolMark, toolName, isBuildTool, isPaletteBar } from '../js/build-tools.js';
@@ -38,41 +31,19 @@ import { LASSO_ART } from '../js/lasso.js';
 import { EXTRUDE_ART } from '../js/extrude.js';
 import { sculptToolArt, TOOL_FLYOUT_MARK } from '../js/sculpt-tools.js';
 import { BUILT_SCULPT_TOOLS } from '../js/environment/sculpt.js';
+import { cardThumbnail } from '../js/build-picker.js';
+import { BUILDER_ENVIRONMENTS } from '../js/environment/presets.js';
+import { BUILDER_ASSETS, BUILDER_DRAWN, TARGET } from '../tools/sync-builder-assets.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 const slash = (p) => p.split(sep).join('/');
 
-/**
- * The drawings Phase 15 is listed to bring, as the host's folder holds them at
- * the commit `port-map.json` records: thirty-nine files, of which this package
- * names thirty-three today and the picker names the other six in Phase 12.
- *
- * Written out rather than read from the host's folder, which is a path that
- * leaves the package and a machine this suite may not be running on. Phase 15
- * holds this list against what actually arrives.
- */
-const PHASE_15_ART = Object.freeze([
-    'accept.svg', 'builder-settings.svg', 'city.svg', 'erase.svg',
-    'extrude-tools.svg', 'extrude.svg', 'grass.svg', 'lasso-tools.svg', 'lasso.svg',
-    'mountain.svg', 'paint.svg', 'palette-folded.svg', 'plane.svg', 'runway.svg', 'sand.svg',
-    'sculpt-coastline.svg', 'sculpt-dig.svg', 'sculpt-dunes.svg', 'sculpt-flatten.svg',
-    'sculpt-hills.svg', 'sculpt-noise.svg', 'sculpt-pinch.svg', 'sculpt-plateau.svg',
-    'sculpt-raise.svg', 'sculpt-smooth.svg', 'sculpt-smudge.svg', 'sculpt-terrace.svg',
-    'sculpt-thermal.svg', 'sculpt.svg', 'select.svg', 'snow.svg',
-    'thumb-blank-canvas.png', 'thumb-canyon-country.png', 'thumb-dune-sea.png',
-    'thumb-highlands.png', 'thumb-lakeside.png', 'thumb-river-basin.png',
-    'tool-flyout.svg', 'water.svg',
-]);
-
-/**
- * The six of them nothing names yet: the six starter canvases' thumbnails, which
- * `cardThumbnail` in `js/build-picker.js` names, and that module arrives in
- * Phase 12.
- */
-const NAMED_IN_PHASE_12 = Object.freeze([
-    'thumb-blank-canvas.png', 'thumb-canyon-country.png', 'thumb-dune-sea.png',
-    'thumb-highlands.png', 'thumb-lakeside.png', 'thumb-river-basin.png',
-]);
+/** Every file git tracks under the builder's art folder. */
+const tracked = new Set(
+    execFileSync('git', ['ls-files', '--', BUILDER_ART], { cwd: ROOT, encoding: 'utf8' })
+        .split('\n').map((line) => line.trim()).filter(Boolean)
+);
 
 /** Every `.js` file under `js/`, which is where an address could be written. */
 function modulesUnder(folder) {
@@ -95,8 +66,9 @@ function modulesUnder(folder) {
  */
 function namedArt() {
     const addresses = [
-        ...BUILD_TOOLS.filter(tool => !tool.bar).map(tool => toolMark(tool.id)),
-        ...BUILT_SCULPT_TOOLS.map(id => sculptToolArt(id)),
+        ...BUILD_TOOLS.filter((tool) => !tool.bar).map((tool) => toolMark(tool.id)),
+        ...BUILT_SCULPT_TOOLS.map((id) => sculptToolArt(id)),
+        ...BUILDER_ENVIRONMENTS.map((environment) => cardThumbnail(environment.id)),
         PALETTE_FOLD_MARK, BUILDER_SETTINGS_MARK, LASSO_ART, EXTRUDE_ART, TOOL_FLYOUT_MARK,
     ];
     const named = new Set();
@@ -109,59 +81,179 @@ function namedArt() {
     return named;
 }
 
-// --- Every address the code writes is on the list -----------------------------------
+// --- The white tile under a mark -----------------------------------------------------
 
-test('the art is read from one folder beside the scripts, and nowhere else', () => {
+/**
+ * The artwork draws every palette tile as a white rounded square and the figure
+ * over it, so a mark in the repository has to draw that square itself: inset
+ * half a unit on each side of the drawing's own tile, corners rounded by two,
+ * and filled `#fff`. A mark drawn without one ships as a dark figure on the
+ * column's own navy and reads as a tile that failed to load.
+ *
+ * The square is found by `id="button"`, which every mark in the folder carries
+ * across both of the artwork's exporters, rather than by a class name. The
+ * fifteen drawn by hand call it `.tile`; the copied ones call it `.cls-2`,
+ * `.cls-4`, `.st1` and whatever else the export numbered it, so a class name
+ * would hold the first fifteen and leave the rest to a reading of the viewBox,
+ * which a tile-less mark passes.
+ */
+
+/** The elements the artwork draws a figure with, over the tile. */
+const FIGURE = /<(?:path|circle|polygon|ellipse)\b/;
+
+/**
+ * The two drawn by hand that are not tiles and carry no square: the gear that
+ * opens the builder's own preferences, which sits on the white band across the
+ * head of the column and is not a tile, and the corner wedge that says a tile
+ * is a group, drawn in the corner of the group's own tile. What the two have in
+ * common is white already behind them, which is what a square of their own
+ * would have put there.
+ */
+const NOT_A_TILE = ['builder-settings.svg', 'tool-flyout.svg'];
+
+/** The `<rect id="button">` a drawing lays under its figure, or null for none. */
+const tileRect = (source) => source.match(/<rect\b[^>]*\bid="button"[^>]*>/)?.[0] ?? null;
+
+/** The side of the square a drawing is drawn on, read from its own viewBox. */
+const viewBoxSide = (source) => source.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)?.[1] ?? null;
+
+/** That side less the half unit inset on each side, which is the tile's own. */
+const insetSide = (side) => (Math.round((Number(side) - 1) * 100) / 100).toString();
+
+/** What a drawing's own stylesheet fills a class with, or null where it names none. */
+function classFill(source, name) {
+    const style = source.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    let fill = null;
+    for (const [, selectors, body] of style.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (!selectors.split(',').some((selector) => selector.trim() === `.${name}`)) continue;
+        const named = body.match(/(?:^|[;{\s])fill\s*:\s*([^;}]+)/);
+        if (named) fill = named[1].trim();
+    }
+    return fill;
+}
+
+/**
+ * Hold a mark's tile to the artwork's white square: drawn where the artwork
+ * draws it, sized to the drawing's own viewBox, and filled white by the
+ * drawing's own stylesheet. Returns the rect, for the caller that then asks
+ * where in the drawing it sits.
+ */
+function assertTheTile(path, source = read(path)) {
+    const rect = tileRect(source);
+    assert.ok(rect, `${path} draws no <rect id="button">, so it is a dark figure on the column's navy`);
+    assert.match(rect, /\bx="\.5"/, `${path}'s tile is inset half a unit from the left`);
+    assert.match(rect, /\by="\.5"/, `${path}'s tile is inset half a unit from the top`);
+    assert.match(rect, /\brx="2"/, `${path}'s tile has the artwork's rounded corners`);
+    assert.match(rect, /\bry="2"/, `${path}'s tile has them the other way too`);
+    const side = insetSide(viewBoxSide(source));
+    const [, across] = rect.match(/\bwidth="([\d.]+)"/) ?? [];
+    const [, down] = rect.match(/\bheight="([\d.]+)"/) ?? [];
+    assert.equal(across, side, `${path}'s tile fills its drawing across, leaving no navy gutter`);
+    assert.equal(down, side, `${path}'s tile fills its drawing down`);
+    const name = rect.match(/\bclass="([^"]+)"/)?.[1] ?? null;
+    assert.ok(name, `${path}'s tile carries the class the drawing fills it by`);
+    assert.equal(classFill(source, name), '#fff', `${path}'s tile is filled white, by .${name}`);
+    return rect;
+}
+
+/**
+ * And, for a mark drawn by hand, that the square is *under* the figure. SVG
+ * paints in document order, so a tile written as the last child of its group
+ * rather than the first passes every assertion above and paints the white
+ * square over the figure - the same blank tile a missing square gives, arrived
+ * at from the other side.
+ */
+function assertDrawsTheTile(path) {
+    const source = read(path);
+    const rect = assertTheTile(path, source);
+    const figure = source.search(FIGURE);
+    assert.notEqual(figure, -1, `${path} draws a figure over its tile`);
+    assert.ok(source.indexOf(rect) < figure,
+        `${path} draws its tile after the figure, so the white square covers the figure it sits under`);
+}
+
+// --- Every address the code writes is a file that ships -----------------------------
+
+test('the art is read from one tracked folder beside the scripts, and nowhere else', () => {
     assert.equal(BUILDER_ART, 'assets/builder');
+    assert.equal(TARGET, BUILDER_ART, 'which is where the copy step writes');
+    assert.ok(tracked.size > 0, 'and git tracks what is in it');
     for (const address of [PALETTE_FOLD_MARK, BUILDER_SETTINGS_MARK, LASSO_ART, EXTRUDE_ART, TOOL_FLYOUT_MARK]) {
         assert.ok(address.startsWith(`${BUILDER_ART}/`), `${address} is not under the art folder`);
     }
     assert.equal(BUILDER_SETTINGS_NAME, 'Builder settings');
 });
 
-test('every tool has its mark named for the tool, and the bar has none - it is its words', () => {
-    for (const tool of BUILD_TOOLS.filter(each => !each.bar)) {
+test('every tool has its mark in the repository, named for the tool - and the bar has none', () => {
+    for (const tool of BUILD_TOOLS.filter((each) => !each.bar)) {
         assert.equal(isPaletteBar(tool.id), false);
         assert.equal(toolMark(tool.id), `assets/builder/${tool.id}.svg`);
+        assert.ok(tracked.has(toolMark(tool.id)),
+            `${tool.id}: tracked, so a tool joining the palette brings no art with it`);
     }
-    for (const tool of BUILD_TOOLS.filter(each => each.bar)) {
+    for (const tool of BUILD_TOOLS.filter((each) => each.bar)) {
         assert.equal(isPaletteBar(tool.id), true);
-        assert.equal(toolMark(tool.id), null);
+        assert.equal(toolMark(tool.id), null, 'the bar is its words, set in the page\'s own type');
     }
     assert.equal(toolMark('hammer'), null);
     assert.equal(isBuildTool('hammer'), false);
 });
 
-test('every built sculpt tool has a mark of its own, named for the tool', () => {
+test('every built sculpt tool has a mark of its own in the repository, named for the tool', () => {
     for (const id of BUILT_SCULPT_TOOLS) {
         assert.equal(sculptToolArt(id), `assets/builder/sculpt-${id}.svg`);
+        assert.ok(tracked.has(sculptToolArt(id)), `${id}: tracked`);
+        const [, across, down] = read(sculptToolArt(id)).match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+        assert.equal(across, down, `${id} is square`);
+        assert.ok(['31.13', '31.1'].includes(across), `${id} is on the art's tile, not ${across}`);
+        assertDrawsTheTile(sculptToolArt(id));
     }
     assert.equal(sculptToolArt('hammer'), null);
+    assert.ok(tracked.has(TOOL_FLYOUT_MARK), 'and the corner that says a tile is a group');
 });
 
 /**
- * The check the plan asks of this phase, both ways round.
- *
- * One way: nothing the code names is missing from the list, so a mark named here
- * cannot arrive as an empty tile. The other: nothing on the list is unnamed by
- * the code, except the six the picker names in Phase 12 - so a drawing brought
- * for nothing, or a name that was quietly dropped, is a failure here rather than
- * a file nobody reads.
+ * The picker's cards, which were the six drawings nothing in the package named
+ * until Phase 12 brought the picker. Each is a render of a canvas's ground,
+ * shipped under that canvas's id, so a canvas joining the registry brings a
+ * card picture with it or fails here.
  */
-test('every drawing the package names is one Phase 15 is listed to bring, and every one it brings is named', () => {
+test('every canvas has its thumbnail in the repository, named for the canvas', () => {
+    for (const environment of BUILDER_ENVIRONMENTS) {
+        assert.equal(cardThumbnail(environment.id), `assets/builder/thumb-${environment.id}.png`);
+        assert.ok(tracked.has(cardThumbnail(environment.id)), `${environment.id}: tracked`);
+    }
+    assert.equal(cardThumbnail('nowhere'), null);
+    assert.ok(tracked.has(PALETTE_FOLD_MARK), 'and the folded column\'s tab is too');
+});
+
+/**
+ * The check both ways round, against the copy step's own two lists rather than
+ * against a third written here.
+ *
+ * One way: nothing the code names is missing, so a mark named in a module
+ * cannot arrive as an empty tile. The other: nothing in the folder is unnamed,
+ * so a drawing brought for nothing, or a name quietly dropped, is a failure
+ * here rather than a file nobody reads.
+ */
+test('every drawing the package names ships, and every drawing that ships is named', () => {
     const named = namedArt();
     assert.ok(named.size > 30, `${named.size} addresses is too few to be the whole palette`);
 
+    const shipped = new Set([...Object.keys(BUILDER_ASSETS), ...BUILDER_DRAWN]);
     for (const name of [...named].sort()) {
-        assert.ok(PHASE_15_ART.includes(name), `the code names ${name}, which Phase 15 is not listed to bring`);
+        assert.ok(shipped.has(name), `the code names ${name}, which neither list ships`);
+        assert.ok(tracked.has(`${TARGET}/${name}`), `${name} is named by the code and not tracked`);
     }
 
-    const unnamed = PHASE_15_ART.filter(name => !named.has(name)).sort();
-    assert.deepEqual(unnamed, [...NAMED_IN_PHASE_12].sort(),
-        'the only drawings on the list that nothing names yet are the picker\'s thumbnails');
+    const unnamed = [...shipped].filter((name) => !named.has(name)).sort();
+    assert.deepEqual(unnamed, [], 'every file the two lists ship is one the code names');
 
-    assert.equal(PHASE_15_ART.length, 39, 'and the list is the thirty-nine the host\'s folder holds');
-    assert.equal(new Set(PHASE_15_ART).size, PHASE_15_ART.length, 'with nothing on it twice');
+    assert.equal(shipped.size, 39, 'and the two lists are the thirty-nine the art folder holds');
+    assert.equal(Object.keys(BUILDER_ASSETS).length + BUILDER_DRAWN.length, shipped.size,
+        'with nothing on both lists');
+    assert.equal(new Set(Object.values(BUILDER_ASSETS)).size, Object.keys(BUILDER_ASSETS).length,
+        'and no source copied twice');
 });
 
 /**
@@ -173,11 +265,99 @@ test('every drawing the package names is one Phase 15 is listed to bring, and ev
 test('the art folder is written down in one module, and built from there everywhere else', () => {
     // The comments come off first: a docstring saying where a tool's mark is
     // kept is a description of the folder rather than a second address for it.
-    const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ 	]*\/\/.*$/gm, '');
+    const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
     const writing = modulesUnder('js')
-        .filter(path => code(readFileSync(join(ROOT, path), 'utf8')).includes('assets/builder'));
+        .filter((path) => code(read(path)).includes('assets/builder'));
     assert.deepEqual(writing, ['js/build-tools.js'], 'only where BUILDER_ART is declared');
-    assert.equal(namedArt().size, PHASE_15_ART.length - NAMED_IN_PHASE_12.length);
+});
+
+test('a mark drawn here rather than copied is tracked, named by the code, and never on the copy\'s list', () => {
+    assert.deepEqual(BUILDER_DRAWN, [
+        'builder-settings.svg', 'sculpt.svg',
+        'sculpt-raise.svg', 'sculpt-smooth.svg', 'sculpt-flatten.svg', 'sculpt-terrace.svg',
+        'sculpt-pinch.svg', 'sculpt-smudge.svg', 'sculpt-dig.svg', 'sculpt-noise.svg', 'sculpt-thermal.svg',
+        'sculpt-dunes.svg', 'sculpt-hills.svg', 'sculpt-plateau.svg', 'sculpt-coastline.svg',
+        'tool-flyout.svg',
+    ]);
+    for (const name of BUILDER_DRAWN) {
+        assert.ok(tracked.has(`${TARGET}/${name}`), `${name} is tracked`);
+        assert.ok(!(name in BUILDER_ASSETS), `${name} is not on the list a sync would copy over it`);
+    }
+    assert.equal(BUILDER_SETTINGS_MARK, `${TARGET}/builder-settings.svg`, 'the gear is one drawn here');
+    assert.match(read(BUILDER_SETTINGS_MARK), /viewBox="0 0 31\.13 31\.13"/, 'on the square the tool marks are drawn on');
+});
+
+/**
+ * And every one of them that *is* a tile draws the artwork's white square under
+ * its figure, the two that are figures rather than tiles aside. Keyed to
+ * `BUILDER_DRAWN` rather than to a list of its own, so the next mark drawn here
+ * is held to the square in the commit that adds it.
+ */
+test('a mark drawn here draws the palette\'s white tile under its figure', () => {
+    for (const name of BUILDER_DRAWN) {
+        const path = `${TARGET}/${name}`;
+        if (NOT_A_TILE.includes(name)) {
+            assert.equal(tileRect(read(path)), null, `${name} is a figure over white rather than a tile of its own`);
+            continue;
+        }
+        assertDrawsTheTile(path);
+    }
+    // The group's own tile is the one that is not named for a built tool.
+    assert.ok(BUILDER_DRAWN.includes('sculpt.svg'), 'the sculpt tile among them');
+    for (const name of NOT_A_TILE) assert.ok(BUILDER_DRAWN.includes(name), `${name} among them`);
+});
+
+/**
+ * The art has been exported two ways: on a tile 31.13 across, and - the
+ * palette's later marks, and the way out exported again with them - on one 31.1
+ * across. Either is the same square tile, drawn the same size by the page.
+ *
+ * And every one of them draws the artwork's white square on it. The viewBox
+ * alone is the check a mark without that square passes, which is why these
+ * assertions exist: a copied mark is held to the square exactly as a mark drawn
+ * here is held to it above, the whole palette, both exporters, one rect found
+ * by the `id="button"` they share.
+ */
+test('every tool mark is drawn on the art\'s own square tile', () => {
+    for (const tool of BUILD_TOOLS.filter((each) => !each.bar)) {
+        const path = toolMark(tool.id);
+        const source = read(path);
+        const [, across, down] = source.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+        assert.equal(across, down, `${tool.id} is square`);
+        assert.ok(['31.13', '31.1'].includes(across), `${tool.id} is on the art's tile, not ${across}`);
+        assertTheTile(path, source);
+    }
+});
+
+// --- Nothing behind it ---------------------------------------------------------------
+
+/**
+ * The source folder resolves through the local link on one machine, so a page
+ * or a module that named it would work there and be a broken image everywhere
+ * else. Nothing that ships may - which is also why `tools/sync-builder-assets.mjs`
+ * reaches it relatively and is run by nothing in the suite.
+ */
+test('nothing that ships names the source folder the art is copied from', () => {
+    const behind = /\.support\b|support\/thumbnail/;
+    assert.doesNotMatch(read('index.html'), behind, 'index.html');
+    for (const path of modulesUnder('js')) assert.doesNotMatch(read(path), behind, path);
+    for (const path of tracked) {
+        if (path.endsWith('.svg')) assert.doesNotMatch(read(path), behind, path);
+    }
+});
+
+test('a shipped drawing links nothing outside itself', () => {
+    for (const path of tracked) {
+        if (!path.endsWith('.svg')) continue;
+        const source = read(path);
+        assert.match(source, /^<\?xml[^>]*\?>\s*<svg[^>]*viewBox="[^"]+"/, `${path} is a drawing with a viewBox`);
+        for (const [, link] of source.matchAll(/(?:xlink:)?href="([^"]*)"/g)) {
+            assert.ok(link.startsWith('#'), `${path} links ${link}, which a copy cannot follow`);
+        }
+        for (const [, link] of source.matchAll(/url\(([^)]*)\)/g)) {
+            assert.ok(link.replace(/['"]/g, '').startsWith('#'), `${path} reaches ${link}`);
+        }
+    }
 });
 
 test('a tool is named in a sentence\'s case', () => {

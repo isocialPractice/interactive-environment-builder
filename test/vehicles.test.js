@@ -619,7 +619,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 82, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 83, 'and every module was read');
 });
 
 /**
@@ -646,9 +646,18 @@ test('no module under js/ imports anything named for flight', () => {
     assert.deepEqual(importing, [], `these reach a module named for flight:\n  ${importing.join('\n  ')}`);
 });
 
-/** And no name either entry carries is named for flight. */
+/**
+ * And no name either entry carries is named for flight.
+ *
+ * The builder's entry is read through `js/entry-parts.js`, which is every name
+ * it carries bar the drawing and the mount - the two that reach the renderer,
+ * and so the two nothing can import on a bare checkout. `drawWorld`,
+ * `mountBuilder`, `createBuilder`, `BUILDER_NEEDS` and `BUILDER_MODELS` are the
+ * whole of the difference, and the test above reads `js/index.js` as text like
+ * every other module under `js/`.
+ */
 test('no name either entry carries is named for flight', async () => {
-    for (const entry of ['../js/index.js', '../js/environment/index.js']) {
+    for (const entry of ['../js/entry-parts.js', '../js/environment/index.js']) {
         const module = await import(entry);
         const said = Object.keys(module).filter((name) => {
             FLIGHT.lastIndex = 0;

@@ -180,7 +180,8 @@ function makeRenderers(view) {
         onOutlinerPick: (index, press) => onOutlinerPick(view, index, press),
         onOutlinerName: (index, text) => onOutlinerName(view, index, text),
         onOutlinerBox:  (index, field) => onOutlinerBox(view, index, field),
-        marks: view.optionMarks
+        marks: view.optionMarks,
+        art: view.art
     });
 
     view.lists.editor = new ListView(view.elements.editorMenu, view.editorState);

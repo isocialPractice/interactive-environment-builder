@@ -61,13 +61,25 @@ test('a tool is drawn once the kind it draws can be read, which is now every one
 
 test('each tool\'s icon is cut from the art by a view of its own box, and its name is written in the page', () => {
     assert.equal(LASSO_ART, 'assets/builder/lasso-tools.svg');
+    // The drawing's own frame, read from the file this repository ships, so
+    // that a box lying off the panel is a blank tile caught here rather than in
+    // a rendered picture.
+    const panel = readFileSync(new URL(`../${LASSO_ART}`, import.meta.url), 'utf8');
+    const [, across, down] = panel.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+    assert.deepEqual([across, down], ['253.11', '452'], 'the panel is the drawing the boxes were cut from');
+
     for (const tool of LASSO_TOOLS) {
         const [x, y, w, h] = tool.art;
-        // That the box lies *on* the drawing is the half that waits: the
-        // drawing arrives with Phase 15, and that phase reads its viewBox.
         assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0, `${tool.id}'s box is a box`);
+        assert.ok(x + w <= Number(across), `${tool.id}'s box runs off the panel across`);
+        assert.ok(y + h <= Number(down), `${tool.id}'s box runs off the panel down`);
         assert.equal(lassoToolArt(tool.id), `assets/builder/lasso-tools.svg#svgView(viewBox(${tool.art.join(',')}))`);
     }
+
+    // And no two tiles are cut from the same square, which is how a box copied
+    // from the row above and never moved would show.
+    const boxes = LASSO_TOOLS.map((tool) => tool.art.join(','));
+    assert.equal(new Set(boxes).size, boxes.length, 'every tile is cut from its own square of the panel');
     assert.equal(lassoToolName('round-rect'), 'Round rect. select');
     assert.equal(lassoToolArt('nothing'), null);
 });

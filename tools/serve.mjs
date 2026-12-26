@@ -3,9 +3,11 @@
  * Serves this repository on http://localhost:8080/ (or the port in `PORT`),
  * with no dependencies, for looking at a page of it locally.
  *
- * Two things beyond a plain static server, both of them for
- * `tools/draw-check.mjs`:
+ * Three things beyond a plain static server:
  *
+ * - **A folder of its own.** `root` serves somewhere other than this
+ *   repository, which is how `test/demo.test.js` serves the site folder the
+ *   Pages workflow assembles and asks it for `demo/`.
  * - **A second root.** `--host <folder>` mounts another folder at `/host/`,
  *   read-only, so a page can load this package's drawing and the drawing it
  *   was lifted out of side by side and compare them. Nothing is ever written
@@ -23,7 +25,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const REPOSITORY = fileURLToPath(new URL('../', import.meta.url));
 
 const TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -51,7 +53,10 @@ function inside(root, path) {
  * `onReport` is called with whatever a page posts to `/report`, parsed as JSON
  * where it is JSON and as text where it is not.
  */
-export function serve({ port = Number(process.env.PORT) || 8080, host = null, onReport = null } = {}) {
+export function serve({
+    port = Number(process.env.PORT) || 8080, root = REPOSITORY, host = null, onReport = null
+} = {}) {
+    const first = resolve(root);
     const second = host ? resolve(host) : null;
 
     const server = createServer(async (request, response) => {
@@ -70,9 +75,9 @@ export function serve({ port = Number(process.env.PORT) || 8080, host = null, on
 
         const path = decodeURIComponent(url.pathname);
         const hosted = second && path.startsWith('/host/');
-        const root = hosted ? second : ROOT;
+        const from = hosted ? second : first;
         const want = hosted ? path.slice('/host'.length) : path;
-        const file = inside(root, want.endsWith('/') ? want + 'index.html' : want);
+        const file = inside(from, want.endsWith('/') ? want + 'index.html' : want);
 
         if (!file) {
             response.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Forbidden');

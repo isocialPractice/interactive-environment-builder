@@ -76,6 +76,20 @@ its context survives being archived.
       under The one call, and its renderer rows should read Done rather than
       Phase 13.
   - From: version.control = null
+- [ ] Verify the site's own pages deployed with the demo: the home page should
+      read `pass 1426`, carry a **The demo** section linking `demo/`, and list
+      four pages rather than two. The demo itself should answer at
+      `https://isocialpractice.github.io/interactive-environment-builder/demo/`
+      with the picker open and a picture on every card - the one thing no check
+      here could read, the push that publishes it going out after the run that
+      built it. The boundary page should carry thirty-seven readings - the two
+      Phase 15 added are an entry that reaches the renderer being two files, and
+      a relative address resolving against the page rather than against the
+      package - say the entry is in two halves and name `js/entry-parts.js`.
+      The host page's art rows should read Done, with a second row for `art`,
+      and the two new pages, the world file and the tools, should be live with
+      the control reference's sixty-four rows on the second.
+  - From: version.control = null
 
 ## The Builder
 

@@ -5,16 +5,14 @@
  * Eleven of the source's sixteen cases, with four of the package's own after
  * them. The five not here are of two sorts:
  *
- * - Three read the folder a repository ships: that it is there, that every
+ * - Three read the folder this repository ships, and all three are here now
+ *   that Phase 15 has brought `worlds/`: that the folder is there, that every
  *   environment file in it reads back through `readEnvironmentDocument`
  *   without a refusal, and that the list and the folder name the same worlds.
- *   This package ships no `worlds/` until Phase 15, which is the phase that
- *   brings the index and the sample world, and those three cases arrive with
- *   it. They are the ones that matter most - a world a repository ships that
- *   its own reader would refuse is a refusal somebody meets on their first
- *   day, and the files are built by hand and committed, so nothing else ever
- *   reads them until the card is pressed - so Phase 15 owes them rather than
- *   merely being offered them.
+ *   They are the ones that matter most - a world a repository ships that its
+ *   own reader would refuse is a refusal somebody meets on their first day,
+ *   and the files are built in the builder and committed, so nothing else ever
+ *   reads them until the card is pressed.
  * - Two step rows on a game's own settings screen, which is the game's side of
  *   the line. What the package owes such a screen is the row prefix and the
  *   entry, which the case about the prefix holds.
@@ -26,6 +24,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
     readStarterWorlds, starterWorld, starterWorldPath, starterWorldPicture,
     starterRowId, starterRowWorld, starterWorldEntry, starterWorldsIndex,
@@ -33,7 +34,9 @@ import {
     STARTER_WORLD_LIMIT, STARTER_NOTE_LIMIT, STARTER_PICTURE_SUFFIXES, STARTER_ROW_PREFIX,
     READABLE_WORLDS_FORMATS
 } from '../js/starter-worlds.js';
-import { ENVIRONMENT_FILE_SUFFIX } from '../js/support/format.js';
+import { ENVIRONMENT_FILE_SUFFIX, ENVIRONMENT_FORMAT, READABLE_FORMATS } from '../js/support/format.js';
+import { readEnvironmentDocument } from '../js/environment-file.js';
+import { environmentIds } from '../js/environment/presets.js';
 import {
     createBuildState, openBuildMode, beginCanvas, chooseBuildTool, dropDraft, acceptDraft,
     setStarterWorlds, starterWorlds, chooseStarterWorld, chosenStarterWorld,
@@ -44,6 +47,13 @@ import { FILES_TOOL } from '../js/build-tools.js';
 import {
     dockContent, STARTERS_SECTION, DOCK_LOAD_STARTER, FILES_SECTION, DOCK_FILES
 } from '../js/build-panel.js';
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+const folder = join(ROOT, STARTER_WORLDS_FOLDER);
+
+/** The list this repository's own folder carries, read the way a page reads it. */
+const SHIPPED = readStarterWorlds(read(STARTER_WORLDS_INDEX));
+
 const SAMPLE = Object.freeze({
     id: 'sample-valley',
     name: 'Sample Valley',
@@ -60,6 +70,61 @@ const listOf = (...worlds) => JSON.stringify({
 // character most likely to be halved by whatever rewrites the file next, and
 // a file-name guard that stopped refusing one would then pass in silence.
 const BACKSLASH = String.fromCharCode(92);
+
+// --- The folder this repository ships ------------------------------------------------
+
+/**
+ * The plainest case here, and the one that matters most: every environment
+ * file in the folder is read through `readEnvironmentDocument`, the same door a
+ * file somebody chose goes through, and none of them is refused.
+ *
+ * The folder is read rather than the list, so a world added to the folder and
+ * left out of the list is read here too - the case after this one is what holds
+ * that the two agree, and this one should not quietly depend on it.
+ */
+test('every environment file under worlds/ reads back without a refusal', () => {
+    const files = readdirSync(folder).filter((name) => name.endsWith(ENVIRONMENT_FILE_SUFFIX));
+    assert.ok(files.length > 0, `${STARTER_WORLDS_FOLDER}/ should hold at least one environment file`);
+
+    for (const file of files) {
+        const world = readEnvironmentDocument(read(`${STARTER_WORLDS_FOLDER}/${file}`));
+        assert.deepEqual(world.problems, [], `${file} is refused: ${world.problems[0] ?? ''}`);
+        assert.equal(world.ok, true, `${file} reads`);
+        assert.ok(environmentIds().includes(world.world.environment), `${file} is built on a canvas the builder offers`);
+        assert.ok(Array.isArray(world.world.placements), `${file} carries its placements`);
+        assert.ok(world.name.trim() !== '', `${file} carries the name it was saved under`);
+    }
+});
+
+/**
+ * And it is written under this package's own format name, not under one of the
+ * older names the reader also takes. D3 keeps both readable; what ships is the
+ * package's own, so the one file in the repository written by the builder is a
+ * file the builder would write today.
+ */
+test('the world this repository ships is written under this package\'s own format name', () => {
+    for (const file of readdirSync(folder).filter((name) => name.endsWith(ENVIRONMENT_FILE_SUFFIX))) {
+        const document = JSON.parse(read(`${STARTER_WORLDS_FOLDER}/${file}`));
+        assert.equal(document.format, ENVIRONMENT_FORMAT, `${file} carries another writer's name`);
+        assert.ok(READABLE_FORMATS.includes(document.format));
+    }
+    assert.ok(SHIPPED.worlds.length > 0, 'and the list names at least one');
+    assert.equal(SHIPPED.problems.length, 0);
+});
+
+test('the list and the folder name the same worlds, and every picture is there', () => {
+    const files = new Set(readdirSync(folder).filter((name) => name.endsWith(ENVIRONMENT_FILE_SUFFIX)));
+    const named = new Set(SHIPPED.worlds.map((world) => world.file));
+    assert.deepEqual([...named].sort(), [...files].sort(),
+        'a world in the folder and not in the list ships unreachable; one in the list and not in the folder is a card that refuses');
+
+    for (const world of SHIPPED.worlds) {
+        assert.ok(world.note.length > 0, `${world.id} says what it is`);
+        assert.ok(world.picture, `${world.id} ships a picture, which is what its card is drawn as`);
+        assert.ok(existsSync(join(ROOT, starterWorldPicture(world))), `${world.id}: ${world.picture} is in the folder`);
+        assert.equal(starterWorldPath(world), `${STARTER_WORLDS_FOLDER}/${world.file}`);
+    }
+});
 
 // --- Reading the list -----------------------------------------------------------------
 

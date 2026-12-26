@@ -290,6 +290,29 @@ file. The format is based on
   picker, start a canvas, choose a tool by a click and by its key, press on the
   ground, draw a stroke, step the history back, move the view by every press the
   gesture table names, save a world, and dispose.
+- One import that opens the builder. The drawing and the mount are on the
+  package's own entry beside everything else it carries, and each is still on a
+  subpath of its own for a game that wants one without the other.
+- The builder's art: a mark for every tool and every nested brush, the two
+  panels the sub-palettes cut their icons from, the chevrons that bring a folded
+  column back, the gear, the corner wedge that says a tile is a group, and a
+  picture for every canvas the picker offers. Shipped in the package, so the
+  builder opens with its icons on a machine that has never seen the drawings
+  they were cut from, with the tool that refreshes them from the designer's own
+  folder beside them.
+- Where the art is served from, as one option at the mount. A game that keeps
+  art of its own, or that loads the package from a CDN, says so once and every
+  mark is read from there.
+- A world to open on the first day, with the list its folder carries, both
+  written under this package's own format names.
+- A demo page, and the same page published at `demo/` on the documentation
+  site. It is the whole of what a game writes: a renderer, a scene, a camera,
+  one call that draws a world and one that mounts the builder over it, with no
+  handler, element or style of the builder's in it. Saving downloads the file in
+  the visitor's own browser; the page sends nothing anywhere.
+- Three pages on the documentation site: the world file, the tools, and what a
+  canvas answers to. The last is printed from the builder's own control rows, so
+  the page cannot describe a gesture the canvas does not answer to.
 
 ### Fixed
 

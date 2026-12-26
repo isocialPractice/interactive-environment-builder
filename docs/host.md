@@ -18,8 +18,7 @@ smallest game that can open the builder passes four things and nothing else:
 its renderer, its scene, its camera, and the world `drawWorld` gave it back.
 
 ```js
-import { drawWorld } from '@isocialpractice/interactive-environment-builder/drawing';
-import { mountBuilder } from '@isocialpractice/interactive-environment-builder/mount';
+import { drawWorld, mountBuilder } from '@isocialpractice/interactive-environment-builder';
 
 const world = drawWorld(scene, { environment: 'highlands' });
 const builder = mountBuilder({ renderer, scene, camera, world });
@@ -29,9 +28,11 @@ builder.update(dt);          // one frame: the view moves, the outlines are draw
 builder.on('left', () => {}) // and a game hears what it did
 ```
 
-From Phase 15 `mountBuilder` is on the package's own entry beside `drawWorld`,
-so a game imports one thing. Until then it is `./mount`, which is where the one
-module of the builder that names the renderer lives.
+Both are on the package's own entry, so a game that opens the builder imports
+one thing. Each is also on a subpath of its own - `./drawing` and `./mount` -
+for a game that wants one without the other. `index.html` in the repository is
+the whole of a page that does this and nothing else; it is published as
+[the demo](https://isocialpractice.github.io/interactive-environment-builder/demo/).
 
 ### What the handle carries
 
@@ -85,12 +86,11 @@ of the three alone reaches it directly. `setWorld`, `setCanvas` and
 `setConditions` are the other three calls: a different world, one tile or the
 grid, and the conditions a world outranks your settings with.
 
-`./drawing` is a third entry beside the builder's and the runtime's, for the
-reason the runtime has one of its own: a game that draws a world and never
-opens a builder reaches the drawing without pulling the builder in, and it is
-the one entry of the three that needs `three`. Phase 15 puts `drawWorld` on the
-builder's entry as well, so a game that opens a builder imports one name beside
-`mountBuilder`.
+`./drawing` is an entry beside the builder's and the runtime's, for the reason
+the runtime has one of its own: a game that draws a world and never opens a
+builder reaches the drawing without pulling the builder in. `drawWorld` is on
+the builder's entry as well, so a game that opens a builder imports one name
+beside `mountBuilder`.
 
 ## The rows
 
@@ -212,7 +212,7 @@ what it is travelled in.
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| The format name | The name written into a world file's `format`, as the `format` option of `environmentDocument`. Defaults to the package's own. | Done - `ENVIRONMENT_FORMAT` |
+| The format name | The name written into a world file's `format`, as the `format` option of `environmentDocument`. Defaults to the package's own. The whole of the file is on [the world file](format.md). | Done - `ENVIRONMENT_FORMAT` |
 | The file suffix | The suffix a saved world is offered under, as the `suffix` option of `environmentFileName`. Defaults to the package's own. | Done - `ENVIRONMENT_FILE_SUFFIX` |
 | The names it reads back | The package reads its own name and the simulator's older one, so no world already saved is refused. A game may add names of its own, as the `formats` option of `readEnvironmentDocument`. | Done - `READABLE_FORMATS`, `readsFormat` |
 | What the save dialogue calls it | The description the browser's own save dialogue shows beside the file type. Defaults to a name that is no game's. | Done - `saveEnvironmentText({ description })` |
@@ -283,7 +283,8 @@ what it is travelled in.
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| Nothing | By D5 the package ships its own marks and card pictures under `assets/builder/`, so the builder opens with its icons on a machine that has never seen the drawings they were cut from. A game may point the package at art of its own. | Not yet - Phase 15 |
+| Nothing | By D5 the package ships its own marks and card pictures under `assets/builder/`: thirty-nine files, a mark for every tool and nested brush, the two panels the sub-palettes cut their icons from, and a picture for every canvas the picker offers. The builder opens with its icons on a machine that has never seen the drawings they were cut from. | Done - `BUILDER_ART`, and [the tools page](tools.md) for what is in the folder |
+| Where the art is served from | A game that keeps art of its own, or that serves the package's copy from somewhere other than beside its page, passes the folder once at the mount and every mark is read from there. The addresses are resolved against the page rather than against the stylesheet, so the folder is named in one place. A game loading the package from a CDN is the case this is for: the marks are beside the modules there, not beside its own page. | Done - `art`, defaulting to `BUILDER_ART` |
 
 ## How a page with no build step finds the package
 

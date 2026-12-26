@@ -78,8 +78,11 @@ function press(code, over = {}) {
 }
 
 async function run() {
-    const { drawWorld } = await import('/js/world-view.js');
-    const { mountBuilder } = await import('/js/view/mount.js');
+    // Through the package's own entry, both of them, because that is the one
+    // module `npm test` cannot load: `js/index.js` reaches the renderer, so
+    // the suite holds its three lines as text and this is where they are
+    // proved. A host imports exactly this.
+    const { drawWorld, mountBuilder } = await import('/js/index.js');
     const { BUILD_FROM_TITLE, buildModeTool, buildDraft, canUndoBuild, sessionWorld } = await import('/js/build-mode.js');
     const { SELECT_TOOL, toolKey, paletteTools, BUILT_TOOLS } = await import('/js/build-tools.js');
     const { CAMERA_GESTURES, DEFAULT_FOV } = await import('/js/build-camera.js');

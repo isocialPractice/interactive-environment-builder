@@ -18,7 +18,7 @@ import {
     buildModeShowing, buildModePicking, buildModeDrawing, buildModeTool, buildConfirm,
     acceptToolName, buildSculptTool, sculptFlyoutOpen, CONFIRM_HEADINGS
 } from '../build-mode.js';
-import { ACCEPT_TOOL, SCULPT_TOOL, buildTool } from '../build-tools.js';
+import { ACCEPT_TOOL, SCULPT_TOOL, buildTool, artAddress } from '../build-tools.js';
 import { sculptToolName, sculptTileMark } from '../sculpt-tools.js';
 import { paletteFolded, paletteFoldName } from '../build-palette.js';
 import { builderSettingsShowing } from '../builder-settings.js';
@@ -151,7 +151,7 @@ export function syncPalette(view) {
         if (tile.dataset.group === SCULPT_TOOL) {
             const chosen = buildSculptTool(view.builder);
             const mark = tile.querySelector('img');
-            const art = sculptTileMark(chosen);
+            const art = artAddress(sculptTileMark(chosen), view.art);
             if (mark && art && mark.getAttribute('src') !== art) mark.setAttribute('src', art);
             const named = `${toolTileName(view, SCULPT_TOOL)}: ${sculptToolName(chosen)}`;
             tile.setAttribute('aria-label', named);

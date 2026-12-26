@@ -46,6 +46,19 @@ jobs:
           cp -r _jekyll/. _site/
           cp assets/logo.svg assets/icon.svg _site/
 
+      # The demo, published at demo/ under the site: the same page the
+      # repository serves at its root, so every address in it is relative and
+      # the one page works in both places. Exactly what the page loads goes up
+      # and nothing else - never .support, .claude, test/, tools/, host/ or
+      # scripts/ - and `test/demo.test.js` assembles this folder the same way
+      # and follows every import, fetch and asset the page names.
+      - name: Add the demo
+        run: |
+          mkdir -p _site/demo/assets
+          cp index.html _site/demo/
+          cp -r js css worlds schemas _site/demo/
+          cp -r assets/builder _site/demo/assets/
+
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
         with:

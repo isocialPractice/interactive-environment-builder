@@ -16,20 +16,29 @@ back, with the renderer supplied by the game.
    ```
 
 2. **Install.** Nothing to install. The package declares no runtime dependency,
-   and the renderer it draws with is an optional peer a game supplies, so
-   Node.js 20 or later is all that is needed to run it here.
-3. **Run.** Run the test suite:
+   and the renderer it draws with is a peer a game supplies, so Node.js 20 or
+   later is all that is needed to run it here.
+3. **Run.** Open the builder in a browser:
+
+   ```shell
+   npm run serve
+   ```
+
+   Then go to `http://localhost:8080/`. The page makes a world, mounts the
+   builder over it, and the renderer comes from a CDN, so there is still
+   nothing to install.
+
+4. **Check it works.** Run the test suite:
 
    ```shell
    npm test
    ```
 
-   It reports `pass 1406` and `fail 0`.
-
-4. **Check it works.** Ask the package's entry for its version:
+   It reports `pass 1426` and `fail 0`, and the package's entry says which
+   version it is:
 
    ```shell
-   node -e "import('./js/index.js').then(m => console.log(m.VERSION))"
+   node -e "import('./js/entry-parts.js').then(m => console.log(m.VERSION))"
    ```
 
    It prints `1.0.0-alpha.0.0.0`.
@@ -44,17 +53,26 @@ back, with the renderer supplied by the game.
 | `@isocialpractice/interactive-environment-builder/mount` | The mount: one call that puts the builder on a page, with its markup, its handlers and its styles. |
 | `@isocialpractice/interactive-environment-builder/css/builder.css` | The builder's own styles, for a game that links the sheet itself. |
 
-All of them are plain ES modules with no build step. The last two are the ones
-that need a renderer; the first two are pure, so a game that only reads worlds
-installs nothing. From Phase 15 the mount and the drawing are on the builder's
-own entry as well, so a game imports one thing.
+All of them are plain ES modules with no build step. The drawing and the mount
+are the two that need a renderer, and both are on the builder's own entry as
+well, so a game that opens the builder imports one thing; the runtime entry is
+pure, so a game that only reads worlds installs nothing.
+
+## The demo
+
+[Try the builder in your browser](demo/). Build a world with the tools and save
+it as a file - nothing is sent anywhere, and nothing is installed. The page that
+does it is the whole of what a game writes: a renderer, a scene, a camera, one
+call that draws a world and one that mounts the builder over it.
 
 ## Pages
 
 | Page | What it answers |
 | --- | --- |
-| [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
 | [What a game supplies](host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
+| [The world file](format.md) | What a built world is saved as, how it is read back, what it refuses, and what a game may put its own name on. |
+| [The tools](tools.md) | The sixteen tools, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |
+| [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
 
 More pages are added as the builder lands. The
 [repository](https://github.com/isocialPractice/interactive-environment-builder)
