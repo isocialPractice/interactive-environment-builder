@@ -41,14 +41,39 @@ test('the runtime entry carries every name of every module it re-exports', async
   const carried = Object.keys(environment);
   const missing = [];
 
-  for (const name of ['elements', 'footprints', 'footprinted', 'erase', 'sculpt', 'presets']) {
-    const module = await import(`../js/environment/${name}.js`);
+  const re_exported = [
+    'environment/elements.js', 'environment/footprints.js', 'environment/footprinted.js',
+    'environment/erase.js', 'environment/sculpt.js', 'environment/presets.js',
+    'environment-file.js',
+  ];
+  for (const path of re_exported) {
+    const module = await import(`../js/${path}`);
     for (const key of Object.keys(module)) {
-      if (!carried.includes(key)) missing.push(`${name}.${key}`);
+      if (!carried.includes(key)) missing.push(`${path}: ${key}`);
     }
   }
 
   assert.deepEqual(missing, [], `the entry does not carry:\n  ${missing.join('\n  ')}`);
+});
+
+/**
+ * And the file dialogue is reachable through the builder's entry and through
+ * neither entry twice. It opens the browser's own pickers, so a game that only
+ * reads worlds - which is what the runtime entry is for - must not be able to
+ * reach one: that is the layer rule in `docs/boundary.md`, held here as the
+ * shape of the two entries rather than as the shape of the import graph.
+ */
+test('the file dialogue is on the builder entry and not on the runtime entry', () => {
+  for (const name of ['saveEnvironmentText', 'pickEnvironmentFile', 'pickAssetFile', 'environmentFileTypes']) {
+    assert.equal(typeof builder[name], 'function', `the builder entry does not carry ${name}`);
+    assert.equal(name in environment, false, `the runtime entry carries ${name}, which opens a dialogue`);
+  }
+
+  // The document itself is the runtime's, and a host that mounts the builder
+  // reaches it through the runtime entry rather than through both.
+  assert.equal(typeof environment.readEnvironmentDocument, 'function');
+  assert.equal(typeof environment.environmentDocument, 'function');
+  assert.equal('readEnvironmentDocument' in builder, false);
 });
 
 test('the runtime reads its own format name and the one Pilot Matter wrote', () => {

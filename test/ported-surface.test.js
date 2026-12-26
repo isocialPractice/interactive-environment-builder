@@ -8,6 +8,8 @@ import * as footprinted from '../js/environment/footprinted.js';
 import * as erase from '../js/environment/erase.js';
 import * as sculpt from '../js/environment/sculpt.js';
 import * as presets from '../js/environment/presets.js';
+import * as file from '../js/environment-file.js';
+import * as io from '../js/environment-io.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -24,27 +26,62 @@ import * as presets from '../js/environment/presets.js';
  * they changed, and because what this is for is the one failure a copy has: a
  * name that did not come across at all.
  */
-const COUNTED = { elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15 };
+const COUNTED = {
+    elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15,
+    file: 20, io: 5,
+};
 
 /**
  * The names written here that the host module had none of: the answers a
  * module takes as a parameter because the module that gives it is not here
- * yet. Each is counted apart from the surface above, so closing one in a later
- * phase is a number going down here rather than a count that silently fits.
+ * yet, and the one name a host option needed. Each is counted apart from the
+ * surface above, so closing one in a later phase is a number going down here
+ * rather than a count that silently fits.
  */
 const STANDING_IN = {
     erase: ['NOTHING_LOCKED'],
     sculpt: ['NO_SHAPES'],
     presets: ['NO_GROUPS', 'NO_OBJECTS'],
+    file: ['STAND_INS'],
+    io: ['ENVIRONMENT_FILE_DESCRIPTION', 'environmentFileTypes'],
+};
+
+/**
+ * And the names that came across into another module rather than into the one
+ * they were in. The count above is the host module's own, so a name that moved
+ * is counted here and subtracted there, which keeps both numbers readable
+ * against the source: `node -e "import('...').then(m => console.log(Object.keys(m).length))"`.
+ */
+const MOVED = {
+    // D3 puts the format's name and suffix in the support layer, because both
+    // entries want them and neither may import the other - see
+    // `js/support/format.js`. `CONDITION_FIELDS` was `CONDITION_NAMES` read
+    // off `js/world-conditions.js`, which is not here: it is a part the reader
+    // takes until that module arrives.
+    file: ['ENVIRONMENT_FORMAT', 'ENVIRONMENT_FILE_SUFFIX', 'CONDITION_FIELDS'],
 };
 
 test('every export the host module had came across', () => {
-    const brought = { elements, footprints, footprinted, erase, sculpt, presets };
+    const brought = { elements, footprints, footprinted, erase, sculpt, presets, file, io };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];
+        const moved = MOVED[name] ?? [];
         for (const added of standing) assert.ok(added in module, `${name} should export ${added}`);
-        assert.equal(Object.keys(module).length - standing.length, COUNTED[name],
+        for (const gone of moved) assert.equal(gone in module, false, `${name} still exports ${gone}`);
+        assert.equal(Object.keys(module).length - standing.length + moved.length, COUNTED[name],
             `${name} is not the surface the host module had`);
+    }
+});
+
+/** And the two names that moved into the support layer are reachable from both entries. */
+test('the format\'s name and suffix are the support layer\'s, and both entries carry them', async () => {
+    const support = await import('../js/support/format.js');
+    assert.equal(support.ENVIRONMENT_FORMAT, 'interactive-environment');
+    assert.equal(support.ENVIRONMENT_FILE_SUFFIX, '.environment.json');
+    for (const entry of ['../js/index.js', '../js/environment/index.js']) {
+        const module = await import(entry);
+        assert.equal(module.ENVIRONMENT_FORMAT, support.ENVIRONMENT_FORMAT, entry);
+        assert.equal(module.ENVIRONMENT_FILE_SUFFIX, support.ENVIRONMENT_FILE_SUFFIX, entry);
     }
 });
 
@@ -108,6 +145,8 @@ test('every module this phase brought is recorded with where it came from', () =
     assert.equal(brought.length, 13, 'six modules and seven test files');
     assert.equal(map.rows.filter((row) => row.phase === 4).length, 8,
         'and the passes over the base: three modules, four test files and the fixture');
+    assert.equal(map.rows.filter((row) => row.phase === 5).length, 5,
+        'and the format: two modules, the schema, its test file and the older world it is held against');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);

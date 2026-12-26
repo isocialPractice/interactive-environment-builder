@@ -29,3 +29,10 @@ file. The format is based on
   blank canvas, and the five a game mode opens over.
 - A fixture holding every one of those worlds equal, field by field and vertex
   by vertex, to the world the code this package was lifted out of builds.
+- The world file: the document a built world is written as, the reading that
+  refuses a file which is not a world and names every problem with it, and the
+  browser's own save and open dialogues. The format has a name and a suffix of
+  its own, a game may write names of its own instead, and the reader accepts
+  the older name as well, so no world already saved is refused.
+- The JSON Schema the format is also described by, titled for the package,
+  published on its documentation site and shipped in the package.

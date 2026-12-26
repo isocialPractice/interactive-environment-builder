@@ -45,9 +45,11 @@ whatever this game's players travel in".
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| The format name | The name written into a world file's `format`. Defaults to the package's own. | Done - `ENVIRONMENT_FORMAT` |
-| The file suffix | The suffix a saved world is offered under. Defaults to the package's own. | Done - `ENVIRONMENT_FILE_SUFFIX` |
-| The names it reads back | The package reads its own name and the simulator's older one, so no world already saved is refused. A game may add names of its own. | Done - `READABLE_FORMATS`, `readsFormat` |
+| The format name | The name written into a world file's `format`, as the `format` option of `environmentDocument`. Defaults to the package's own. | Done - `ENVIRONMENT_FORMAT` |
+| The file suffix | The suffix a saved world is offered under, as the `suffix` option of `environmentFileName`. Defaults to the package's own. | Done - `ENVIRONMENT_FILE_SUFFIX` |
+| The names it reads back | The package reads its own name and the simulator's older one, so no world already saved is refused. A game may add names of its own, as the `formats` option of `readEnvironmentDocument`. | Done - `READABLE_FORMATS`, `readsFormat` |
+| What the save dialogue calls it | The description the browser's own save dialogue shows beside the file type. Defaults to a name that is no game's. | Done - `saveEnvironmentText({ description })` |
+| The vehicle a world names | The world file's `plane` field is carried as an id the game's own, and the game says whether it has one by that name. Until the registry arrives it is carried untouched. | Part done - Phase 8 completes it |
 | A game's own data | By D10 the file gains one optional `host` part, on a world and on a placed thing, where a game keeps what its own tools make. A builder that does not know the name keeps the data and writes it back untouched, and nothing in it is ever run. | Not yet - Phase 17 |
 
 ### The world

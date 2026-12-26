@@ -812,7 +812,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Ten readings changed a row above from what the first pass of this port
+Twelve readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -874,6 +874,31 @@ again.
     alternative was leaving them behind, which would mean `getEnvironment`
     answering to five of its own ids and not the other five, and the game
     writing a second registry to hold them.
+11. **The file reader owes eleven modules, not three.** Read when the format
+    was copied. The first pass of this port said the parts of
+    `js/environment-file.js` that need the editor's row, the panel's shade
+    bounds and the placement kinds are parameters, and that its vehicle field
+    is a host's own id - seven names in all. It reads twelve more, from six
+    further modules: a building's recipe (`js/prefabs.js`), a placement's name
+    and its length (`js/outliner.js`), the start point (`js/start-point.js`),
+    the models a file carries (`js/asset-fit.js`, four names), and the world's
+    conditions (`js/world-conditions.js`, three names, with the precipitation
+    predicate `js/weather-math.js` splits out). All nineteen are options on the
+    two entries, gathered in `STAND_INS` in the module with the phase that
+    closes each, and each answers what a world with nothing behind it answers. Two
+    whole-file checks go quiet until Phase 7 closes them, and say so where
+    they stand: a condition the world has no name for is carried rather than
+    reported, and a model carried in a file is carried rather than decoded.
+12. **The two kinds a group and an object are placed as are the format's own
+    words, not the modules'.** The plan keeps the list of types a placement
+    may be closed, exactly as the source has it, which means `group` and
+    `object` have to be nameable in Phase 5 - before `js/templates.js` and
+    `js/objects.js` arrive. They are, because what they are called is what a
+    world file carries rather than what a module decides: the stand-in for
+    each is the word itself, and what arrives with the modules is the bounds
+    each kind's figures are held to. The alternative - no kind at all until
+    Phase 7 - would have the reader refuse every world already written that
+    holds a strip's group, which is the one outcome this port may not have.
 
 ## What this page does not decide
 

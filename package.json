@@ -9,11 +9,13 @@
   "main": "js/index.js",
   "exports": {
     ".": "./js/index.js",
-    "./environment": "./js/environment/index.js"
+    "./environment": "./js/environment/index.js",
+    "./schemas/environment.schema.json": "./schemas/environment.schema.json"
   },
   "files": [
     "js/",
     "assets/",
+    "schemas/",
     "LICENSE",
     "README.md",
     "CHANGELOG.md"

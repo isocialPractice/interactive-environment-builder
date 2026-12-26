@@ -5,10 +5,17 @@
 // What is here arrives phase by phase. Today it is the base - the height and
 // colour field a world is drawn on, the elements it is described in terms of,
 // the regions an element is drawn through, and the seams and water surfaces
-// that let one world be laid beside another - and the passes over that base:
-// what an erasure takes out of the placements laid before it, what the sculpt
-// tools do to the ground, and the assembled worlds a canvas starts from. The
-// file reader follows, and is re-exported from here as it lands.
+// that let one world be laid beside another - the passes over that base: what
+// an erasure takes out of the placements laid before it, what the sculpt tools
+// do to the ground, and the assembled worlds a canvas starts from - and the
+// file: the document a built world is written as, and the reading that refuses
+// a file which is not a world and holds the rest to what the builder allows.
+//
+// What is not here, and must not be, is the file dialogue.
+// `js/environment-io.js` opens the browser's own pickers, so it is the view
+// layer and is carried by the builder's entry instead: a game that only reads
+// worlds must not be able to open one through this entry. See
+// `docs/boundary.md`.
 //
 // The modules are re-exported whole, because they are the runtime rather than
 // a chosen face of it: a game drawing its own tiles reads the field, the
@@ -17,9 +24,10 @@
 // collision between two of them and nothing a later phase adds is left
 // unreachable.
 //
-// It imports nothing but `js/support/` and its own folder, which is the layer
-// rule for this entry in `docs/boundary.md`. That is what keeps a game that
-// only reads worlds from pulling in the builder, a renderer or a document.
+// It imports nothing but `js/support/`, its own folder and the file beside it,
+// which is the layer rule for this entry in `docs/boundary.md`. That is what
+// keeps a game that only reads worlds from pulling in the builder, a renderer
+// or a document.
 
 export { VERSION } from '../support/version.js';
 export {
@@ -35,3 +43,4 @@ export * from './footprinted.js';
 export * from './erase.js';
 export * from './sculpt.js';
 export * from './presets.js';
+export * from '../environment-file.js';

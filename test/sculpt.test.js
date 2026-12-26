@@ -2,27 +2,27 @@
  * The sculpt group - what a brush's profile comes to, what a stroke's region
  * covers, and what each of the group's thirteen tools does to the ground.
  *
- * All of it is pure arithmetic, read off the module directly. The group's
- * other half - which tool is live, the flyout, the cards and rows the dock
- * draws, what a stroke is committed as, and how a stroke is written to a file
- * and read back - is driven through the builder's own session in the source,
- * and waits here on the phases that bring that.
+ * All of it is pure arithmetic, read off the module directly, with `The file`
+ * at the foot: what a stroke and a region come to when they are written down
+ * and read back, which arrived with the format. The group's other half - which
+ * tool is live, the flyout, the cards and rows the dock draws, and what a
+ * stroke is committed as - is driven through the builder's own session in the
+ * source, and waits here on the phases that bring that.
  *
- * Forty-seven cases of the source's own version of this file are not here yet:
+ * Forty-three cases of the source's own version of this file are not here yet:
  *
- * - **Forty-six** drive the session, the palette tile, the flyout, the dock or
- *   a world file: `js/build-mode.js`, `js/build-panel.js`,
- *   `js/build-tools.js`, `js/sculpt-tools.js`, `js/mode-types.js`,
- *   `js/build-camera.js`, `js/build-select.js`, `js/gumball.js` and
- *   `js/environment-file.js`, which are the phases that bring the file format,
- *   the tools, selection, build mode and the panel. They are the twenty-nine
- *   under `The session`, `Picking Flatten's level off the ground` and `The
- *   file`; the five at the head of the file that read the tile, its mark, its
- *   cards and its flyout; the five that read a tool's own panel rows; the two
- *   that read the step a drag is gathered at; the one that steps the brush
- *   with `[` and `]`; the two that pick a stroke or a region with Select; the
- *   one that lays through both doors with a tool that is not built; and the
- *   one that writes a region to a file.
+ * - **Forty-two** drive the session, the palette tile, the flyout or the dock:
+ *   `js/build-mode.js`, `js/build-panel.js`, `js/build-tools.js`,
+ *   `js/sculpt-tools.js`, `js/mode-types.js`, `js/build-camera.js`,
+ *   `js/build-select.js` and `js/gumball.js`, which are the phases that bring
+ *   the tools, selection, build mode and the panel. They are the twenty-six
+ *   under `The session` and `Picking Flatten's level off the ground`, with the
+ *   one of `The file` that lays its stroke through a session; the five at the
+ *   head of the file that read the tile, its mark, its cards and its flyout;
+ *   the five that read a tool's own panel rows; the two that read the step a
+ *   drag is gathered at; the one that steps the brush with `[` and `]`; the
+ *   two that pick a stroke or a region with Select; and the one that lays
+ *   through both doors with a tool that is not built.
  * - **One** is `a region gesture draws one of four shapes, carrying the band
  *   and the profile its rows name`, the only case about a drag itself becoming
  *   a figure. It waits on `js/shapes.js`, and what can be held without the
@@ -34,8 +34,9 @@
  * and the two readings of the site's page about the group, which this
  * package's site does not have yet.
  *
- * The sixty-five here, and the one written here beside them, are the whole of
- * what the file says about the arithmetic, which is what this phase brought.
+ * The sixty-nine here, and the one written here beside them, are the whole of
+ * what the file says about the arithmetic and about the ground a written
+ * stroke comes back as.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,9 +46,11 @@ import {
     FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP, NO_SHAPES,
     sculptGesture, sculptRanges, sculptConfig,
     sculptRings, sculptStamp, sculptSpacing, sculptStroke, sculptPoints, sculptFirstPoint, sculptCanvasPoints,
-    sculptRegion, sculptRegionEdge, sculptHills,
+    sculptRegion, sculptRegionEdge, sculptHills, sculptTool,
     reshapeSculpt, pressedStrength, flattenLevel, applySculpt
 } from '../js/environment/sculpt.js';
+import { readEnvironmentDocument, environmentDocument, ENVIRONMENT_VERSION } from '../js/environment-file.js';
+import { ENVIRONMENT_FORMAT } from '../js/support/format.js';
 import { buildEnvironment, getEnvironment } from '../js/environment/presets.js';
 import { createField, fieldX, fieldZ } from '../js/environment/elements.js';
 import {
@@ -1758,4 +1761,129 @@ test('a stroke is clipped to the selection it was drawn inside', () => {
     applySculpt(field, stroke);
     assert.ok(heightAt(field, 400, 0) > 200, 'inside the clip the ground moved');
     assert.equal(heightAt(field, -600, 0).toFixed(2), '0.00', 'outside it, nothing did');
+});
+
+// --- The file ---------------------------------------------------------------------------
+
+/**
+ * A region is written to a file and read back as the region it was: the schema
+ * already names every one of the group's tools and takes any of the region
+ * kinds as a footprint, so nothing about the file changed for the gesture.
+ */
+test('a sculpt region is written to a file and read back as the region it was', () => {
+    const config = { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 400, slope: 60, water: true, waterDepth: 150 };
+    const footprint = drawRegion('dig', [{ x: -800, z: -800 }, { x: 800, z: 800 }], config);
+    const written = environmentDocument({
+        name: 'Sample Valley', base: 'blank-canvas', elements: [],
+        placements: [{ type: SCULPT_TYPE, tool: 'dig', config, footprint }]
+    });
+    const read = readEnvironmentDocument(JSON.stringify(written));
+    assert.equal(read.ok, true, read.problems.join('; '));
+
+    const back = read.world.placements[0];
+    assert.equal(back.tool, 'dig');
+    assert.equal(back.footprint.kind, 'rect');
+    assert.equal(back.footprint.width, 1600);
+    assert.equal(Math.round(back.footprint.feather), Math.round(footprint.feather), 'the wall it was drawn with');
+    assert.equal(back.config.water, true);
+    assert.equal(back.config.waterDepth, 150);
+
+    // And it moves the ground the same way it did before it was written down.
+    const first = flatField();
+    const again = flatField();
+    applySculpt(first, { type: SCULPT_TYPE, tool: 'dig', config, footprint });
+    applySculpt(again, back);
+    for (let i = 0; i < first.count; i++) assert.equal(again.height[i], first.height[i], `vertex ${i}`);
+});
+
+test('a stroke naming no tool, an unknown one, or no region is refused rather than guessed at', () => {
+    const document = (placement) => JSON.stringify({
+        format: ENVIRONMENT_FORMAT, version: ENVIRONMENT_VERSION, name: 'Sample Valley', base: 'blank-canvas',
+        elements: [], placements: [placement]
+    });
+    const region = sculptStroke([[0, 0]], { radius: 400 });
+
+    const named = readEnvironmentDocument(document({ type: SCULPT_TYPE, footprint: region, config: {} }));
+    assert.ok(named.problems.some(problem => /tool is not one the sculpt group offers/.test(problem)), named.problems.join('; '));
+
+    const wrong = readEnvironmentDocument(document({ type: SCULPT_TYPE, tool: 'hammer', footprint: region, config: {} }));
+    assert.ok(wrong.problems.some(problem => /tool is not one the sculpt group offers/.test(problem)));
+
+    const bare = readEnvironmentDocument(document({ type: SCULPT_TYPE, tool: 'raise', config: {} }));
+    assert.ok(bare.problems.some(problem => /footprint is not a stroke/.test(problem)), bare.problems.join('; '));
+
+    const box = readEnvironmentDocument(document({ type: SCULPT_TYPE, tool: 'raise', config: { invert: false }, footprint: region }));
+    assert.ok(box.problems.some(problem => /invert is true or is left out/.test(problem)), box.problems.join('; '));
+});
+
+test('a stroke\'s figures are held to the bounds its tool declares when the file is read', () => {
+    const read = readEnvironmentDocument(JSON.stringify({
+        format: ENVIRONMENT_FORMAT, version: ENVIRONMENT_VERSION, name: 'Sample Valley', base: 'blank-canvas',
+        elements: [],
+        placements: [{
+            type: SCULPT_TYPE, tool: 'raise',
+            config: { radius: 99999, strength: 4, height: -20 },
+            footprint: sculptStroke([[0, 0]], { radius: 400 })
+        }]
+    }));
+    assert.equal(read.ok, true, read.problems.join('; '));
+    const { config } = read.world.placements[0];
+    assert.equal(config.radius, SCULPT_BRUSH.radius.high);
+    assert.equal(config.strength, 1);
+    assert.equal(config.height, sculptTool('raise').ranges.height.low);
+});
+
+/**
+ * A tool built later brings its own rows, and nothing in the file reader was
+ * told about them: it reads `sculptRanges(tool)` for whichever tool the stroke
+ * names, so the bounds a tool declares are the bounds its figures are held to
+ * when a world is read back. This is the check that the two stay tied together
+ * - a tool whose rows were declared and never reached here would have its
+ * figures dropped or taken whole, and neither shows until a world is opened.
+ */
+test('a tool\'s own rows are read back and held to its own bounds, whatever tool it is', () => {
+    const asked = [
+        ['terrace', { bench: 500, sharpness: 9 },            { bench: 500, sharpness: 1 }],
+        ['pinch',   { sharpen: 99 },                         { sharpen: sculptTool('pinch').ranges.sharpen.high }],
+        ['noise',   { scale: 1, octaves: 6, height: 5000, seed: 77 },
+            { scale: GROUND_STEP, octaves: 6, height: sculptTool('noise').ranges.height.high, seed: 77 }],
+        ['thermal', { repose: 0, passes: 12 },               { repose: sculptTool('thermal').ranges.repose.low, passes: 12 }]
+    ];
+    for (const [tool, config, wanted] of asked) {
+        const read = readEnvironmentDocument(JSON.stringify({
+            format: ENVIRONMENT_FORMAT, version: ENVIRONMENT_VERSION, name: 'Sample Valley', base: 'blank-canvas',
+            elements: [],
+            placements: [{ type: SCULPT_TYPE, tool, config, footprint: sculptStroke([[0, 0], [400, 0]], { radius: 400 }) }]
+        }));
+        assert.equal(read.ok, true, `${tool}: ${read.problems.join('; ')}`);
+        const back = read.world.placements[0];
+        assert.equal(back.tool, tool);
+        for (const [name, value] of Object.entries(wanted)) {
+            assert.equal(back.config[name], value, `${tool}'s ${name}`);
+        }
+        // And what the stroke did not write is filled in from the declaration
+        // the moment a pass reads it, so every tool's rows are whole.
+        const filled = sculptConfig(back);
+        for (const name of [...SCULPT_BRUSH_ROWS, ...Object.keys(sculptTool(tool).ranges)]) {
+            assert.ok(name in filled, `${tool} is configured through ${name}`);
+        }
+    }
+
+    // Smudge declares nothing of its own, so a figure another tool declares -
+    // Raise and lower's `height`, say - is no row of its. The file carries it
+    // through untouched, as it carries anything it does not recognise, and it
+    // reaches nothing: a stroke's configuration is the rows its own tool names.
+    const stray = readEnvironmentDocument(JSON.stringify({
+        format: ENVIRONMENT_FORMAT, version: ENVIRONMENT_VERSION, name: 'Sample Valley', base: 'blank-canvas',
+        elements: [],
+        placements: [{
+            type: SCULPT_TYPE, tool: 'smudge', config: { radius: 800, height: 99999 },
+            footprint: sculptStroke([[0, 0], [400, 0]], { radius: 800 })
+        }]
+    }));
+    assert.equal(stray.ok, true, stray.problems.join('; '));
+    assert.equal(stray.world.placements[0].config.height, 99999, 'the file keeps what it does not recognise');
+    assert.deepEqual(Object.keys(sculptConfig(stray.world.placements[0])).sort(),
+        [...SCULPT_BRUSH_ROWS, 'tool', 'invert', 'smooth'].sort(),
+        'and the stroke is configured through Smudge\'s own rows, which are the brush and nothing else');
 });

@@ -261,6 +261,51 @@
       "version": null,
       "disposition": "new",
       "note": "Every preset the source builds, recorded field by field at the commit above, so the copy is held to the same ground rather than to ground of the same kind. Written here; there is no original. The record is the source's own output with one key renamed, `field.runways` to `field.strips`."
+    },
+    {
+      "from": "js/environment-file.js",
+      "to": "js/environment-file.js",
+      "kind": "module",
+      "phase": 5,
+      "version": "ad2982dda45ec56a91c593ca8f650bda933bdf26",
+      "disposition": "re-export",
+      "note": "The format: the document a built world is written as, and the reading that refuses a file which is not a world. D3 moved its `ENVIRONMENT_FORMAT` and `ENVIRONMENT_FILE_SUFFIX` into js/support/format.js, where both entries can reach them, so the host's own file re-exports those two from the package under the names it had and goes on writing its own name through the writer's `format` option. Its `CONDITION_FIELDS` was the condition list read off js/world-conditions.js and is a reader option until that module arrives in Phase 7; the host keeps the export by re-exporting its own list."
+    },
+    {
+      "from": "js/environment-io.js",
+      "to": "js/environment-io.js",
+      "kind": "module",
+      "phase": 5,
+      "version": "1d107917fcc9ac10653134c8d35417abc73e5c35",
+      "disposition": "re-export",
+      "note": "The browser's own save and open pickers. The view layer, not the runtime's, so it is carried by the builder's entry and not by the runtime entry. What the save dialogue calls the file became a host option, defaulting to a name that is no game's."
+    },
+    {
+      "from": "schemas/environment.schema.json",
+      "to": "schemas/environment.schema.json",
+      "kind": "schema",
+      "phase": 5,
+      "version": "ff76d5febb9dd60971d876e91c33dfa397ef1062",
+      "disposition": "rewire",
+      "note": "Retitled and redescribed for the package, with its `$id` pointing at the package's own site and `format` widened from one name to every name the reader accepts. The host keeps a schema of its own, naming the format it writes, and points its `$id` at this one. The two value lists that named a specific aeroplane - the vehicle field and an asset's `fliesLike` - are an opaque host id here; Phase 8's registry says what an id may be."
+    },
+    {
+      "from": "test/environment-file.test.js",
+      "to": "test/environment-file.test.js",
+      "kind": "test",
+      "phase": 5,
+      "version": "12a0f5880c9e76d158fc840c0fcbf99fd3c65e17",
+      "disposition": "remove",
+      "note": "Every case of the source's file, with the world under test built through the stand-in row and a hand-written group instead of through the element editor and a placed template. Eight more cases written here for D3 and for the parameters this phase stands in with."
+    },
+    {
+      "from": "worlds/lakeside-airstrip.pilot-matter.json",
+      "to": "test/fixtures/world-older-format.json",
+      "kind": "world",
+      "phase": 5,
+      "version": "428dd5ab28680763122037906206ddc9546eaeb1",
+      "disposition": "keep",
+      "note": "A world the host ships with its game, copied here only as the proof of D3's promise: a file written under the older format name is read back whole and is one the schema takes. The host keeps the original, which is its own world and not the package's; nothing in `package.json`'s `files` carries this copy, so it never ships."
     }
   ],
   "renames": {
@@ -290,6 +335,28 @@
     },
     "js/environment/sculpt.js": {
       "note": "Nothing renamed. Every one of its forty names came across as it was."
+    },
+    "js/environment-file.js": {
+      "ENVIRONMENT_FORMAT": "moved to js/support/format.js, and its value from `pilot-matter.environment` to `interactive-environment`",
+      "ENVIRONMENT_FILE_SUFFIX": "moved to js/support/format.js, and its value from `.pilot-matter.json` to `.environment.json`",
+      "CONDITION_FIELDS": "a reader option, `conditionNames`, until js/world-conditions.js arrives",
+      "environmentFileName(name)": "environmentFileName(name, { suffix })",
+      "the refusal naming the format": "names every name the reader accepts, not one",
+      "the refusal naming a newer version": "`a newer Pilot Matter` became `a newer builder`",
+      "the refusal naming the vehicle": "`no plane is called X` became `no vehicle is called X`",
+      "note": "The field a vehicle is written under is still `plane`, and the kinds a group and an object are placed as are still `group` and `object`, because a world file holds all three words. What changed is the two names D3 moved, the three messages a person reads, and the suffix becoming an option."
+    },
+    "js/environment-io.js": {
+      "ENVIRONMENT_FILE_TYPES[0].description": "`Pilot Matter environment` became `Environment`, with environmentFileTypes(description) for a host's own name",
+      "note": "Nothing else renamed. The host passes its own description at the mount and its dialogue reads as it always did."
+    },
+    "schemas/environment.schema.json": {
+      "title": "`Pilot Matter environment` became `Interactive environment`",
+      "$id": "`environment.schema.json` became the package's own site",
+      "properties.format.const": "properties.format.enum, every name the reader accepts",
+      "properties.plane.anyOf": "a string: an opaque host vehicle id, which Phase 8's registry validates",
+      "$defs.asset.properties.fliesLike.enum": "the same, for the vehicle a loaded model travels like",
+      "note": "Every description was rewritten for a game of any kind. The field names are untouched - `plane`, `fliesLike` and the `uses` keys are what every world already written carries - and the element id `runway` stays in `$defs.elementType`."
     }
   }
 }
