@@ -35,6 +35,7 @@ test('the builder entry carries every name of every module it re-exports', async
     'build-tools.js', 'build-palette.js', 'lasso.js', 'extrude.js', 'sculpt-tools.js', 'gumball.js',
     'build-select.js', 'build-picking.js', 'build-overlay.js', 'build-camera.js',
     'build-clipboard.js', 'build-history.js', 'build-mode.js',
+    'build-list.js', 'build-panel.js', 'build-picker.js', 'builder-settings.js', 'build-help.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -107,6 +108,7 @@ test('the runtime entry carries every name of every module it re-exports', async
     'environment/erase.js', 'environment/sculpt.js', 'environment/presets.js',
     'objects.js', 'templates.js', 'prefabs.js', 'roads.js', 'shapes.js', 'outliner.js',
     'start-point.js', 'asset-fit.js', 'world-conditions.js', 'environment-file.js',
+    'starter-worlds.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -192,4 +194,45 @@ test('the clock and the weather vocabulary are on the runtime entry', () => {
   assert.equal(environment.isPrecipitationId('stormy'), true);
   assert.equal(environment.isPrecipitationId('drizzle'), false);
   assert.equal(environment.DEFAULT_PRECIPITATION, 'clear');
+});
+
+/**
+ * The dock, the picker, the builder's own settings, the control list and the
+ * cursor they are walked with are the builder's and not the runtime's - a game
+ * that only reads worlds has no screen to draw - and the list of worlds a game
+ * ships is the other way round: it is the environment layer, so it is on the
+ * runtime entry, where such a game can reach it without pulling the builder in.
+ */
+test('what the person sees is on the builder entry, and the shipped worlds on the runtime', () => {
+  for (const name of [
+    'dockContent', 'dockBar', 'pickerEntries', 'choosePickerEntry',
+    'createBuilderSettingsState', 'builderToolKeys', 'buildHelpLines', 'reservedBuildKeys',
+    'createListState', 'applyListKey',
+  ]) {
+    assert.ok(name in builder, `the builder entry does not carry ${name}`);
+    assert.equal(name in environment, false, `the runtime entry should not carry ${name}`);
+  }
+
+  for (const name of ['readStarterWorlds', 'starterWorld', 'starterWorldPath', 'STARTER_WORLDS_FORMAT']) {
+    assert.ok(name in environment, `the runtime entry does not carry ${name}`);
+    assert.equal(name in builder, false, `the builder entry should not carry ${name}`);
+  }
+});
+
+/**
+ * One word two of the builder's screens declared separately, found by putting
+ * them both on one entry: a name two modules export is dropped from a star
+ * re-export in silence, so a row kind the picker and the settings both
+ * published would have been on neither entry. It is declared once now, in the
+ * support layer, and both publish it from there.
+ */
+test('a row that does something is one declaration, published from both screens', async () => {
+  const fields = await import('../js/support/panel-fields.js');
+  const picker = await import('../js/build-picker.js');
+  const settings = await import('../js/builder-settings.js');
+
+  assert.equal(fields.ACTION_ENTRY, 'action');
+  assert.equal(picker.ACTION_ENTRY, fields.ACTION_ENTRY, 'the picker publishes the one declaration');
+  assert.equal(settings.ACTION_ENTRY, fields.ACTION_ENTRY, 'and so does the settings screen');
+  assert.equal(builder.ACTION_ENTRY, fields.ACTION_ENTRY, 'so the entry carries it rather than dropping it');
 });

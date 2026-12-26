@@ -115,3 +115,23 @@ export * from './build-history.js';
 // Phase 14's. 210 names, and not one of them collides with another module's -
 // `test/entry.test.js` is what holds that true as later phases add to it.
 export * from './build-mode.js';
+
+// What the person sees, and how a session begins: the dock down the right of a
+// canvas, the cards a canvas is chosen from, the builder's own preferences, the
+// control reference, and the cursor all four of those screens are walked with.
+//
+// Whole, for the reason the tools are whole. None of them touches the pointer,
+// the keyboard or the document either: the dock says what the panel is pointed
+// at and what its rows read, the picker says which cards there are and which is
+// chosen, the settings say what a preference is and where it is kept, the help
+// list says what a canvas answers to, and the list says what a press does to a
+// cursor. What listens and draws is Phase 14's.
+//
+// `js/starter-worlds.js` is not here: the list of worlds a game ships is the
+// environment layer, so it is on the runtime entry, where a game that only
+// reads worlds can reach it without pulling the builder in.
+export * from './build-list.js';
+export * from './build-panel.js';
+export * from './build-picker.js';
+export * from './builder-settings.js';
+export * from './build-help.js';

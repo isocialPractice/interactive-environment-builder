@@ -171,3 +171,60 @@ file. The format is based on
   with a stroke tool's strokes joined into the one placement they would have
   been accepted by hand as, and nothing else joined, because a mountain or a
   strip is one thing where it stands.
+- What the person sees while a canvas is open. The dock down its right side,
+  which is one panel pointed at the edit in hand or at the live tool's own rows
+  - the camera written out for Select, a draft's own ranges with the accept and
+  cancel that settle it, the strip templates, the city's categories, the
+  lasso's regions, Extrude's stages, the sculpt group's cards, the paint
+  brush's three sections, the world's own elements folded one to a heading, the
+  rows several selected placements share, the outliner, the files, and the two
+  histories and two snaps pinned under the heading because they belong to the
+  session rather than to any panel.
+- The cards a canvas is started from, read off the environment registry rather
+  than written out, so a world added to the registry is a card without an edit.
+- The builder's own preferences, as declared rows under five headings: when
+  work is kept without being asked about, how fast the view moves, how far a
+  snapped move and a snapped turn land, which modifier reaches Select, and the
+  key each tool is chosen on - each walked past the keys its neighbours hold,
+  so two tools can never share one. A game passes the storage, the name they
+  are kept under and the title the card carries, and one that stored them under
+  a name of its own keeps what its people set.
+- The list all four of those screens are walked with: one cursor over a set of
+  rows, the eight keys that walk it - which are the eight a canvas moves its
+  view on, so a hand that has just been building does not move - the three that
+  choose, and the pointer that follows, with the one reading that tells a hand's
+  movement from a row sliding under a resting mouse.
+- The control reference: sixty-four rows saying what a canvas answers to, every
+  one written from the table its handler reads rather than from a spelling of
+  it, so the list cannot name an input the canvas does not answer to. A key
+  somebody moved is a line that moves with it, and a game may ask for the lines
+  and place them in a list of its own.
+- The whole of what the builder reserves while it is open, read off those rows:
+  every key, every combination, the pool a tool's key may be moved into, and
+  the three the rows cannot carry because they are answered where there is no
+  canvas. A game keeping clear of the builder's keys asks once.
+- The worlds a game ships as a starting point: the folder's own list, read the
+  way a world file is - never throwing, refused whole with the first problem
+  named, and a folder nothing could be fetched from answering with no worlds
+  and no problems rather than an error. The list carries a format name of its
+  own and the reader accepts the older one, as the world file's does, and the
+  folder and the suffix are a game's to name.
+- The vehicle tile's cards are the registry's, which closes the last of the
+  five places the builder knew what an aeroplane was. The row that says which
+  kind a loaded model travels like offers the kinds a game registered and no
+  others, and a game that registered none gets a tile that says so where its
+  cards would be.
+- Two more cuts into the support layer: what is written on a key, which is all
+  the builder's settings wanted of a game's own binding screen, and the
+  vocabulary a declared screen's rows are drawn in - a value stepped along its
+  settings or over a span of numbers, a box, and the way out - which is all they
+  wanted of a game's own settings screen.
+
+### Fixed
+
+- The heights a start point may be set at, where a registered kind declares a
+  band of its own: the row was stepped fifty feet at a press whatever the band,
+  which is the whole of a band of nought to twenty, so a game that registered
+  somewhere its people walk or drive had a row that could read nothing but its
+  two ends. Fifty feet is the builder's own band's step alone now, and a kind's
+  own band is stepped off its own bounds.

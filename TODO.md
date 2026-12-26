@@ -26,7 +26,7 @@ its context survives being archived.
       readings and names `js/support/panel-fields.js` five times, and the host
       page carries all three filled rows under The screen.
   - From: version.control = null
-- [ ] Verify the site's own pages deployed with the session: the home page should
+- [x] Verify the site's own pages deployed with the session: the home page should
       read `pass 1042`, the boundary page should carry twenty-five readings -
       the three Phase 11 added are one field read by two gates, a module one
       import short of its own phase, and three dead imports found by copying -
@@ -34,6 +34,20 @@ its context survives being archived.
       the builder may open, the models somebody loaded, the worlds the game
       ships, when work is kept without asking, and how far a snap moves) and the
       new row under The screen (which modifier reaches Select).
+      All three are live: the home page reads `pass 1042`, the boundary page
+      carries all twenty-five readings including Phase 11's three, and the host
+      page carries all six new rows.
+  - From: version.control = null
+- [ ] Verify the site's own pages deployed with the dock: the home page should
+      read `pass 1160`, the boundary page should carry twenty-eight readings -
+      the three Phase 12 added are one word two screens declared separately, a
+      bound that became a host's leaving its step behind, and a word on the
+      screen made addressable where it may not be renamed - and its two cut rows
+      should read `Cut, in Phase 6 and Phase 12` and `Cut, in Phase 12`. The
+      host page should carry the six rows this phase filled: the worlds the game
+      ships and when work is kept without asking under The world, and the keys
+      the builder reserves, the list renderer, the control reference and the two
+      storage rows under The screen and Storage.
   - From: version.control = null
 
 ## The Builder

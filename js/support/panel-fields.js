@@ -1,8 +1,9 @@
 /**
  * The field vocabulary every panel that edits declared ranges is drawn in: what
  * kind a field is when it is chosen rather than stepped, the marks a stepped
- * reading sits between, and how far a gradient end may be drawn from the colour
- * it was laid down in.
+ * reading sits between, how far a gradient end may be drawn from the colour
+ * it was laid down in, and what a row of a *declared* screen is - a row whose
+ * settings are written out as a list rather than read off a range.
  *
  * These were the host's. `js/properties-panel.js` read the two marks off its
  * settings screen and the two field kinds off its flight configuration, which
@@ -23,6 +24,20 @@
  * two field kinds and the shade bounds are never a host's: the kinds are the
  * words a world file carries, and a second pair of bounds would be a shade the
  * panel refuses and the file reader takes.
+ *
+ * ## The two kinds of row, which are not the two kinds of field
+ *
+ * A **range** is declared by the element registry and drawn by
+ * `js/properties-panel.js`: bounds, a default, and a step read off the bounds.
+ * An **option** is declared by a screen and drawn from the seven readings at
+ * the foot of this file: a list of settings each with its own label, or a span
+ * of numbers with a step named outright. The builder's own settings are
+ * options, and nothing a world file carries is.
+ *
+ * Both were the host's, and the second was the larger half of cut 1: a screen
+ * of the builder's own read its list, its labels and its stepping off a flight
+ * simulator's settings panel. What came across is the seven readings and
+ * nothing of the screen they were read on.
  */
 
 /**
@@ -70,3 +85,133 @@ export const OPTION_RIGHT_MARK = '›';
  * holding a colour no press could have reached.
  */
 export const SHADE_RANGE = { kind: 'scalar', low: 0.2, high: 2, default: 1 };
+
+/**
+ * What a row of a declared screen is: a value stepped along its own settings,
+ * a box that is simply on or off, and the way out at the foot of the list.
+ *
+ * They are the row's `kind`, which is what the layer that draws a list reads
+ * it off to know what to put on the screen - as against `CHOICE_FIELD` and
+ * `TOGGLE_FIELD` above, which are what a *range* declares itself as. A screen
+ * declares an option; an element declares a range; a row is drawn from either.
+ */
+export const OPTION_ENTRY = 'option';
+export const TOGGLE_ENTRY = 'toggle';
+export const BACK_ENTRY = 'back';
+
+/**
+ * A row that does something rather than holding a value: the picker's `START`,
+ * the settings' `RESET TO DEFAULTS`.
+ *
+ * It is here because two of the builder's own screens declared it separately,
+ * under one name and with one value, and each published it. Two declarations of
+ * one word is a word that can be changed in one place and not the other; worse,
+ * both being published meant the builder's entry would have carried neither,
+ * since a name two modules declare is dropped from a star re-export in silence.
+ * The port is what found it: nothing in a simulator imports its own builder's
+ * entry, so nothing there could.
+ */
+export const ACTION_ENTRY = 'action';
+
+/**
+ * How a box reads in a list: the box itself, so what it is set to is legible
+ * without the row having to be under the cursor.
+ */
+export const TOGGLE_ON_MARK = '[X]';
+export const TOGGLE_OFF_MARK = '[ ]';
+
+/** The option answering to an id, or null for an id the screen has no option by. */
+export function screenOption(id, options = []) {
+    return (options ?? []).find(option => option.id === id) ?? null;
+}
+
+/**
+ * True for an option stepped along a span of numbers rather than a list of
+ * settings. A list declares `values`; a span declares `min`, `max` and `step`.
+ */
+export function isSpanOption(option) {
+    return option != null && !option.values;
+}
+
+/**
+ * True when the value is one the option can be left on: one of its listed
+ * settings, or a number inside its span and on one of its steps. A reading
+ * between two steps is refused rather than snapped to the nearest, because a
+ * value the screen never offered is a value from somewhere else - which is
+ * what makes this the one check a stored preference is read back through.
+ */
+export function isOptionValue(id, value, options = []) {
+    const option = screenOption(id, options);
+    if (!option) return false;
+    if (!isSpanOption(option)) return option.values.some(entry => entry.value === value);
+
+    return Number.isFinite(value)
+        && value >= option.min
+        && value <= option.max
+        && Number.isInteger((value - option.min) / option.step);
+}
+
+/**
+ * What is written beside an option, for the value it is currently on.
+ *
+ * A listed setting reads as its own label. A number reads as itself, zero
+ * filled to the width the option asks for, signed where a `+` carries meaning,
+ * and followed by the option's units exactly as they are declared - spacing
+ * included, so a reading is punctuated where it should be.
+ */
+export function optionValueLabel(id, value, options = []) {
+    const option = screenOption(id, options);
+    if (!option) return '';
+    if (!isSpanOption(option)) {
+        return option.values.find(entry => entry.value === value)?.label ?? '';
+    }
+    if (!Number.isFinite(value)) return '';
+
+    const digits = String(Math.abs(value)).padStart(option.pad ?? 0, '0');
+    const sign   = value < 0 ? '-' : (option.signed && value > 0 ? '+' : '');
+    return `${sign}${digits}${option.unit ?? ''}`;
+}
+
+/**
+ * The next value along from the one given.
+ *
+ * A list wraps round both ends, so an option chosen from one has no dead stop
+ * at either, and a value the option has never held starts the walk from its
+ * first setting rather than refusing to move. A span stops at its ends
+ * instead, because the ends of a span mean something a list's do not: past the
+ * fastest a view can be moved is not the slowest.
+ */
+export function cycleOptionValue(id, value, step = 1, options = []) {
+    const option = screenOption(id, options);
+    if (!option) return value;
+
+    if (isSpanOption(option)) {
+        const from = isOptionValue(id, value, options) ? value : option.default;
+        return Math.min(Math.max(from + step * option.step, option.min), option.max);
+    }
+
+    const values = option.values;
+    const at = values.findIndex(entry => entry.value === value);
+    const index = at < 0 ? 0 : (((at + step) % values.length) + values.length) % values.length;
+    return values[index].value;
+}
+
+/**
+ * How a row reads in the list: a box as the box it is, an option as its label
+ * and the setting it is on between the marks that say it is stepped rather
+ * than chosen, and anything else as its label alone.
+ *
+ * A row being typed into is not being stepped, so the marks that say it is
+ * come off for as long as the typing is in hand. What sits between them is
+ * the caret or the range the last press was refused against, and either of
+ * those inside a pair of step marks reads as a value the row is on.
+ */
+export function optionEntryText(entry) {
+    if (entry.kind === TOGGLE_ENTRY) {
+        return `${entry.value ? TOGGLE_ON_MARK : TOGGLE_OFF_MARK} ${entry.label}`;
+    }
+    if (entry.kind !== OPTION_ENTRY) return entry.label;
+
+    if (entry.typing) return `${entry.label}  ${entry.valueLabel}`;
+    return `${entry.label}  ${OPTION_LEFT_MARK} ${entry.valueLabel} ${OPTION_RIGHT_MARK}`;
+}

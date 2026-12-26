@@ -927,11 +927,137 @@
       "version": "de02695a3d28db17713f406e925b1077ec3eb600",
       "disposition": "keep",
       "note": "Five of the source's fifty-three cases, with two of the package's own beside them: the session's half of that file, which is where the world's start point and its vehicle are set. Phase 7 took six of the file to test/start-point.test.js, Phase 8 two to test/vehicles.test.js and Phase 9 one to test/build-tools.test.js; nine are the dock, the panel and the page's handlers, in Phases 12 and 14; and thirty are flight and stay with the game. The file keeps its place there until Phase 14, which is the last phase that reads it. The two cases written here are the registry handed to a session, and the phase's own whole-world case: a small world built through six tools, saved as a file and read back placement for placement."
+    },
+    {
+      "from": "js/starter-worlds.js",
+      "to": "js/starter-worlds.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "623336f9c113104dbcca0da7dba2da2e5b210fe2",
+      "disposition": "remove",
+      "note": "The folder's own list of the worlds a game ships, read the way a world file is: never throwing, refused whole with the first problem named, and a folder with no list at all answering with no worlds and no problems. Twenty names across, one renamed and two added. `STARTER_WORLDS_FORMAT` carries the package's own name and `READABLE_WORLDS_FORMATS` is new, which is D3 applied to the list rather than to a world - the suffix and the folder became options for the same reason. `STARTER_WORLDS_INDEX` is still the constant it was, with `starterWorldsIndex(folder)` beside it for a host's own folder. `starterWorld` is the one reading `js/build-mode.js` held a copy of from Phase 11 until this arrived; the copy is gone and the import is in its place."
+    },
+    {
+      "from": "js/build-picker.js",
+      "to": "js/build-picker.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "21e84f2a8975cd6d27128883bbd7b47e92940c02",
+      "disposition": "remove",
+      "note": "The cards a canvas is chosen from, as a list over the environment registry rather than six written out. Every one of its sixteen names across unchanged; `cardThumbnail` gained a second argument so a game may serve the builder's art from a folder of its own. The six card pictures themselves arrive in Phase 15 with the rest of the art."
+    },
+    {
+      "from": "js/builder-settings.js",
+      "to": "js/builder-settings.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "c943b40d7629e058d270f274c76472b7f3071c98",
+      "disposition": "remove",
+      "note": "The builder's own preferences. Every name across under the name it had, with `BUILDER_SETTINGS_OPEN_KEYS` and `builderSettingsTitle` added and three calls gaining a host's own answer: the storage key (`interactive-environment-builder.builder-settings` here, and the simulator passes the name it stored under), the title the card carries, and the key the screen opens on. The host's `SETTINGS_OPEN_KEYS` was the third crossing of the kind Phase 9 found in the palette's storage key: a key read out of a game rather than declared."
+    },
+    {
+      "from": "js/build-panel.js",
+      "to": "js/build-panel.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "1a3a9dd4f2a8e28fd7b9ea92c37deea6d727157f",
+      "disposition": "remove",
+      "note": "The dock: what the panel down the right of a canvas shows, for every tool and for the edit in hand. 85 names across, five renamed and two added. The renames are the ones earlier phases had already made elsewhere - `DOCK_PLANE` to `DOCK_VEHICLE`, `PLANE_SECTION` to `VEHICLE_SECTION`, `DOCK_RUNWAY` to `DOCK_STRIP`, with `planeContent` and `runwayContent` following them - and every one keeps the value it had, because the values are the tile's id and the element's id, which a world file carries. The two added are `VEHICLE_SECTION_HEADING` and `VEHICLE_NONE_HINT`: the band over the kinds, which was written into the section and is a constant here so Phase 17 has one place to take it from, and the line an empty section carries. Its cards are `vehicleCards` off the registry in place of the simulator's five aeroplanes, and `FLIES LIKE` offers the registry's ids in place of `planeIds()`, which is the last of cut 3's five modules."
+    },
+    {
+      "from": "js/menu.js",
+      "to": "js/build-list.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "b1d6b63a6faee385ff536d874fec540ba3a10f46",
+      "disposition": "rewire",
+      "note": "The pure half of the host's menu: the cursor over a set of rows, the keys that walk and choose, the pointer that follows, and the one reading that tells a hand's movement from a scroll sliding a row under a resting mouse. Sixteen names, every one renamed from `menu` or `Menu` to `list` or `List`, because a menu is a game's word for its own screens and this is the list the builder's four surfaces are drawn through. What stays with the game is its own menus' entries, and `MenuList`, `followPointers` and `menuPointerPoint`, which reach the document and arrive as `js/view/list-view.js` in Phase 14. The host rewires its own screens onto the package's walk at the switch."
+    },
+    {
+      "from": "js/controls-help.js",
+      "to": "js/build-help.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "0173b081dd7d7b4267ac74d2ddf5317da3325929",
+      "disposition": "rewire",
+      "note": "The builder's half of the host's control list: its rows, the lines they are written as, the keys they are written from, and the latch that collapses the list to one hint. Ten names across under the names they had, with `reservedBuildKeys` added - the whole reserved-key reference `docs/host.md` had promised for this phase, read off the rows rather than written out. The flight's own rows (`HELP_BINDING_ROWS`, `helpRowKeys`, `helpRowText`, `helpRowLines`) stay with the game, and so does the photo row the builder list carried, which was the game's screen capture. The list reads 64 rows where the source read 65, that row being the difference."
+    },
+    {
+      "from": "js/key-bindings.js",
+      "to": "js/support/keys.js",
+      "kind": "module",
+      "phase": 12,
+      "version": "f3ff496b04e6af7817207a036df05861e2b8e0bb",
+      "disposition": "rewire",
+      "note": "Cut 2, whole: `keyLabel` and the table it reads out of, which is all `js/builder-settings.js` wanted of a flight simulator's binding screen. The bindings themselves, the rebinding, the cancel and clear keys and the reserved-key cycle stay with the game. It is in the support layer because it is a word rather than a behaviour: nothing here reads an event or decides what a press does."
+    },
+    {
+      "from": "js/settings.js",
+      "to": "js/support/panel-fields.js#OPTION_ENTRY, TOGGLE_ENTRY, BACK_ENTRY, TOGGLE_ON_MARK, TOGGLE_OFF_MARK, screenOption, isSpanOption, isOptionValue, optionValueLabel, cycleOptionValue, optionEntryText",
+      "kind": "module",
+      "phase": 12,
+      "version": "eb8445decec1bc99c6db6dd8fe5501dbe478f887",
+      "disposition": "re-export",
+      "note": "The other half of cut 1, which Phase 6 left for this phase because `js/builder-settings.js` is the only thing that reads it. The seven `docs/boundary.md` names, with the two box marks `optionEntryText` writes and two readings the source kept private: `settingsOption` is `screenOption` here and `isRangeOption` is `isSpanOption`, both renamed because a settings screen is a game's word and a range is what an element declares - what a screen declares is an option, over a list or over a span. The game's settings screen stays where it is and re-exports these, so its own rows are unchanged. The path before the `#` is the file; this row is one part of it."
+    },
+    {
+      "from": "test/build-panel.test.js",
+      "to": "test/build-panel.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "8e29a4996419e328d341c7805073a45fd3415b50",
+      "disposition": "remove",
+      "note": "Twenty-two of the source's twenty-four cases, with nine of the package's own. The two not here read `rowKey` and `fieldFigure`, which are the dock's renderer's and arrive with the view layer in Phase 14. The nine written: the registry's cards and the band over them, the line an empty section carries, a kind's own height band, the strip tile's dock, the shipped worlds' section, the session's own bar, and the tool table's conformance walk, which `test/properties-panel.test.js` had been owed since Phase 6."
+    },
+    {
+      "from": "test/build-picker.test.js",
+      "to": "test/build-picker.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "88bb91e3198d03400911941b51aa10b8e477aa1e",
+      "disposition": "remove",
+      "note": "All fourteen of the source's cases, every one passing unchanged against the ported module, with two of the package's own after them: the card picture read out of a folder a host may name, and the picker walked as the one list `js/build-list.js` makes it."
+    },
+    {
+      "from": "test/builder-settings.test.js",
+      "to": "test/builder-settings.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "cab4f4b64da975c78acf8f439b031a5355919ea8",
+      "disposition": "remove",
+      "note": "Nine of the source's ten cases, with three of the package's own. The one not here steps a row on the game's own settings screen, which is the game's side of the line; what the package owes that screen is the key it opens on, which the ninth case holds. The three written: the storage key, the title and the open key, each the package's own with a host's passed in beside it."
+    },
+    {
+      "from": "test/starter-worlds.test.js",
+      "to": "test/starter-worlds.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "d727156f56c7c95c5c94081039f4cfbf2ccb8731",
+      "disposition": "remove",
+      "note": "Eleven of the source's sixteen cases, with four of the package's own. Three of the five not here read the `worlds/` folder a repository ships - that it is there, that every file in it reads back without a refusal, and that the list and the folder agree - and this package ships none until Phase 15, which owes them. Two step rows on a game's own settings screen and stay with it. The four written: the format names the list reads under, the folder it is served from, the suffix a world's file must end in, and the stand-in `js/build-mode.js` no longer holds."
+    },
+    {
+      "from": "test/controls-help.test.js",
+      "to": "test/build-help.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "a82849b4110bc3c5555f53957ce3c49ecbca65e4",
+      "disposition": "keep",
+      "note": "Fourteen of the source's twenty-four cases, with two of the package's own. Five of the ten not here are the flight's own rows and the case holding that the help key flies nothing, which stay with the game - its file keeps its place, which is why this row is a `keep`. Three read the page and the script that writes the rows into it, and arrive with the view layer in Phase 14. Two hold the documentation to the list line by line; the site is Phase 15's, and the line-by-line text they were written against is held here instead, so Phase 15 holds its pages against this file. The two written: the reserved-key reference, and the three rows of the list that are the vehicle tile's."
+    },
+    {
+      "from": "test/menu.test.js",
+      "to": "test/build-list.test.js",
+      "kind": "test",
+      "phase": 12,
+      "version": "ee7e370d5d8b1cafcbd5b0c624c1a409010de34a",
+      "disposition": "keep",
+      "note": "Twenty-two of the source's sixty-two cases, with two of the package's own. Thirty-one draw a list into the document through a class that arrives in Phase 14, eleven are the rows of a start screen and a pause screen, and two hold the walk's keys against a flight model - all of which stay with the game, whose file keeps its place. Four pairs of the twenty read better as one case here and are merged. The two written: why the eight walking keys are those eight, and the builder's own four surfaces each walked as one list."
     }
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7, 8, 9, 10, 11",
+    "phase": "3, 5, 6, 7, 8, 9, 10, 11, 12",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -1117,6 +1243,50 @@
       "the vehicle registry": "setRegisteredVehicles and registeredVehicles, written new: the source imports its own js/planes.js and reads the five straight out of it, which a package cannot. The kinds are handed to a session the way the loaded models and the shipped worlds already were, with a getter beside the setter, and a session handed none is handed NO_VEHICLES.",
       "starterWorld": "a stand-in here until js/starter-worlds.js arrives in Phase 12. The session asks that module for one reading, a find by id; the local is unexported and goes when the module lands, the way js/environment-file.js took its condition names as an option until js/world-conditions.js arrived.",
       "isPlaneId": "two readings, as Phase 8 split it: openCanvas holds a kept world's field to being an id with isVehicleId and carries whatever it says, and chooseBuildVehicle offers only what vehicleKnown says the game registered. Reading a field and choosing one are two questions, and the source asked them both of one list."
+    },
+    "js/build-panel.js": {
+      "DOCK_PLANE": "DOCK_VEHICLE, with its value still `plane`",
+      "PLANE_SECTION": "VEHICLE_SECTION, with its value still `plane`",
+      "planeContent": "vehicleContent",
+      "DOCK_RUNWAY": "DOCK_STRIP, with its value still `runway`",
+      "runwayContent": "stripContent",
+      "the band over the kinds": "was the words `SELECT PLANE` written into the section; it is `VEHICLE_SECTION_HEADING` here, carrying the same words",
+      "note": "Five names and one constant made of a word that was not one. Every value is unchanged, because each is the id of a tool or of an element and a world file carries both: the tile is `plane` and the strip is `runway`, as `js/build-tools.js` and `js/environment/elements.js` already have them. The headings and the two mode subjects are the tile's own words, parked until Phase 17 takes the row off the tool list and hands them to the game that registers it."
+    },
+    "js/menu.js": {
+      "every name": "`menu` became `list` and `Menu` became `List`: MENU_UP_KEYS to LIST_UP_KEYS, createMenuState to createListState, setMenuEntries to setListEntries, isMenuKey to isListKey, isMenuAdjustKey to isListAdjustKey, isMenuControlKey to isListControlKey, menuAdjustStep to listAdjustStep, menuPointerStep to listPointerStep, applyMenuKey to applyListKey, applyMenuPointer to applyListPointer, menuPointerMoved to listPointerMoved, and the four other key lists with them",
+      "selectedEntry, selectedId, moveSelection, resetSelection": "unchanged: a cursor over rows is a cursor over rows whatever the screen is called",
+      "note": "A menu is a game's word for its own screens - a start menu, a pause menu - and the builder has no menu: it has a picker, an element editor, a settings card and a question, each a list of rows. The rename is the whole of the difference; not one behaviour changed."
+    },
+    "js/settings.js": {
+      "settingsOption": "screenOption",
+      "isRangeOption": "isSpanOption",
+      "note": "The two readings the source kept private and this package exports, because a screen of options is now declared outside the module that reads it. `settings` became `screen` because a settings screen is a game's word, and `range` became `span` because a range is what an element declares - with bounds, a default and a step read off the bounds - while what a screen declares over numbers names its own step outright. The seven public names came across unchanged, so the host re-exports them and its own screen is not touched."
+    },
+    "js/controls-help.js": {
+      "note": "Nothing renamed. All ten of the builder's own names came across as they were; `reservedBuildKeys` is the package's own and had no original."
+    },
+    "js/key-bindings.js": {
+      "KEY_LABELS": "exported, where the source kept it private: a host passing keys of its own reads the same table the builder's rows are drawn from",
+      "note": "`keyLabel` itself is unchanged."
+    },
+    "js/starter-worlds.js": {
+      "STARTER_WORLDS_FORMAT": "its value, from `pilot-matter.worlds` to `interactive-environment.worlds`, with READABLE_WORLDS_FORMATS beside it holding both",
+      "STARTER_WORLDS_INDEX": "kept, with starterWorldsIndex(folder) added for a host's own folder",
+      "starterWorldPath(world), starterWorldPicture(world)": "starterWorldPath(world, folder), starterWorldPicture(world, folder)",
+      "readStarterWorlds(text)": "readStarterWorlds(text, { formats, suffix })",
+      "the refusal naming a newer version": "`a newer Pilot Matter` became `a newer builder`, as js/environment-file.js's did in Phase 5",
+      "note": "D3 applied to the folder's list: the package writes its own name and reads the simulator's too, so a `worlds/` folder a game already serves is not refused. The row ids, the field names and the `starter:` prefix are untouched."
+    },
+    "js/builder-settings.js": {
+      "BUILDER_SETTINGS_STORAGE_KEY": "its value, from `pilot-matter.builder-settings` to `interactive-environment-builder.builder-settings`, and a parameter of every call that touches the storage",
+      "SETTINGS_OPEN_KEYS, read from the host": "BUILDER_SETTINGS_OPEN_KEYS, the package's own, with isBuilderSettingsOpenKey(code, keys) taking a host's",
+      "BUILDER_SETTINGS_TITLE": "kept as the default, with the title a parameter of createBuilderSettingsState and builderSettingsTitle(state) reading it back",
+      "note": "The third crossing of the kind Phase 9 found in the palette's fold key, and the second answered the same way: the package writes its own name and takes whatever it is pointed at. Every row of the screen came across unchanged - the rows are the builder's behaviour and are no host's to redeclare."
+    },
+    "js/build-picker.js": {
+      "cardThumbnail(id)": "cardThumbnail(id, art)",
+      "note": "Nothing else. Its other fifteen names came across as they were."
     }
   }
 }

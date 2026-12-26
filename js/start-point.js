@@ -165,10 +165,17 @@ export function startHeightField(unit = 'feet') {
 export function startRanges(unit = 'feet', heights = null) {
     const band = heightBand(heights);
     const meters = startHeightField(unit) === 'heightMeters';
+    // The two steps are the builder's own band's, and that band's alone. A
+    // kind's own band is read off its bounds by the panel instead, because 50
+    // feet is the whole of a band of nought to twenty: every press of such a
+    // row would saturate it, and a row that can only read its two ends is a
+    // band a game registered and cannot use. See `rangeStep` in
+    // `js/properties-panel.js` for what a range with no step declared moves by.
+    const own = heights == null;
     const height = meters
         ? { ...scalar(Math.round(band.low * METERS_PER_FOOT), Math.round(band.high * METERS_PER_FOOT),
-            Math.round(band.default * METERS_PER_FOOT)), step: 10 }
-        : { ...scalar(band.low, band.high, band.default), step: 50 };
+            Math.round(band.default * METERS_PER_FOOT)), ...(own ? { step: 10 } : {}) }
+        : { ...scalar(band.low, band.high, band.default), ...(own ? { step: 50 } : {}) };
 
     return Object.freeze({
         atX: Object.freeze({ ...scalar(-START_REACH, START_REACH, 0), step: 10 }),

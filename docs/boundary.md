@@ -180,7 +180,7 @@ package's**, **13 split**, and **36 are the game's**.
 | `key-bindings.js` | Split | `js/support/keys.js` | Only `keyLabel`. The flight's bindings stay. |
 | `main.js` | Split | `js/view/` | 149 of its 241 methods move whole and 41 split. The table below names every one. |
 | `menu.js` | Split | `js/build-list.js, js/view/list-view.js` | The list the editor, the picker, the builder settings and the confirms all draw their rows through. The start menu's and the pause menu's own entries stay. |
-| `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The two marks are here, with the panel that reads them; the other seven are `js/builder-settings.js`'s alone and come with it in Phase 12. The game's settings screen stays. |
+| `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The two marks came in Phase 6 with the panel that reads them, and the other seven in Phase 12 with `js/builder-settings.js`, the one thing that reads them - with the two box marks `optionEntryText` writes, and two readings the source kept private: `settingsOption` is `screenOption` and `isRangeOption` is `isSpanOption`. `ACTION_ENTRY` is here too and was nobody's: see [reading 26](#what-the-source-said-that-the-plan-did-not). The game's settings screen stays. |
 | `sky.js` | Split | `js/sky.js` | The sky a world's conditions ask for is the package's; what flight alone reads from it stays. |
 | `terrain.js` | Split | `js/terrain.js` | D8. Drawing an environment is the package's; streaming tiles around an aircraft is flight's. |
 | `units.js` | Split | `js/support/units.js` | Seven names: the bearing pair, `headingToYaw`, the two altitude conversions, `altitudeUnit` and `METERS_PER_FOOT`. The speeds, the throttle and the HUD units stay. |
@@ -259,9 +259,9 @@ than an edit to the game:
 
 | Cut | What it does | Which phase |
 | --- | --- | --- |
-| **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The option and entry primitives and the two field kinds become `js/support/panel-fields.js`. | Phase 6 for the panel's share, Phase 12 for the settings' |
-| **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 12, with `js/builder-settings.js` |
-| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | **Cut, in Phase 8.** `js/vehicles.js` is the registry; the three modules that held the answer as a stand-in ask it or the package's own shape check, and `js/build-panel.js`, the last of the five, reads a kind's card off it when it arrives in Phase 12. `js/start-point.js` was never one of the five - see note 15 - and reads a kind's height band. See note 18 |
+| **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The option and entry primitives and the two field kinds become `js/support/panel-fields.js`. | **Cut, in Phase 6 and Phase 12.** The panel's share - the two marks and the two field kinds - came with the panel; the option vocabulary came with the one screen that reads it. Neither module names a host's now |
+| **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | **Cut, in Phase 12.** `keyLabel` and the table it reads out of, which the source kept private and this package exports: a game passing keys of its own reads the same table the builder's rows are drawn from |
+| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | **Cut, in Phase 8.** `js/vehicles.js` is the registry; the three modules that held the answer as a stand-in ask it or the package's own shape check, and `js/build-panel.js`, the last of the five, reads its cards off `vehicleCards` and its `FLIES LIKE` row off `vehicleIds`, which closed the cut in Phase 12. `js/start-point.js` was never one of the five - see note 15 - and reads a kind's height band. See note 18 |
 
 Six more crossings are not cycles but still have to go, and the support layer
 is where they land. Five of the six are cut:
@@ -837,9 +837,11 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Twenty-two readings changed a row above from what the first pass of this port
+Twenty-eight readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
-again.
+again. The count was written `twenty-two` from Phase 10 to Phase 12 and was
+three short for two of those phases: the number is counted off the list now
+rather than carried on.
 
 1. **`walls.js` is not a built world's walls.** It draws the posts and the
    beam a canyon run is flown between, which the game's own corridor module
@@ -959,7 +961,7 @@ again.
     `js/asset-fit.js`. What `js/start-point.js` imports from the host is the
     four altitude scales, which are `js/support/units.js`'s. The fifth name on
     the list is `js/build-panel.js`, which reads a plane's card rather than the
-    module: it arrives in Phase 12 and the registry answers it then.
+    module: it arrived in Phase 12 and the registry answers it.
 16. **A star export over a flat layer drops a name two modules declare, and the
     placements brought two such names.** Read when the placements were copied.
     The runtime entry re-exports its modules whole, and two of them declared
@@ -1029,11 +1031,16 @@ again.
     wrote - a word in a value is a word about where something came from, a word
     in a *name* is the package pretending to be a game.
 20. **A storage key a host wrote is the same crossing as the format's name, and
-    there are three of them rather than two.** Read when the palette's fold was
-    copied. [The host contract](host.md#storage) listed two keys for
-    Phase 12 - the kept world and the kept models, both
-    `js/builder-settings.js`'s - and `js/build-palette.js` quietly had a third,
-    `pilot-matter.builder-palette-folded`, written into the module. A key is
+    there are four of them rather than two.** Read when the palette's fold was
+    copied, and corrected in Phase 12. [The host contract](host.md#storage)
+    listed two keys - the kept world and the kept models - and
+    `js/build-palette.js` quietly had a third,
+    `pilot-matter.builder-palette-folded`, written into the module. The fourth
+    is `js/builder-settings.js`'s own, which this reading had taken the first
+    two for: they are `js/view/store.js`'s, the browser's own database, and
+    arrive with the view layer rather than with the settings screen. Three of
+    the four are named in the phase that brought them; the kept world and the
+    kept models are Phase 14's. A key is
     not an import and not an export, so neither the layer table nor the
     boundary check nor the entry's own name check could see it; what would have
     seen it is somebody opening the builder after the switch and finding the
@@ -1095,7 +1102,7 @@ again.
 24. **A module may go whole and still be one import short of its own phase.**
     Read when the session was copied. `js/build-mode.js` asks
     `js/starter-worlds.js` for exactly one reading - a find by id - and that
-    module is Phase 12's. Three answers were open: bring the module early, which
+    module was Phase 12's. Three answers were open: bring the module early, which
     takes a phase's work out of its phase; leave the import dangling, which the
     boundary check refuses and should; or write the one reading locally,
     unexported, and let Phase 12's import replace it. The third is what Phase 5
@@ -1114,6 +1121,54 @@ again.
     bottom**, and the things worth carrying out of that reading are the ones no
     check can see. A dead import breaks nothing and costs nothing, which is
     exactly why it survives every other kind of attention.
+26. **One word two of the builder's own screens declared separately, and only
+    an entry could see it.** Read when the panel, the picker and the settings
+    were copied. Both `js/build-picker.js` and `js/builder-settings.js`
+    declared `ACTION_ENTRY = 'action'` - a row that does something rather than
+    holding a value - and both published it. Two declarations of one word is a
+    word that can be changed in one place and not the other, which is bad
+    enough; worse is what happens when both reach one entry, because **a name
+    two modules export is dropped from a star re-export in silence**. The
+    builder's entry would have carried neither. Reading 16 found the same shape
+    in the placements and the two `DEFAULT_SEGMENTS`, and the answer there was
+    to make them two names; here the right answer is the other one, because the
+    two really are the same word: it is declared once, in
+    `js/support/panel-fields.js` beside the three entry kinds that were already
+    there, and both screens publish it from there under the name they had. The
+    general reading is that **a star entry is a check on a package's vocabulary
+    and not only on its names**, and that nothing in a game can run it - the
+    simulator does not import its own builder, so nothing there could ever have
+    noticed.
+27. **A bound that becomes a host's leaves every figure sized against it
+    suspect.** Read when the start point's section was drawn. Phase 8 let a
+    registered kind declare the heights a start point may be set at, so a car's
+    band is nought to twenty feet where an aeroplane's is a hundred to ten
+    thousand, and `test/vehicles.test.js` held the two bands equal at both
+    ends. What neither phase asked is what *else* had been written for the old
+    band: the row declared `step: 50`, fifty feet at a press, which is right
+    across ten thousand feet and is the whole of a band of twenty. A game could
+    register a band whose row read nothing but its two ends. The step is the
+    builder's own band's alone now, and a kind's own band is stepped off its
+    own bounds the way every undeclared range is. The reading: **a phase that
+    makes a bound configurable has to read every constant in the same
+    declaration**, because a step, a default and a format are all sized against
+    the bound that just stopped being fixed - and none of them fails a test
+    written before the bound moved.
+28. **A word on the screen is the parked row's data too, and a constant is the
+    whole of what a port can do about it.** Read when the dock was copied.
+    Reading 19 settled that the vehicle tile's *data* - its id, its key, its
+    mark, its words and its two mode subjects - comes across untouched while
+    its *names* lose the flight word, and Phase 17 hands the data back with the
+    row. The dock is where that rule meets a word somebody reads: the band over
+    the kinds said `SELECT PLANE`, written into the section, and a game
+    registering cars would read it over its cars. Renaming it is a rename this
+    plan may not make, and leaving it inline is leaving Phase 17 to find it by
+    reading 1,600 lines. So it is `VEHICLE_SECTION_HEADING`, carrying the word
+    it carried, with one place to take it from - and `test/build-help.test.js`
+    names the three rows of the control list that are the tile's for the same
+    reason. The general reading: **where a phase may not change a host's word,
+    it can still make the word addressable**, and that is the difference
+    between a later phase doing its work and a later phase doing a search.
 
 
 ## What this page does not decide

@@ -98,8 +98,17 @@ test('a toggle and a choice are named for what the field vocabulary calls them',
  */
 test('the field vocabulary is the package\'s own, in the layer three layers may read', async () => {
     const fields = await import('../js/support/panel-fields.js');
-    assert.deepEqual(Object.keys(fields).sort(),
-        ['CHOICE_FIELD', 'OPTION_LEFT_MARK', 'OPTION_RIGHT_MARK', 'SHADE_RANGE', 'TOGGLE_FIELD']);
+    assert.deepEqual(Object.keys(fields).sort(), [
+        // The five this panel reads, declared in Phase 6.
+        'CHOICE_FIELD', 'OPTION_LEFT_MARK', 'OPTION_RIGHT_MARK', 'SHADE_RANGE', 'TOGGLE_FIELD',
+        // And the option vocabulary, cut 1's other half, which arrived in Phase
+        // 12 with the one screen that reads it: a row of a declared screen, as
+        // against a range an element declares. `js/properties-panel.js` reads
+        // none of these, which the walk below is what holds.
+        'ACTION_ENTRY', 'BACK_ENTRY', 'OPTION_ENTRY', 'TOGGLE_ENTRY', 'TOGGLE_OFF_MARK', 'TOGGLE_ON_MARK',
+        'cycleOptionValue', 'isOptionValue', 'isSpanOption', 'optionEntryText', 'optionValueLabel',
+        'screenOption'
+    ].sort());
 
     const source = readFileSync(new URL('../js/properties-panel.js', import.meta.url), 'utf8');
     for (const specifier of source.matchAll(/from '([^']+)'/g)) {

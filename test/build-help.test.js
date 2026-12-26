@@ -1,0 +1,365 @@
+/**
+ * The builder's control reference - the rows, the lines they are written as,
+ * and the key that collapses the list.
+ *
+ * Fourteen of the source's twenty-four cases. Of the ten not here, five are the
+ * flight's own rows - `HELP_BINDING_ROWS`, `helpRowKeys`, `helpRowText`,
+ * `helpRowLines` and the case holding that the help key flies nothing - and
+ * those stay with the game, which keeps a list of its own controls. Three read
+ * the page and the script that writes the rows into it, which is the view
+ * layer's and arrives in Phase 14. Two hold the documentation to the list line
+ * by line, and the documentation site is Phase 15's; that pair is what makes
+ * the list's own text worth holding here, so this file holds it instead and
+ * Phase 15 holds the pages against it.
+ *
+ * Two cases are written here: the whole reserved-key reference `docs/host.md`
+ * promises, and the list's one row that is a game's rather than the builder's.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, DEFAULT_BUILD_KEYS, buildHelpLines, reservedBuildKeys,
+    createHelpState, isHelpKey, toggleHelp, expandHelp, applyHelpKey
+} from '../js/build-help.js';
+import { CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS, BUILDER_OPEN_KEYS } from '../js/build-mode.js';
+import { CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS } from '../js/build-camera.js';
+import { historyKey, UNDO_COMBOS, REDO_COMBOS } from '../js/build-history.js';
+import {
+    COPY_COMBOS, PASTE_COMBOS, ERASE_SELECTION_KEYS, isCopyKey, isPasteKey, isEraseSelectionKey
+} from '../js/build-select.js';
+import { LIST_SELECT_KEYS } from '../js/build-list.js';
+import { BUILDER_SETTINGS_OPEN_KEYS } from '../js/builder-settings.js';
+import { dropsAtClick, TOOL_KEY_POOL, toolKeys } from '../js/build-tools.js';
+import {
+    BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, BRUSH_STRENGTH_COMBOS, brushKeyStep
+} from '../js/sculpt-tools.js';
+
+// --- The latch ----------------------------------------------------------------------
+
+test('the control list starts open, where a first canvas needs it', () => {
+    assert.equal(createHelpState().expanded, true);
+});
+
+test('the collapsed list still names the key that brings it back', () => {
+    assert.ok(HELP_HINT.startsWith('H'), 'the hint should open with the H key');
+    // Long enough to name the list, short enough to stay the one line the
+    // collapse exists to leave behind. The shortest row of the list it
+    // replaces is longer than this.
+    assert.ok(HELP_HINT.length <= 24, 'the hint is a line, not a list');
+});
+
+/**
+ * The heading the list carries and the line the collapsed list leaves behind
+ * are two sightings of one thing, so they are spelt one way. Collapsing a list
+ * should not look like swapping it for a different one.
+ */
+test('the collapsed list is named for the list it reopens', () => {
+    assert.ok(HELP_HINT.includes('CONTROL REFERENCE'),
+        `the hint "${HELP_HINT}" should name the list it brings back`);
+    assert.equal(BUILD_HELP_ROWS.find(row => row.id === 'help').label, 'Collapse List');
+});
+
+test('isHelpKey matches only the H key code', () => {
+    assert.equal(isHelpKey(HELP_KEY), true);
+    assert.equal(isHelpKey('KeyH'), true);
+    assert.equal(isHelpKey('KeyG'), false);
+    assert.equal(isHelpKey('Help'), false);
+});
+
+test('toggleHelp flips the list and returns what it left it as', () => {
+    const state = createHelpState();
+    assert.equal(toggleHelp(state), false);
+    assert.equal(state.expanded, false);
+    assert.equal(toggleHelp(state), true);
+});
+
+test('pressing H collapses the list and pressing it again opens it', () => {
+    const state = createHelpState();
+    assert.equal(applyHelpKey(state, 'KeyH', true), true);
+    assert.equal(state.expanded, false);
+    assert.equal(applyHelpKey(state, 'KeyH', true), true);
+    assert.equal(state.expanded, true);
+});
+
+test('releasing H does not toggle, so the list is a latch and not a hold', () => {
+    const state = createHelpState();
+    applyHelpKey(state, 'KeyH', true);
+    assert.equal(applyHelpKey(state, 'KeyH', false), false);
+    assert.equal(state.expanded, false, 'the list stays collapsed after H is released');
+});
+
+test('auto-repeat while holding H does not flicker the list', () => {
+    const state = createHelpState();
+    applyHelpKey(state, 'KeyH', true, false);
+    for (let i = 0; i < 5; i++) {
+        assert.equal(applyHelpKey(state, 'KeyH', true, true), false);
+    }
+    assert.equal(state.expanded, false);
+});
+
+test('other keys leave the list where it is', () => {
+    const state = createHelpState();
+    for (const code of ['KeyW', 'KeyP', 'Tab', 'ShiftLeft']) {
+        assert.equal(applyHelpKey(state, code, true), false);
+    }
+    assert.equal(state.expanded, true);
+});
+
+test('a game\'s own menu can reopen a list whose key has been forgotten', () => {
+    const state = createHelpState();
+    toggleHelp(state);
+    assert.equal(expandHelp(state), true, 'reopening a collapsed list is a change');
+    assert.equal(state.expanded, true);
+    assert.equal(expandHelp(state), false, 'reopening an open list changes nothing');
+    assert.equal(state.expanded, true);
+});
+
+// --- The list the keys are read off ---------------------------------------------------
+
+/**
+ * Every row is written from the constant its handler reads rather than from a
+ * spelling of it. A row that named a key nothing reads would be a list
+ * promising what the canvas does not do, which is the defect the list was
+ * written to end.
+ */
+test('every key row of the builder list is a key some builder handler reads', () => {
+    const rows = Object.fromEntries(BUILD_HELP_ROWS.map(row => [row.id, row]));
+
+    assert.equal(rows.leave.keys[0], CANVAS_LEAVE_KEYS, 'the way out is read from the keys that leave a canvas');
+    assert.deepEqual(rows.answer.keys, [[LIST_SELECT_KEYS[0]]], 'a question is answered by the key a list chooses with');
+    assert.equal(rows.drop.click, 'mountain', 'and the click is the tool that drops at one');
+    assert.equal(dropsAtClick(rows.drop.click), true);
+    assert.deepEqual(rows.help.keys, [[HELP_KEY]], 'the list is collapsed by its own key');
+    assert.equal(rows['builder-settings'].keys[0], BUILDER_SETTINGS_OPEN_KEYS,
+        'the builder\'s settings are opened by the key that screen names');
+    assert.equal(rows.reframe.keys[0], REFRAME_KEYS, 'the hold is put back by the keys that do it');
+    assert.deepEqual(rows.move.keys,
+        [BUILD_MOVE_KEYS.forward, BUILD_MOVE_KEYS.left, BUILD_MOVE_KEYS.back, BUILD_MOVE_KEYS.right],
+        'and the view is moved by the keys the frame reads, in the order they are read out');
+
+    const answered = new Set([
+        ...CANVAS_LEAVE_KEYS, HELP_KEY, ...REFRAME_KEYS, ...FRAME_KEYS, ...LIST_SELECT_KEYS,
+        ...BUILDER_SETTINGS_OPEN_KEYS, ...ERASE_SELECTION_KEYS, ...Object.values(BUILD_MOVE_KEYS).flat(),
+        BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER
+    ]);
+    for (const row of BUILD_HELP_ROWS.filter(row => row.keys)) {
+        for (const code of row.keys.flat()) assert.ok(answered.has(code), `${code} on the ${row.id} row is read by nothing`);
+    }
+
+    // The history's rows carry whole combinations rather than codes, so they
+    // are held to the tables `historyKey` reads them off.
+    const combos = Object.fromEntries(BUILD_HELP_ROWS.filter(row => row.combos).map(row => [row.id, row.combos]));
+    assert.deepEqual(combos, {
+        undo: UNDO_COMBOS, redo: REDO_COMBOS, copy: COPY_COMBOS, paste: PASTE_COMBOS,
+        'sculpt-strength': BRUSH_STRENGTH_COMBOS
+    }, 'the list names the combinations the handler reads, and no others');
+    for (const [id, list] of Object.entries(combos)) {
+        if (id === 'sculpt-strength') continue;
+        for (const combo of list) {
+            const press = { code: combo.code, ctrlKey: combo.ctrl, shiftKey: combo.shift };
+            if (id === 'copy' || id === 'paste') {
+                // The clipboard's two are read by their own predicates, which
+                // take whole presses the way `historyKey` does.
+                assert.equal(id === 'copy' ? isCopyKey(press) : isPasteKey(press), true,
+                    `${combo.code} on the ${id} row is read by nothing`);
+                assert.equal(historyKey(press), null, 'and never as a step of the history');
+                continue;
+            }
+            assert.equal(historyKey(press), id, `${combo.code} on the ${id} row is read by nothing`);
+        }
+    }
+
+    // The brush's two are read by `brushKeyStep`, which takes a whole press the
+    // way `historyKey` does: bare they step the radius, and with `shift` the
+    // strength, which is the `sculpt-strength` row's combinations.
+    assert.deepEqual(rows['sculpt-radius'].keys, [[BRUSH_KEY_SMALLER], [BRUSH_KEY_LARGER]]);
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_SMALLER, {}), { name: 'radius', step: -1 });
+    assert.deepEqual(brushKeyStep(BRUSH_KEY_LARGER, {}), { name: 'radius', step: 1 });
+    for (const combo of BRUSH_STRENGTH_COMBOS) {
+        assert.deepEqual(brushKeyStep(combo.code, { shiftKey: combo.shift }),
+            { name: 'strength', step: combo.code === BRUSH_KEY_LARGER ? 1 : -1 },
+            `${combo.code} with shift is read by nothing`);
+        assert.equal(historyKey({ code: combo.code, shiftKey: true }), null, 'and never as a step of the history');
+    }
+    assert.equal(brushKeyStep('KeyQ', {}), null, 'and no other key steps the brush');
+    assert.equal(brushKeyStep(BRUSH_KEY_LARGER, { ctrlKey: true }), null, 'nor either of them under another modifier');
+
+    // `Delete` takes the selection off the canvas, and nothing else does.
+    assert.deepEqual(rows['erase-selection'].keys, [ERASE_SELECTION_KEYS]);
+    for (const code of ERASE_SELECTION_KEYS) assert.equal(isEraseSelectionKey(code), true);
+    assert.equal(isEraseSelectionKey('Backspace'), false, 'and Backspace does not, being the picker close key');
+});
+
+/**
+ * The mouse rows are the gesture table's own entries rather than a description
+ * of them, so a press that stops driving the camera is a row that goes.
+ */
+test('every press on the builder list is one the camera takes', () => {
+    const presses = BUILD_HELP_ROWS.flatMap(row => row.presses ?? []);
+    assert.deepEqual([...presses].sort((a, b) => a.button - b.button), [...CAMERA_GESTURES].sort((a, b) => a.button - b.button),
+        'the list should name every gesture the camera reads, and no other');
+    for (const press of presses) assert.ok(CAMERA_GESTURES.includes(press), 'each one the table\'s own entry');
+});
+
+test('the builder list never offers the key a canvas leaves free', () => {
+    const named = BUILD_HELP_ROWS.flatMap(row => row.keys?.flat() ?? []);
+    for (const code of PICKER_CLOSE_KEYS.filter(code => !CANVAS_LEAVE_KEYS.includes(code))) {
+        assert.ok(!named.includes(code), `${code} leaves the picker but not a canvas`);
+    }
+});
+
+test('the builder list reads as the input and then what it does', () => {
+    assert.deepEqual(buildHelpLines().map(line => line.text), [
+        'Drag (Select) or Right Drag - Orbit',
+        'Middle Drag (Select) or Shift+Right Drag - Pan',
+        'Wheel - Zoom',
+        'W/A/S/D or ↑/←/↓/→ - Move',
+        'Home - Reframe',
+        'F - Frame the Selection',
+        'Ctrl+Z - Undo, With No Edit in Hand',
+        'Ctrl+Shift+Z or Ctrl+Y - Redo, With No Edit in Hand',
+        'Click (Select) - Pick a Built Element',
+        'Shift+Click (Select) - Add to the Selection, or Take It Out',
+        'Shift+Drag (Select) - Select Within a Marquee',
+        'Delete - Erase the Selection',
+        'Alt+Drag a Handle - Leave a Copy Behind',
+        'Ctrl+C - Copy the Selection',
+        'Ctrl+V - Paste Under the Pointer',
+        'Drag (Lasso) - Draw a Selection, or Within One',
+        'Shift+Drag (Lasso) - Add to the Selection',
+        'Alt+Drag (Lasso) - Cut From the Selection',
+        'Drag (Lasso), then Shift - Keep It Square or Round',
+        'Click (Lasso) - Place a Point, Double Click to Close',
+        'Click (Mountain) - Drop a Mountain',
+        'Drag (Grass/Sand/Water/Snow) - Lay a Stroke',
+        'Click (Runway) - Place the Chosen Template',
+        'Click (Insert city) - Place the Chosen Building, Road or Park',
+        'Shift+Click (Insert city) - Place a Road Without Snapping',
+        'Click (Insert plane) - Put the Start Point There',
+        'Drag (Insert plane) - Turn the Start Point by Its Knob',
+        'Drag (Free paint) - Paint a Stroke',
+        'Click (Free paint) - Take a Colour With the Eye Dropper',
+        'Drag (Erase) - Erase Through a Stroke',
+        'Alt+Drag (Erase) - Put Back What Was Erased',
+        'Drag (Extrude) - Draw a Shape to Lift, or Within the Selection',
+        'Shift+Drag (Extrude) - Add a Shape to the Region',
+        'Alt+Drag (Extrude) - Cut a Shape From the Region',
+        'Click (Extrude) - Choose the Top or the Wall to Colour',
+        'Drag (Sculpt) - Sculpt the Ground',
+        'Ctrl+Drag (Sculpt) - Sculpt the Other Way',
+        'Shift+Drag (Sculpt) - Smooth the Ground',
+        'Drag (Sculpt), then Shift - Keep a Region Square',
+        "[/] - Resize the Brush, or a Region's Edge",
+        'Shift+[ or Shift+] - Step the Strength',
+        'Press and Hold (Sculpt) - Show the Sculpt Tools',
+        'Hold CTRL - Reach Select, and Go Back on the Release',
+        'Q - Choose Select',
+        'B - Choose Lasso',
+        'U - Choose Mountain',
+        'G - Choose Grass',
+        'N - Choose Sand',
+        'T - Choose Water',
+        'K - Choose Snow',
+        'R - Choose Runway',
+        'I - Choose Free paint',
+        'E - Choose Erase',
+        'X - Choose Extrude',
+        '3 - Choose Sculpt',
+        'J - Choose Insert city',
+        '1 - Choose Insert plane',
+        '2 - Choose Save / load',
+        'Right Click - Offer Deselect, on the Selection',
+        'Drag a Handle - Move or Shape What Is in Hand',
+        'Esc - Accept Edits or Save and Exit',
+        'Enter - Answer a Question',
+        'O - Builder Settings',
+        'H - Collapse List'
+    ]);
+    assert.deepEqual(buildHelpLines().map(line => line.id), BUILD_HELP_ROWS.map(row => row.id));
+});
+
+test('each line of the builder list is its input and its action', () => {
+    for (const line of buildHelpLines()) {
+        assert.ok(line.input && line.action, `${line.id} has both halves`);
+        assert.equal(line.text, `${line.input} - ${line.action}`);
+    }
+});
+
+// --- The package's own -----------------------------------------------------------
+
+/**
+ * The whole reserved-key reference `docs/host.md` promises: every key the
+ * builder answers to while a canvas is open, so a game can keep out of their
+ * way.
+ *
+ * It is read off the rows rather than written out, which is the same rule the
+ * rows themselves are under, so a key the builder gains is a key this reports
+ * without an edit. The pool is in it because a game keeping clear has to keep
+ * clear of where a key could be moved to and not only of where it is now.
+ */
+test('the keys the builder reserves are read off the rows, with the whole pool in them', () => {
+    const reserved = reservedBuildKeys({ pool: TOOL_KEY_POOL });
+
+    for (const code of TOOL_KEY_POOL) assert.ok(reserved.includes(code), `${code} is a key a tool may be moved onto`);
+    for (const code of [...CANVAS_LEAVE_KEYS, ...PICKER_CLOSE_KEYS, ...BUILDER_SETTINGS_OPEN_KEYS,
+        ...REFRAME_KEYS, ...FRAME_KEYS, ...ERASE_SELECTION_KEYS, HELP_KEY,
+        BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, ...Object.values(BUILD_MOVE_KEYS).flat()]) {
+        assert.ok(reserved.includes(code), `${code} is answered on a canvas and should be reported`);
+    }
+    for (const combo of [...UNDO_COMBOS, ...REDO_COMBOS, ...COPY_COMBOS, ...PASTE_COMBOS, ...BRUSH_STRENGTH_COMBOS]) {
+        assert.ok(reserved.includes(combo.code), `${combo.code} is half of a combination the builder reads`);
+    }
+
+    assert.deepEqual(reserved, [...new Set(reserved)].sort(), 'each key once, however many things read it');
+    assert.ok(!reserved.includes('KeyM'), 'and a key nothing here reads is a key a game may take');
+
+    // Handed where the keys stand now, it reports those rather than the pool.
+    const moved = reservedBuildKeys({ keys: { on: true, keys: { select: 'KeyM' } } });
+    assert.ok(moved.includes('KeyM'), 'a tool moved onto a key reserves that key');
+    assert.ok(!moved.includes('Digit9'), 'and a pool it was not handed is not reserved');
+
+    // Asked with nothing at all, it still reports where the tools ship.
+    const shipped = reservedBuildKeys();
+    for (const entry of toolKeys()) assert.ok(shipped.includes(entry.key), `${entry.id} ships on ${entry.key}`);
+});
+
+/**
+ * The one row of the list that is a game's rather than the builder's: the
+ * vehicle tile, whose words Phase 17 hands back with the row. Held so that the
+ * phase which opens the tool list finds the two lines that name it rather than
+ * discovering them by reading sixty-four rows.
+ */
+test('two lines of the list are the vehicle tile\'s, which Phase 17 hands to a game', () => {
+    const lines = buildHelpLines();
+    const own = lines.filter(line => line.input.includes('(Insert plane)'));
+    assert.deepEqual(own.map(line => line.action),
+        ['Put the Start Point There', 'Turn the Start Point by Its Knob']);
+
+    assert.equal(lines.filter(line => line.action === 'Choose Insert plane').length, 1,
+        'and the key that chooses the tile, which is the third');
+    assert.equal(BUILD_HELP_ROWS.filter(row => row.click === 'plane' || row.drag === 'plane' || row.tool === 'plane').length, 3,
+        'three rows in all, each naming the tile by the id a world file carries');
+});
+
+/**
+ * A key moved is a line that moves with it, and a switch turned off is a line
+ * that goes - which is what `DEFAULT_BUILD_KEYS` exists to be the other side
+ * of.
+ */
+test('a key moved is a line that moves with it, and a switch off is a line that goes', () => {
+    assert.equal(DEFAULT_BUILD_KEYS.hold.on, true);
+    assert.deepEqual(Object.keys(DEFAULT_BUILD_KEYS.tools.keys), toolKeys().map(entry => entry.id));
+
+    const moved = buildHelpLines({
+        hold: { on: true, key: 'Alt' },
+        tools: { on: true, keys: { ...DEFAULT_BUILD_KEYS.tools.keys, select: 'KeyM' } }
+    });
+    assert.ok(moved.some(line => line.text === 'M - Choose Select'), 'the row names the key it was moved to');
+    assert.ok(!moved.some(line => line.text === 'Q - Choose Select'));
+    assert.ok(moved.some(line => line.text === 'Hold ALT - Reach Select, and Go Back on the Release'));
+
+    const off = buildHelpLines({ hold: { on: false, key: 'Control' }, tools: { on: false, keys: {} } });
+    assert.ok(!off.some(line => line.id.startsWith('tool-')), 'no tool key, so no row for one');
+    assert.ok(!off.some(line => line.id === 'select-hold'), 'and no hold, so no row for that either');
+    assert.ok(off.length > 20, 'while every row that is not a key stays');
+});

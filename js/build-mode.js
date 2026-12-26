@@ -74,6 +74,7 @@ import {
 import { placementHidden, placementLocked, withPlacementField } from './outliner.js';
 import { copiedPlacements, takenNames } from './build-clipboard.js';
 import { cleanWorldConditions, conditionRowValues, conditionsFromRows, noConditions } from './world-conditions.js';
+import { starterWorld } from './starter-worlds.js';
 
 /**
  * The one name, on the menu entry and on the picker that entry opens. Somebody
@@ -1498,20 +1499,6 @@ export function setStarterWorlds(state, worlds = []) {
 /** The worlds the game ships, as the session was last handed them. */
 export function starterWorlds(state) {
     return state?.starters ?? [];
-}
-
-/**
- * The world of a list answering to an id, or null.
- *
- * **A stand-in until `js/starter-worlds.js` arrives in Phase 12**, which is
- * where the shipped worlds' own module exports this reading and the index it
- * is read out of. The whole of what this session asks of that module is a find
- * by id; it is not exported here, so when the module lands the local goes and
- * the import takes its place, the way `js/environment-file.js` took its
- * condition names as an option until `js/world-conditions.js` arrived.
- */
-function starterWorld(worlds, id) {
-    return (worlds ?? []).find(world => world.id === id) ?? null;
 }
 
 /**

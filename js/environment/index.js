@@ -68,3 +68,4 @@ export * from '../vehicles.js';
 export * from '../asset-fit.js';
 export * from '../world-conditions.js';
 export * from '../environment-file.js';
+export * from '../starter-worlds.js';

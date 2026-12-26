@@ -19,7 +19,7 @@
  */
 
 import {
-    ELEMENTS_BY_ID, getElement, orderPlacements, resolveConfig
+    ELEMENTS_BY_ID, getElement, orderPlacements
 } from './environment/elements.js';
 import { getEnvironment, environmentElements } from './environment/presets.js';
 import { fileRow } from './environment-file.js';

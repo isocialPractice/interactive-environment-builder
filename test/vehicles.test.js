@@ -494,10 +494,11 @@ const FLIGHT = /\b(aeroplanes?|planes?|aircraft|flights?|flies|flown|flying|pilo
  * counts rather than names: a word that creeps in makes a number go up, and the
  * fix is either to take the word out or to raise the number and say why here.
  *
- * Every module not named below says none of them - 31 of the 45 - which is what
+ * Every module not named below says none of them - 34 of the 52 - which is what
  * Phase 8 was for; Phase 9 brought five more modules that say none and Phase 10
  * four. Phase 11 brought one that says 31, every one of them the file's own
- * field but two.
+ * field but two. Phase 12 brought seven modules, three of which say none at
+ * all: the picker, the list and the builder's own settings.
  *
  * The figure was written `32 of the 44` from Phase 8 to Phase 10 and was one
  * too many the whole time: thirteen modules were named and forty-four read,
@@ -535,8 +536,9 @@ const FLIGHT_WORDS = {
     // The format name an earlier writer wrote, which the reader accepts by name
     // so that no world already saved is refused (D3).
     'js/support/format.js': 1,
-    // Where the two field kinds were read from in the source.
-    'js/support/panel-fields.js': 1,
+    // Where the two field kinds were read from in the source, and - from Phase
+    // 12, with cut 1's other half - where the option vocabulary was read from.
+    'js/support/panel-fields.js': 2,
     // Phase 9, and the one row of the tool table that is a host's. `plane` is
     // the tile's id - the key a person moved for it is stored under that id,
     // and the simulator's own mark is named for it - and `flight:plane` and
@@ -565,6 +567,25 @@ const FLIGHT_WORDS = {
     // things a game's players travel in, and the five the source asked its one
     // question of.
     'js/build-mode.js': 31,
+    // Phase 12. Fourteen of the twenty-one are the tile's id, `plane`, which a
+    // world file carries and a moved key is stored under: the dock's kind, its
+    // section's id, and the use key that says a loaded model may be one. Four
+    // are the two mode subjects the tile declares its sections with, as
+    // `js/mode-types.js` and `js/build-tools.js` above already carry them. Two
+    // are `fliesLike`, the field a model names the kind it travels like in.
+    // The last is why a kind may declare a height band of its own, the same
+    // sentence `js/start-point.js` carries.
+    'js/build-panel.js': 21,
+    // Phase 12. Three are the tile's id again, in the two rows that say what a
+    // click and a drag do with it live and in the question of whether it is
+    // built; the fourth is the line saying that a list of a game's own controls
+    // stays with the game.
+    'js/build-help.js': 4,
+    // The format name an earlier writer wrote for a folder's list of worlds,
+    // accepted by name for the reason D3 gives the world file's own.
+    'js/starter-worlds.js': 1,
+    // Where `keyLabel` was read from in the source, which is cut 2.
+    'js/support/keys.js': 1,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -574,7 +595,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 45, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 52, 'and every module was read');
 });
 
 /**
