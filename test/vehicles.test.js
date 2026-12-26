@@ -494,11 +494,14 @@ const FLIGHT = /\b(aeroplanes?|planes?|aircraft|flights?|flies|flown|flying|pilo
  * counts rather than names: a word that creeps in makes a number go up, and the
  * fix is either to take the word out or to raise the number and say why here.
  *
- * Every module not named below says none of them - 34 of the 52 - which is what
+ * Every module not named below says none of them - 42 of the 63 - which is what
  * Phase 8 was for; Phase 9 brought five more modules that say none and Phase 10
  * four. Phase 11 brought one that says 31, every one of them the file's own
  * field but two. Phase 12 brought seven modules, three of which say none at
- * all: the picker, the list and the builder's own settings.
+ * all: the picker, the list and the builder's own settings. Phase 13 brought
+ * eleven, eight of which say none and the other three only a flat plane of
+ * geometry - which is the whole of what a flight simulator's drawing said that
+ * a driving game's could not.
  *
  * The figure was written `32 of the 44` from Phase 8 to Phase 10 and was one
  * too many the whole time: thirteen modules were named and forty-four read,
@@ -586,6 +589,14 @@ const FLIGHT_WORDS = {
     'js/starter-worlds.js': 1,
     // Where `keyLabel` was read from in the source, which is cut 2.
     'js/support/keys.js': 1,
+    // Phase 13, and every one of the eight below is a flat grid of vertices
+    // rather than anything that flies: a `PlaneGeometry`, and the far plane a
+    // camera is drawn to. The drawing brought eleven modules and this is all
+    // the census has to say about them, which is what moving the aeroplane out
+    // of the builder in Phase 8 bought.
+    'js/support/tiles.js': 2,
+    'js/terrain.js': 4,
+    'js/terrain-normals.js': 2,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -595,7 +606,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 52, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 63, 'and every module was read');
 });
 
 /**

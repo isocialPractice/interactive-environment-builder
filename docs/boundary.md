@@ -120,13 +120,16 @@ Four rules hold besides the layers, and the check enforces all five:
 
 All 98 modules of the simulator's `js/`, including the ones the builder never
 touches, so that a module missing from this table is a module added since it
-was written rather than one nobody classified. Of the 98: **49 are the
-package's**, **13 split**, and **36 are the game's**.
+was written rather than one nobody classified. Of the 98: **55 are the
+package's**, **7 split**, and **36 are the game's**. Six of them moved from
+split to whole in Phase 13, read against the import graph rather than against
+this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did-not).
 
 | `js/` module | Side | Where it lands | Why |
 | --- | --- | --- | --- |
 | `asset-fit.js` | The package's | `js/asset-fit.js` | Whether a loaded model fits a role. D2 turns its 'can be a plane' into the registry's question. |
 | `asset-loader.js` | The package's | `js/asset-loader.js` | D8. Reads a model into a scene, through `three`'s own loaders. |
+| `day-night.js` | The package's | `js/support/day-cycle.js` | The clock `js/world-conditions.js` reads, and the light and the sun `js/sky.js` places. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `asset-store.js` | The package's | `js/view/store.js` | D8. IndexedDB for the models and the kept world. The database and store names become a host option. |
 | `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it, and the one thing it took from the game - how far the game draws its world - is a host option rather than an import. See [reading 21](#what-the-source-said-that-the-plan-did-not). |
 | `build-clipboard.js` | The package's | `js/build-clipboard.js` | Copy and paste of placements. |
@@ -165,28 +168,27 @@ package's**, **13 split**, and **36 are the game's**.
 | `roads.js` | The package's | `js/roads.js` | Roads. |
 | `sculpt.js` | The package's | `js/sculpt-tools.js` | The sculpt tools' own vocabulary. Renamed, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. |
 | `shapes.js` | The package's | `js/shapes.js` | The region shapes a tool draws. |
+| `sky.js` | The package's | `js/sky.js` | D8. The colour of the hour, the fog, the sun walking its arc and the fill under it. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `start-point.js` | The package's | `js/start-point.js` | Where a world is entered from. It does not import `planes.js`, whatever cut 3 said: see note 15. |
 | `starter-worlds.js` | The package's | `js/starter-worlds.js` | The worlds shipped as a starting point. |
 | `templates.js` | The package's | `js/templates.js` | The strip and station templates. Every template id and every member `role` is untouched: a placed group carries both into a world file. |
 | `terrain-math.js` | The package's | `js/support/terrain-math.js` | The noise the ground is drawn from. Four package modules read it; pilot-matter's own copy re-exports it afterwards. |
+| `terrain.js` | The package's | `js/terrain.js` | D8. The ground, as the mesh side of an assembled environment, laid on the tile grid. Whole: a game drives the streaming by calling `focusOn`, which is a call and not code it keeps. See [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `terrain-normals.js` | The package's | `js/terrain-normals.js` | D8. Normals over part of a mesh. Pure. |
 | `typed-value.js` | The package's | `js/typed-value.js` | A figure being typed into a field. |
 | `water.js` | The package's | `js/water.js` | D8. The wave a surface rides on. Pure. |
+| `weather-math.js` | The package's | `js/support/precipitation.js` | The three conditions a world may be played in, and the arithmetic of the deck, the rain and the strikes. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
+| `weather.js` | The package's | `js/weather.js` | D8. The deck, the rain, the strikes and the body the light comes from, drawn. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `world-conditions.js` | The package's | `js/world-conditions.js` | The time of day and the weather a world carries. |
 | `world-record.js` | The package's | `js/world-record.js` | D8. The record a drawn world is compared against. Pure. |
+| `world-tiles.js` | The package's | `js/support/tiles.js` | The arithmetic of the endless grid a world is laid on. `js/terrain.js` needs all thirteen of its exports, so the module goes whole and the simulator keeps `TILE_REACH` as a re-export. |
 | `config.js` | Split | `js/support/panel-fields.js` | Only `TOGGLE_FIELD` and `CHOICE_FIELD`. The flight configuration stays. |
 | `controls-help.js` | Split | `js/build-help.js` | It imports six builder modules today. The builder's own rows go; the flight's stay. |
-| `day-night.js` | Split | `js/support/day-cycle.js` | The clock `js/world-conditions.js` reads, and the sun `js/sky.js` places. The cycle the flight runs stays. |
 | `key-bindings.js` | Split | `js/support/keys.js` | Only `keyLabel`. The flight's bindings stay. |
 | `main.js` | Split | `js/view/` | 149 of its 241 methods move whole and 41 split. The table below names every one. |
 | `menu.js` | Split | `js/build-list.js, js/view/list-view.js` | The list the editor, the picker, the builder settings and the confirms all draw their rows through. The start menu's and the pause menu's own entries stay. |
 | `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The two marks came in Phase 6 with the panel that reads them, and the other seven in Phase 12 with `js/builder-settings.js`, the one thing that reads them - with the two box marks `optionEntryText` writes, and two readings the source kept private: `settingsOption` is `screenOption` and `isRangeOption` is `isSpanOption`. `ACTION_ENTRY` is here too and was nobody's: see [reading 26](#what-the-source-said-that-the-plan-did-not). The game's settings screen stays. |
-| `sky.js` | Split | `js/sky.js` | The sky a world's conditions ask for is the package's; what flight alone reads from it stays. |
-| `terrain.js` | Split | `js/terrain.js` | D8. Drawing an environment is the package's; streaming tiles around an aircraft is flight's. |
 | `units.js` | Split | `js/support/units.js` | Seven names: the bearing pair, `headingToYaw`, the two altitude conversions, `altitudeUnit` and `METERS_PER_FOOT`. The speeds, the throttle and the HUD units stay. |
-| `weather-math.js` | Split | `js/support/precipitation.js` | The precipitation vocabulary goes, with the rain and cloud figures `js/weather.js` needs. The flight's flash and its wind stay. |
-| `weather.js` | Split | `js/weather.js` | The rain and the cloud a world's conditions ask for is the package's; the flight's own reading of them stays. |
-| `world-tiles.js` | Split | `js/support/tiles.js` | `js/terrain.js` needs all thirteen of its exports, so the module goes and pilot-matter's keeps `TILE_REACH` as a re-export. |
 | `aircraft.js` | pilot-matter's | - | Flight. |
 | `api/contract.js` | pilot-matter's | - | pilot-matter's own API. |
 | `api/index.js` | pilot-matter's | - | pilot-matter's own API. Re-exports the runtime entry afterwards, by D1, so not one published name changes. |
@@ -227,10 +229,13 @@ package's**, **13 split**, and **36 are the game's**.
 Besides these, two things arrive that are not modules of the simulator's `js/`:
 `index.html`'s builder markup, which becomes `js/view/markup.js`, and its
 builder styles, which become `css/builder.css`. Both are in
-[The page](#the-page-markup-and-styles) below. One module is written new
-rather than ported: `js/vehicles.js`, the registry D2 put in place of
-`planes.js` in Phase 8 - not a line of the five aeroplanes came across, only
-the shape of the questions the builder asked them.
+[The page](#the-page-markup-and-styles) below. Two modules are written new
+rather than ported.
+
+| Module | Layer | Why there is no original |
+| --- | --- | --- |
+| `js/vehicles.js` | `environment` | The registry D2 put in place of `planes.js` in Phase 8. Not a line of the five aeroplanes came across, only the shape of the questions the builder asked them. |
+| `js/world-view.js` | `draw` | The one call that draws a world, written in Phase 13. The simulator does this wiring inside its own `main.js` - the sky, the weather and the ground built in order and handed each other's readings every frame - so there is no module of it to copy. What moved into it is the half of `applyWorldDay` the method table marks as moving, which is the one piece of that wiring with a decision in it. |
 
 ## The two cycles, and the three cuts
 
@@ -264,16 +269,16 @@ than an edit to the game:
 | **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | **Cut, in Phase 8.** `js/vehicles.js` is the registry; the three modules that held the answer as a stand-in ask it or the package's own shape check, and `js/build-panel.js`, the last of the five, reads its cards off `vehicleCards` and its `FLIES LIKE` row off `vehicleIds`, which closed the cut in Phase 12. `js/start-point.js` was never one of the five - see note 15 - and reads a kind's height band. See note 18 |
 
 Six more crossings are not cycles but still have to go, and the support layer
-is where they land. Five of the six are cut:
+is where they land. All six are cut:
 
 | Crossing | Package modules reading it | Where it lands | Cut in |
 | --- | ---: | --- | --- |
 | `terrain-math.js` | 4 | `js/support/terrain-math.js` | Phase 3, whole |
 | `mountains.js` | 1 | `js/support/mountains.js` | Phase 3, whole |
 | `units.js` | 7 | `js/support/units.js` | Phase 3 for the compass frame and `headingToYaw`, Phase 7 for the four altitude scales |
-| `weather-math.js` | 2 | `js/support/precipitation.js` | Phase 7 for the vocabulary; the rain, the cloud deck and the strikes come with the drawing |
-| `day-night.js` | 1 | `js/support/day-cycle.js` | Phase 7 for the clock; the sun and the day's colours come with the sky |
-| `world-tiles.js` | 2 | `js/support/tiles.js` | with the drawing |
+| `weather-math.js` | 2 | `js/support/precipitation.js` | **Cut, in Phase 7 and Phase 13.** The vocabulary came with the world's conditions; the rain, the cloud deck, the strikes and the hour's light came with the drawing that reads them, which is the whole of the rest of the module |
+| `day-night.js` | 1 | `js/support/day-cycle.js` | **Cut, in Phase 7 and Phase 13.** The clock came with the world's conditions; the light at an hour, the sun's place and the cycle itself came with the sky, which is the whole of the rest of the module |
+| `world-tiles.js` | 2 | `js/support/tiles.js` | **Cut, in Phase 13**, whole |
 
 `units.js` owes the package nine names rather than the seven read off the
 import graph, because four of them read a fifth and a sixth: the two scales a
@@ -810,17 +815,20 @@ The builder's selectors come out into `css/builder.css`; the rest stay.
 
 ## The modules that draw with `three`
 
-Fourteen modules name `three`. Under D8 the ones that turn an environment into
-a scene are the package's, with `three` supplied by the host as a peer
-dependency; the ones that draw an aircraft, a course or an instrument stay.
+Fourteen modules of the simulator name `three`. Under D8 the ones that turn an
+environment into a scene are the package's, with `three` supplied by the host
+as an optional peer dependency and no copy shipped; the ones that draw an
+aircraft, a course or an instrument stay. A fifteenth is written new on this
+side of the line: `js/world-view.js`, the one call that wires the three
+together.
 
 | Module | Side | Why |
 | --- | --- | --- |
-| `terrain.js` | Split | Drawing an environment's ground is the package's. Streaming tiles around a moving aircraft is the game's, and it is the one reason this module is not a clean move: `js/terrain.js` draws a world, and the host asks it for the next tile. |
+| `terrain.js` | The package's | Drawing an environment's ground is the package's, and so is the grid it is laid on. Streaming is the game's to *drive* and not to write: it calls `focusOn` with where its player now is and a budget of tiles it is willing to spend the frame on. Read as split when this plan was written; see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `object-mesh.js` | The package's | Turns what a world places into meshes, and nothing else. |
 | `asset-loader.js` | The package's | Reads a model through `three`'s own loaders. The only module that names `three/addons/...`. |
-| `sky.js` | Split | The sky a world's conditions ask for is the package's; the flight's own reading of it stays. |
-| `weather.js` | Split | The rain and the cloud a world's conditions ask for is the package's; the flight's stays. |
+| `sky.js` | The package's | The sky a world's conditions ask for, which is the whole of the module: nothing in it is read by the game alone. Read as split when this plan was written; see [reading 29](#what-the-source-said-that-the-plan-did-not). |
+| `weather.js` | The package's | The deck, the rain and the strikes a world's conditions ask for, which is likewise the whole of the module. |
 | `aircraft.js` | The game's | Flight. |
 | `camera.js` | The game's | The chase camera. The builder has its own in `build-camera.js`. |
 | `guidance.js` | The game's | An approach. |
@@ -833,11 +841,13 @@ dependency; the ones that draw an aircraft, a course or an instrument stay.
 
 Four pure modules go with the drawing because nothing else uses them:
 `ground-material.js`, `terrain-normals.js`, `water.js` and
-`world-record.js`. None of them names `three`.
+`world-record.js`. None of them names `three`, so all four are imported and
+exercised in Node; the six that do name it are read as text by
+`test/drawing.test.js` and drawn for real by `tools/draw-check.mjs`.
 
 ## What the source said that the plan did not
 
-Twenty-eight readings changed a row above from what the first pass of this port
+Thirty-one readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again. The count was written `twenty-two` from Phase 10 to Phase 12 and was
 three short for two of those phases: the number is counted off the list now
@@ -1169,6 +1179,48 @@ rather than carried on.
     reason. The general reading: **where a phase may not change a host's word,
     it can still make the word addressable**, and that is the difference
     between a later phase doing its work and a later phase doing a search.
+29. **Six modules read as split are whole, and the import graph says so in one
+    pass.** Read when the drawing was copied. The plan's first pass called
+    `terrain.js`, `sky.js`, `weather.js`, `day-night.js`, `weather-math.js`
+    and `world-tiles.js` split, each with a sentence about the half the flight
+    keeps. Read against who actually imports them, five of the six have no such
+    half: `weather-math.js` is read by `sky.js`, `weather.js`,
+    `world-conditions.js`, `environment-file.js` and `settings.js`, and with
+    the first two on this side of the line under D8 the flash and the wind the
+    row reserved for the flight are read by the package and by nothing else.
+    `day-night.js` is the same shape - its cycle is read by `sky.js`, and a sky
+    that could not turn a day would leave every host writing the clock a
+    world's own conditions already describe. `terrain.js` is the one with a
+    real seam in it, and the seam is not code: streaming is the game's to
+    **drive** and the package's to **do**, so the class comes whole and the
+    game calls `focusOn` with where its player now is. The general reading:
+    **a row that names the half a host keeps has to name the module that reads
+    it**, or it is describing an intention rather than a graph. A sentence that
+    cannot name one is a row that should be read again before the phase that
+    copies it starts.
+30. **The drawing cannot be imported by the suite, and that is a shape rather
+    than a gap.** Read when the first module naming `three` was copied. The
+    peer is optional and no copy is shipped, which is what lets `npm test` and
+    the Pages workflow run with nothing installed - the README says so and
+    `test/drawing.test.js` holds it. So the six modules that name it are
+    checked two ways: their text, in Node, for every export and every rename;
+    and the real modules in a headless browser, by `tools/draw-check.mjs`,
+    which draws a world against `three` from the CDN the host's own page pins.
+    The source had already settled this pattern without naming it -
+    `test/world-record.test.js` and `test/day-night.test.js` both read
+    `js/terrain.js` and `js/sky.js` as text for the same reason - and what this
+    phase adds is the other half, which no amount of reading can do.
+31. **A note that promises a case for a phase that has passed is worse than no
+    note.** Read when the drawing's own deferred cases were put back. Two test
+    files carried a head note listing cases waiting on a later phase, which is
+    the rule [reading 22](#what-the-source-said-that-the-plan-did-not) set. Four
+    of those cases were waiting on Phases 4 and 12, both long past, and the
+    notes still read "arrives in Phase 12". The notes were true when written and
+    nothing re-reads them, so the debt went quiet exactly where the rule was
+    meant to keep it loud. All four are back, with the two this phase owed. The
+    general reading: **a phase that closes a deferred case re-reads every note
+    in the file it is editing**, because a note naming a phase number is the
+    one kind of comment that expires.
 
 
 ## What this page does not decide

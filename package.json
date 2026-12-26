@@ -10,7 +10,16 @@
   "exports": {
     ".": "./js/index.js",
     "./environment": "./js/environment/index.js",
+    "./drawing": "./js/world-view.js",
     "./schemas/environment.schema.json": "./schemas/environment.schema.json"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
   },
   "files": [
     "js/",

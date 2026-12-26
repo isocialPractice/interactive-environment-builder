@@ -6,29 +6,34 @@ import {
     matchEdges, matchWater, seamBand, waterSurface,
     tileSeed, SEAM_BLEND, readColor, paint
 } from '../js/environment/elements.js';
+import { animateWater } from '../js/water.js';
+import { updateNormals } from '../js/terrain-normals.js';
+import { buildEnvironment, getEnvironment } from '../js/environment/presets.js';
+import { footprintWeight } from '../js/environment/footprints.js';
 
 /**
- * Six cases of the host's own version of this file are not here yet, each
- * waiting on a module a later phase brings:
+ * Every case of the host's own version of this file is here now, bar two.
  *
- * - `the band a join records lights the tile as a whole pass would` reads
- *   `updateNormals`, which is the drawing layer's - Phase 13.
- * - `two settled tiles agree about the water they share` reads `animateWater`,
- *   also Phase 13. A reduced form of it is here: the two tiles are held to
- *   agree about the water itself, and what is drawn from it comes back with the
- *   drawing. The same `animateWater` reading is dropped from `a surface built
- *   without an `alone`...`, which is otherwise whole.
- * - `a footprinted placement lands at the same canvas coordinate on every
- *   tile`, `a footprint over the canvas edge is continuous across the seam
- *   between tiles` and `anything worked out from the ground is worked out on
- *   the tile it is drawn on` all build a world from a preset - Phase 4. The
- *   footprints they are drawn through come back with them.
+ * Six were waiting on a module a later phase brought, and Phase 13 closed all
+ * six. Two are its own: `the band a join records lights the tile as a whole
+ * pass would` reads `updateNormals`, and `two settled tiles agree about the
+ * water they share` reads `animateWater` - the second was here in a reduced
+ * form that held the surface's own members and not what is drawn from them, and
+ * it now holds both, as does `a surface built without an `alone`...`.
  *
- * Two more are gone rather than waiting. `the square a tile covers is the
- * square the API says it covers` and `a world nobody placed is the square in
- * the middle` read the host's own API contract, which is not this package's;
- * what they hold about a field is held by `a field laid somewhere else covers
- * the square it was laid on`, through `fieldBounds`.
+ * The other three were Phase 4's to bring back and were still missing at the
+ * end of Phase 12: `a footprinted placement lands at the same canvas coordinate
+ * on every tile`, `a footprint over the canvas edge is continuous across the
+ * seam between tiles` and `anything worked out from the ground is worked out on
+ * the tile it is drawn on` build a world from a preset through the footprints,
+ * both of which arrived in Phases 4 and 7. A note that says a case arrives with
+ * a phase that has passed is worse than no note, so they are here.
+ *
+ * Two are gone rather than waiting. `the square a tile covers is the square the
+ * API says it covers` and `a world nobody placed is the square in the middle`
+ * read the host's own API contract, which is not this package's; what they hold
+ * about a field is held by `a field laid somewhere else covers the square it
+ * was laid on`, through `fieldBounds`.
  */
 
 const SIZE = 4000;
@@ -392,6 +397,118 @@ test('the band is the strip beside the join rather than the whole tile', () => {
     assert.ok(marked < here.count / 10, 'which is a strip of the tile rather than most of it');
 });
 
+/** One square of an assembly with peaks on it, which is ground a join has to close. */
+function peaked(x, z) {
+    const field = tile(x, z);
+    applyElement(field,
+        { type: 'mountain', config: { count: 8, height: [160, 420], radius: [500, 1100] } },
+        createRandom(tileSeed(7, x, z)));
+    return field;
+}
+
+/**
+ * A plane grid over a field, as the arrays a renderer holds it in: three
+ * numbers a vertex, three index entries a face, in the row-by-row order
+ * `PlaneGeometry` lays a plane out in and the field is written in.
+ */
+function planeOver(field) {
+    const { stride, step, count } = field;
+    const segments  = stride - 1;
+    const positions = new Float32Array(count * 3);
+    const index     = new Uint32Array(segments * segments * 6);
+
+    for (let v = 0; v < count; v++) {
+        positions[v * 3]     = (v % stride) * step;
+        positions[v * 3 + 1] = field.height[v];
+        positions[v * 3 + 2] = Math.floor(v / stride) * step;
+    }
+
+    let write = 0;
+    for (let row = 0; row < segments; row++) {
+        for (let col = 0; col < segments; col++) {
+            const a = row * stride + col;
+            const b = (row + 1) * stride + col;
+            const c = (row + 1) * stride + col + 1;
+            const d = row * stride + col + 1;
+
+            index[write++] = a; index[write++] = b; index[write++] = d;
+            index[write++] = b; index[write++] = c; index[write++] = d;
+        }
+    }
+
+    return { positions, index };
+}
+
+/**
+ * The band a real join records is wide enough to light the tile as a pass over
+ * the whole of it would have.
+ *
+ * `test/terrain-normals.test.js` pins the other half of this - that
+ * `updateNormals` over a band agrees with Three.js's own arithmetic over the
+ * whole mesh - against a band the test writes itself. What is pinned here is
+ * the join's end of it: that the strip `applySeams` actually marks is the strip
+ * the lighting needs, so the two halves cannot drift apart while each goes on
+ * agreeing with its own idea of a band.
+ *
+ * The comparison is against the same pass with every vertex marked, which is a
+ * whole-mesh pass by construction, so a band too narrow by even its rim reads
+ * as a difference.
+ */
+test('the band a join records lights the tile as a whole pass would', () => {
+    // Peaked rather than plain: the base is noise read off the world and runs
+    // on across a join already, so two tiles shaped on nothing else agree there
+    // and the join moves no ground at all. What a join actually closes is what
+    // an element drew up to one tile's edge, so that is what this is laid on.
+    const here = peaked(0, 0);
+    const east = peaked(1, 0);
+
+    // Lit once as the generator drew it, which is what `buildMesh` leaves on a
+    // tile before anything is laid beside it.
+    const mesh = planeOver(here);
+    const lit  = new Float32Array(here.count * 3);
+    updateNormals({ ...mesh, normals: lit, moved: new Uint8Array(here.count).fill(1) });
+
+    const before = here.height.slice();
+    assert.ok(matchEdges([here, east]) > 0, 'the join should have been settled');
+
+    let shifted = 0;
+    for (let v = 0; v < here.count; v++) if (Math.abs(here.height[v] - before[v]) > 1e-3) shifted++;
+    assert.ok(shifted > 0, 'and should have moved some ground, or there is nothing to light again');
+
+    const moved = seamBand(here);
+    assert.ok(moved, 'and recorded which vertices it moved');
+
+    // The ground is written again whole and the band alone is lit again, which
+    // is the order `redrawTile` does it in.
+    const settled = planeOver(here);
+    const strip   = lit.slice();
+    assert.ok(updateNormals({ ...settled, normals: strip, moved }) > 0, 'the band should have been lit');
+
+    const whole = new Float32Array(here.count * 3);
+    updateNormals({ ...settled, normals: whole, moved: new Uint8Array(here.count).fill(1) });
+
+    let differing = 0;
+    for (let i = 0; i < whole.length; i++) {
+        if (Math.abs(strip[i] - whole[i]) > 1e-6) differing++;
+    }
+    assert.equal(differing, 0, 'the strip is lit as the whole plane would have lit it');
+
+    // And the comparison has teeth: a band one vertex narrower leaves the rim
+    // of it lit for ground that has since moved.
+    const narrow = lit.slice();
+    const short  = Uint8Array.from(moved);
+    for (let v = 0; v < here.count; v++) {
+        if (here.stride - 1 - v % here.stride === SEAM_BLEND - 1) short[v] = 0;
+    }
+    updateNormals({ ...settled, normals: narrow, moved: short });
+
+    let missed = 0;
+    for (let i = 0; i < whole.length; i++) {
+        if (Math.abs(narrow[i] - whole[i]) > 1e-6) missed++;
+    }
+    assert.ok(missed > 0, 'or a band too narrow would read as lit correctly too');
+});
+
 // --- The water across a join ----------------------------------------------
 
 /** One square of an assembly, flooded to a level the whole assembly shares. */
@@ -427,6 +544,17 @@ function sharedWater(here, there) {
     return { first, second, pairs };
 }
 
+/** What `animateWater` writes for one vertex of a surface: its height and its colour. */
+function drawn(surface, at, time) {
+    const positions = new Float32Array(surface.vertices[surface.count - 1] * 3 + 3);
+    const colors    = new Float32Array(positions.length);
+
+    animateWater(surface, time, { positions, colors });
+
+    const to = surface.vertices[at] * 3;
+    return { height: positions[to + 1], color: [colors[to], colors[to + 1], colors[to + 2]] };
+}
+
 test('a surface records which of its vertices are on the outside of the field', () => {
     const field   = flooded(0, 0);
     const surface = waterSurface(field);
@@ -453,9 +581,11 @@ test('a surface records which of its vertices are on the outside of the field', 
  * *on* the field is a different vertex on each side of the line - and whatever
  * draws the water scales both the swell and the glint by what it works out.
  *
- * Held here on the surface rather than on what is drawn from it: every member a
- * shared place carries has to be the same member on both sides of the join. The
- * drawing's own half of this comes back in Phase 13.
+ * Held on the surface and on what is drawn from it: every member a shared place
+ * carries has to be the same member on both sides of the join, and the swell
+ * and the glint drawn from those members have to come out the same there too.
+ * The host's own case held the second half alone; the first came here in Phase
+ * 7 without it, and this is both.
  */
 test('two settled tiles agree about the water they share', () => {
     const here = flooded(0, 0);
@@ -480,6 +610,22 @@ test('two settled tiles agree about the water they share', () => {
         for (let c = 0; c < 3; c++) {
             assert.ok(Math.abs(first.color[pair.here * 3 + c] - second.color[pair.there * 3 + c]) < 1e-5,
                 'and is the same colour from either side');
+        }
+    }
+
+    // And what is drawn from those members, which is the host's own half of
+    // this case: the swell and the glint are a function of the place and the
+    // moment, so two tiles that agree about a place draw it alike.
+    const time = 7.25;
+    for (const pair of pairs) {
+        const left  = drawn(first, pair.here, time);
+        const right = drawn(second, pair.there, time);
+
+        assert.ok(Math.abs(left.height - right.height) < 1e-5,
+            `the same water is drawn at ${left.height} on one tile and ${right.height} on the other`);
+        for (let c = 0; c < 3; c++) {
+            assert.ok(Math.abs(left.color[c] - right.color[c]) < 1e-5,
+                `and in ${left.color} against ${right.color}`);
         }
     }
 });
@@ -593,8 +739,11 @@ test('a surface built without an `alone` is passed over rather than settled from
         assert.ok(Number.isFinite(first.open[pair.here]),
             `the shared place at ${first.x[pair.here]}, ${first.z[pair.here]} keeps a finite openness`);
         assert.ok(Number.isFinite(second.open[pair.there]));
+        assert.ok(Number.isFinite(drawn(first, pair.here, 7.25).height),
+            'so the swell it is drawn with is a height rather than a NaN');
+        assert.ok(Number.isFinite(drawn(second, pair.there, 7.25).height));
         assert.ok(Number.isFinite(first.rest[pair.here]),
-            'so the swell it will be drawn with is a height rather than a NaN');
+            'and the line it rests at is a height too');
         assert.ok(Number.isFinite(second.rest[pair.there]));
     }
 
@@ -757,4 +906,130 @@ test('a block laid a tile at a time leaves no join unsettled', () => {
     assert.equal(agreed, asDrawn.shared, 'over the same shared places either way');
     assert.ok(drift < 1e-6,
         `a place the block laid settled ${drift} away from what its nine surfaces make of it`);
+});
+
+// --- The built tile as a pattern -------------------------------------------
+
+/**
+ * One tile of a world built from footprinted placements, laid the way the
+ * terrain lays one: its own place in the grid, its own seed, the same
+ * placements on every tile.
+ */
+function builtTile(x, z, elements, base) {
+    const blank = getEnvironment('blank-canvas');
+    return buildEnvironment(blank, {
+        size: SIZE, segments: SEGMENTS,
+        originX: x * SIZE, originZ: z * SIZE,
+        seed: tileSeed(blank.seed, x, z),
+        elements,
+        ...(base ? { base } : {})
+    });
+}
+
+/** Every vertex index a placement left at exactly a height, which is where it covered fully. */
+function coveredAt(field, height) {
+    const found = [];
+    for (let i = 0; i < field.count; i++) if (Math.abs(field.height[i] - height) < 1e-3) found.push(i);
+    return found;
+}
+
+/**
+ * The test the plan calls the one worth writing first. A placement is held in
+ * the canvas's frame, so it lands at the same canvas coordinate on every tile -
+ * the built tile is the pattern the world repeats rather than an island in the
+ * middle of it.
+ */
+test('a footprinted placement lands at the same canvas coordinate on every tile', () => {
+    // The sea through a region, as a clip - weighed as a footprint is, and
+    // settling nothing, so it fills the same vertices to the same height on
+    // every tile whatever the ground under them.
+    const flood = { type: 'water', config: { level: 600, flatten: 1 },
+        clip: { kind: 'disc', x: 800, z: -600, radius: 500, feather: 0 } };
+
+    const home = coveredAt(builtTile(0, 0, [flood]), 600);
+    assert.ok(home.length > 0, 'the placement should cover something on the home tile');
+
+    for (const [x, z] of [[4, -2], [-3, 5], [1, 0]]) {
+        assert.deepEqual(coveredAt(builtTile(x, z, [flood]), 600), home,
+            `the tile at ${x},${z} should be covered at the same vertices as the home tile`);
+    }
+});
+
+/**
+ * And the pattern meets itself. A region over the east edge of the canvas is
+ * the same region at the west edge of the next tile along, so the ground at the
+ * seam the two share is the same ground from either side of it.
+ */
+test('a footprint over the canvas edge is continuous across the seam between tiles', () => {
+    const flood = { type: 'water', config: { level: 600, flatten: 1 },
+        clip: { kind: 'disc', x: SIZE / 2, z: 200, radius: 900, feather: 300 } };
+
+    const east = builtTile(0, 0, [flood]);
+    const west = builtTile(1, 0, [flood]);
+
+    const leaving  = edge(east, 'maxX');
+    const arriving = edge(west, 'minX');
+
+    let raised = 0;
+    for (let line = 0; line < leaving.length; line++) {
+        assert.ok(Math.abs(leaving[line].height - arriving[line].height) < 1e-3,
+            `the seam steps at row ${line}: ${leaving[line].height} against ${arriving[line].height}`);
+        if (leaving[line].height > 300) raised++;
+    }
+    assert.ok(raised > 0, 'the region should reach the seam and raise the ground at it');
+
+    // And the far side of the seam is raised at all only because the region
+    // carries across: the next tile's west edge is outside the disc as drawn.
+    assert.equal(footprintWeight(flood.clip, -SIZE / 2, 200), 0,
+        'with no wrap the next tile would have had nothing at its west edge');
+});
+
+/**
+ * Each tile is generated from its own seed, so the ground under a canvas
+ * coordinate is different on every tile - and an element reading the ground
+ * reads the tile it lands on. Water fills what is under its level on each
+ * tile's own ground, so where it fills differs from tile to tile inside the
+ * very same footprint.
+ */
+test('anything worked out from the ground is worked out on the tile it is drawn on', () => {
+    // Ground with relief, and a level taken from the two tiles' own ground so
+    // it cuts across both of them - Blank Canvas is too flat for a level to
+    // tell two tiles apart.
+    const relief = { maxHeight: 480, scale: 3.5 };
+    const places = [[0, 0], [2, -1]];
+    const footprint = { kind: 'rect', x: 0, z: 0, width: 3000, depth: 3000, angle: 0, corner: 0, feather: 0 };
+    const covered = (field, i) =>
+        footprintWeight(footprint, fieldX(field, i) - field.originX, fieldZ(field, i) - field.originZ, SIZE) === 1;
+
+    const bares = places.map(([x, z]) => builtTile(x, z, [], relief));
+    const heights = bares.flatMap(bare => [...bare.height].filter((_, i) => covered(bare, i))).sort((a, b) => a - b);
+    const level = heights[Math.floor(heights.length / 2)];
+    const pool = { type: 'water', config: { level, flatten: 1 }, clip: footprint };
+
+    const filled = [];
+    places.forEach(([x, z], at) => {
+        const bare  = bares[at];
+        const built = builtTile(x, z, [pool], relief);
+        const raised = new Set();
+        let left = 0;
+
+        for (let i = 0; i < built.count; i++) {
+            if (!covered(built, i)) continue;
+
+            const own = bare.height[i];
+            const expected = own < level ? level : own;
+            assert.ok(Math.abs(built.height[i] - expected) < 1e-3,
+                `tile ${x},${z} vertex ${i}: ground ${own} should fill to ${expected}, not ${built.height[i]}`);
+            if (own < level) raised.add(i);
+            else left++;
+        }
+
+        assert.ok(raised.size > 0 && left > 0,
+            `the level ${level} should cut across tile ${x},${z}: ${raised.size} under it, ${left} over it`);
+        filled.push(raised);
+    });
+
+    const [home, away] = filled;
+    const same = home.size === away.size && [...home].every(i => away.has(i));
+    assert.equal(same, false, 'two tiles with their own ground should fill different vertices');
 });

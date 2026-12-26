@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawing check</title>
+<style>
+    body { margin: 0; background: #11161c; color: #cfd8e3; font: 14px/1.5 system-ui, sans-serif; }
+    main { padding: 16px; }
+    canvas { display: block; border: 1px solid #2b3642; margin-bottom: 12px; }
+    pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+    <h1>Drawing check</h1>
+    <canvas id="mine" width="640" height="400"></canvas>
+    <canvas id="theirs" width="640" height="400"></canvas>
+    <pre id="said">drawing...</pre>
+</main>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+/*
+ * The scratch page `tools/draw-check.mjs` drives.
+ *
+ * It draws one world through this package's own drawing, and - when the server
+ * was given a `--host` to mount at `/host/` - the same world through the
+ * drawing this package was lifted out of, with the same camera and the same
+ * size of frame. Then it compares the two pixel by pixel and posts what it
+ * found back to the server.
+ *
+ * Both sides take `three` from the import map above, at the version the host's
+ * own page pins, which is the arrangement `docs/host.md` describes for a page
+ * with no build step.
+ */
+import * as THREE from 'three';
+
+const said = document.getElementById('said');
+const WORLD = new URL(location.href).searchParams.get('world') ?? 'highlands';
+const PHASE = Number(new URL(location.href).searchParams.get('phase') ?? 0.5);
+
+/**
+ * The camera both sides are drawn through: the builder's own hold over a
+ * canvas, which is where a host puts it and so where a picture of a canvas is
+ * taken from. `canvasCamera` says where it stands, `canvasFarPlane` how far it
+ * has to see, and `CANVAS_FOG` how much of the world's haze is left in front of
+ * it - a canvas is looked at through 6% of it, or the hold would be looking at
+ * nothing but sky.
+ */
+const { canvasCamera, canvasFarPlane, CANVAS_FOG } = await import('/js/build-camera.js');
+
+function cameraOver(size) {
+    const { position, target } = canvasCamera(size);
+    const camera = new THREE.PerspectiveCamera(55, 640 / 400, 10, canvasFarPlane(size));
+    camera.position.set(position.x, position.y, position.z);
+    camera.lookAt(target.x, target.y, target.z);
+    camera.updateMatrixWorld(true);
+    return camera;
+}
+
+/** Draws a scene onto a canvas and hands back its pixels. */
+function shoot(canvas, scene, camera) {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(640, 400, false);
+    renderer.render(scene, camera);
+
+    const gl = renderer.getContext();
+    const pixels = new Uint8Array(640 * 400 * 4);
+    gl.readPixels(0, 0, 640, 400, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return { pixels, info: renderer.info.render, renderer };
+}
+
+/** How alike two frames are: the mean difference, the worst, and the share that differ at all. */
+function compare(a, b) {
+    let total = 0;
+    let worst = 0;
+    let differing = 0;
+
+    for (let i = 0; i < a.length; i += 4) {
+        let most = 0;
+        for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(a[i + c] - b[i + c]));
+        total += most;
+        worst = Math.max(worst, most);
+        if (most > 2) differing++;
+    }
+
+    const pixels = a.length / 4;
+    return {
+        meanDifference: Number((total / pixels).toFixed(4)),
+        worstDifference: worst,
+        differingPixels: differing,
+        differingShare: Number((differing / pixels).toFixed(6))
+    };
+}
+
+/** True for a frame that is not simply the sky: something was actually drawn into it. */
+function hasGround(pixels) {
+    const seen = new Set();
+    for (let i = 0; i < pixels.length; i += 4 * 97) {
+        seen.add(`${pixels[i] >> 4},${pixels[i + 1] >> 4},${pixels[i + 2] >> 4}`);
+    }
+    return seen.size > 3;
+}
+
+const report = { world: WORLD, phase: PHASE, errors: [] };
+window.addEventListener('error', (e) => report.errors.push(String(e.message)));
+
+try {
+    // --- This package's own drawing ---------------------------------------
+    const { drawWorld } = await import('/js/world-view.js');
+
+    const mine = new THREE.Scene();
+    const drawn = drawWorld(mine, { environment: WORLD, canvas: true, fog: CANVAS_FOG });
+    drawn.sky.setPhase(PHASE);
+    drawn.terrain.updateWater(0, drawn.sky.getDaylight());
+
+    const camera = cameraOver(drawn.terrain.size);
+    drawn.update(0, camera);
+    const ours = shoot(document.getElementById('mine'), mine, camera);
+
+    report.size = drawn.terrain.size;
+    report.tiles = drawn.terrain.tiles.size;
+    report.calls = ours.info.calls;
+    report.triangles = ours.info.triangles;
+    report.drewGround = hasGround(ours.pixels);
+    report.strips = drawn.terrain.strips().length;
+    report.canvas = drawn.canvas;
+
+    // And the handle gives it all back.
+    drawn.dispose();
+    report.disposed = mine.children.length;
+
+    // --- The drawing it was lifted out of, where it is served --------------
+    const served = await fetch('/host/js/terrain.js', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+    report.comparedWithHost = served;
+
+    if (served) {
+        const [{ Terrain }, { Sky }, { Weather }] = await Promise.all([
+            import('/host/js/terrain.js'),
+            import('/host/js/sky.js'),
+            import('/host/js/weather.js')
+        ]);
+
+        const theirs = new THREE.Scene();
+        const sky = new Sky(theirs);
+        const weather = new Weather(theirs, sky);
+        const terrain = new Terrain(theirs, WORLD, {});
+        terrain.setCanvas(true);
+        terrain.setEnvironment(WORLD, {});
+        sky.setPhase(PHASE);
+        sky.setFogDensity(CANVAS_FOG);
+        terrain.updateWater(0, sky.getDaylight());
+
+        const hostCamera = cameraOver(terrain.size);
+        sky.update(0);
+        weather.update(0, hostCamera, PHASE);
+
+        const host = shoot(document.getElementById('theirs'), theirs, hostCamera);
+        report.hostSize = terrain.size;
+        report.hostTiles = terrain.tiles.size;
+        report.hostCalls = host.info.calls;
+        report.hostTriangles = host.info.triangles;
+        Object.assign(report, compare(ours.pixels, host.pixels));
+    }
+
+    report.ok = report.errors.length === 0 && report.drewGround === true;
+} catch (error) {
+    report.ok = false;
+    report.errors.push(`${error?.name ?? 'Error'}: ${error?.message ?? error}`);
+}
+
+said.textContent = JSON.stringify(report, null, 2);
+await fetch('/report', { method: 'POST', body: JSON.stringify(report) });
+</script>
+</body>
+</html>

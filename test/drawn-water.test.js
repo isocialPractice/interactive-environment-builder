@@ -9,28 +9,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     createField, cloneField, applyElement, waterSurface, clearStripGround, fieldX, fieldZ, readColor,
-    STRIP_FREEBOARD
+    STRIP_FREEBOARD, getElement
 } from '../js/environment/elements.js';
 import {
     applyFootprintedElement, settleFromFootprint, bankMeasure, strokeWays, WATER_SINK, SNOW_UNDER
 } from '../js/environment/footprinted.js';
 import { footprintSampler, placeFootprint, combineFootprints } from '../js/environment/footprints.js';
+import { WAVE } from '../js/water.js';
+import { panelRanges } from '../js/build-panel.js';
 
 /**
- * Twenty-two of the source's twenty-four cases. The two left out each read a
- * figure a module still to come carries, and neither is dropped quietly:
+ * All twenty-four of the source's cases. Two were left out when this file came
+ * across, each reading something a later module carries, and both are back:
  *
  * - **"a stroke over a seam rests at a line either side of it that steps less
  *   than the swell is high"** holds the step across a tile seam against
- *   `WAVE.amplitude`, which is how high the water is drawn swelling. That is
- *   the sea's own drawing and arrives with it in Phase 13, where this case goes
- *   back beside it. There is no figure of the package's own to hold it against
- *   in the meantime: the line itself is level across the seam, which the case
- *   above this one already holds, and the swell is the only thing the step is
- *   allowed to be as large as.
+ *   `WAVE.amplitude`, which is how high the water is drawn swelling. The swell
+ *   came with the sea's own drawing in Phase 13, and the case is back beside
+ *   it.
  * - **"a drawn batch picked again shows none of what its strokes settle"**
- *   reads the rows through `panelRanges`, which is `js/build-panel.js`'s and
- *   arrives in Phase 12.
+ *   reads the rows through `panelRanges`, which is `js/build-panel.js`'s. That
+ *   module arrived in Phase 12 and the case was still missing at the end of it,
+ *   so Phase 13 put it back while it was closing the one above.
  */
 
 const SIZE = 8000;
@@ -303,9 +303,25 @@ test('the line is worked out on each tile, from that tile\'s own ground under th
     assert.ok(near(high.water.line[at] - low.water.line[at], 500, 1), 'the same stroke on ground 500 higher rests 500 higher');
 });
 
-// `a stroke over a seam rests at a line either side of it that steps less than
-// the swell is high` waits for the swell, which the sea's drawing carries - see
-// the note at the head of this file.
+test('a stroke over a seam rests at a line either side of it that steps less than the swell is high', () => {
+    // One ground running on across the seam, sampled as two tiles side by side.
+    const fall = (x, z) => 200 + 0.1 * z - 0.002 * x;
+    const over = { kind: 'stroke', points: [[SIZE / 2 - 2000, 0], [SIZE / 2 + 2000, 0]], stamp: { width: 800, depth: 400, corner: 0 } };
+    const west = ground(fall);
+    const east = ground(fall, { originX: SIZE });
+    applyFootprintedElement(west, { ...WATER, footprint: over });
+    applyFootprintedElement(east, { ...WATER, footprint: over });
+
+    let compared = 0;
+    for (const z of [-160, -80, 0, 80, 160]) {
+        const leaving = west.water.line[vertexAt(west, SIZE / 2, z)];
+        const arriving = east.water.line[vertexAt(east, -SIZE / 2, z)];
+        assert.ok(Number.isFinite(leaving) && Number.isFinite(arriving));
+        assert.ok(Math.abs(leaving - arriving) < WAVE.amplitude, `at ${z}: ${leaving.toFixed(2)} against ${arriving.toFixed(2)}`);
+        compared++;
+    }
+    assert.equal(compared, 5);
+});
 
 test('drawn water at part density is pools: no line and no cut where the noise says dry', () => {
     const bare = ground(SLOPE);
@@ -373,5 +389,9 @@ test('snow drawn along a valley floor is still deepest in its middle, where the 
     assert.ok(middle[0] > readColor(bare, vertexAt(bare, 0, 0))[0] + 0.3);
 });
 
-// `a drawn batch picked again shows none of what its strokes settle or its body
-// does not read` reads the rows through the dock, and waits for Phase 12.
+test('a drawn batch picked again shows none of what its strokes settle or its body does not read', () => {
+    const footprint = placeFootprint(STREAM);
+    assert.deepEqual(Object.keys(panelRanges({ type: 'water', config: {}, footprint })), ['color', 'density']);
+    assert.deepEqual(Object.keys(panelRanges({ type: 'snow', config: {}, footprint })), ['coverage', 'slope', 'color', 'density']);
+    assert.deepEqual(Object.keys(panelRanges({ type: 'water', config: {} })), Object.keys(getElement('water').ranges), 'the sea keeps all its own');
+});

@@ -15,16 +15,16 @@ back, with the renderer supplied by the game.
    cd interactive-environment-builder
    ```
 
-2. **Install.** Nothing to install. The package declares no runtime dependency
-   and a game supplies its own renderer, so Node.js 20 or later is all that is
-   needed to run it here.
+2. **Install.** Nothing to install. The package declares no runtime dependency,
+   and the renderer it draws with is an optional peer a game supplies, so
+   Node.js 20 or later is all that is needed to run it here.
 3. **Run.** Run the test suite:
 
    ```shell
    npm test
    ```
 
-   It reports `pass 1160` and `fail 0`.
+   It reports `pass 1297` and `fail 0`.
 
 4. **Check it works.** Ask the package's entry for its version:
 
@@ -40,8 +40,9 @@ back, with the renderer supplied by the game.
 | --- | --- |
 | `@isocialpractice/interactive-environment-builder` | The builder: what a game imports to open the editor. |
 | `@isocialpractice/interactive-environment-builder/environment` | The environment runtime: what a game's own API reads a built world through. |
+| `@isocialpractice/interactive-environment-builder/drawing` | The drawing: one call that turns a world into a scene. The only entry of the three that needs a renderer. |
 
-Both are plain ES modules with no build step.
+All three are plain ES modules with no build step.
 
 ## Pages
 

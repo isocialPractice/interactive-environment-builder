@@ -219,6 +219,36 @@ file. The format is based on
   vocabulary a declared screen's rows are drawn in - a value stepped along its
   settings or over a span of numbers, a box, and the way out - which is all they
   wanted of a game's own settings screen.
+- The drawing: what turns a built world into a scene. The ground, as one mesh a
+  tile over an endless grid of them, with every join between two tiles closed
+  and lit again over the band it moved rather than over the whole tile; the
+  objects a tile stands, instanced a recipe at a time with the roads draped
+  over the ground under them; the models a player loaded, read through the
+  renderer's own loaders; the sky, the fog, the sun walking the day's arc and
+  the fill under it; and the weather over all of it - a cloud deck, rain that
+  follows the view, and lightning, every texture of it drawn on a canvas rather
+  than fetched.
+- A third entry, `/drawing`, and one call behind it: a game hands over a scene
+  and a world and gets back the three of those standing in it and wired to each
+  other, with one call a frame, one to follow a player across the world, one for
+  each of the conditions a world outranks a game's settings with, and one that
+  gives every bit of it back. A game that draws worlds of its own uses the three
+  separately, or none of them.
+- The renderer as an **optional** peer dependency, named by its bare name and
+  never shipped: a game installs it or resolves it in a page's import map, and
+  a game that only reads worlds installs nothing at all. The suite runs with
+  nothing installed, which is why the six modules that name the renderer are
+  held by reading them in Node and drawn for real in a headless browser by
+  `tools/draw-check.mjs`.
+- Three more cuts into the support layer, which closes the last of the six the
+  boundary page named: the endless tile grid a world is laid on, the light at an
+  hour and the sun's place in it, and the arithmetic of the deck, the rain and
+  the strikes. Each had come half across with the world's own conditions and is
+  whole now, with the drawing that reads the rest.
+- A static server and a drawing check in `tools/`, neither run by the suite: the
+  server has a second read-only root, so the check can draw one world through
+  this package and the same world through the code it was lifted out of and
+  compare the two frames pixel by pixel.
 
 ### Fixed
 
@@ -228,3 +258,10 @@ file. The format is based on
   somewhere its people walk or drive had a row that could read nothing but its
   two ends. Fifty feet is the builder's own band's step alone now, and a kind's
   own band is stepped off its own bounds.
+- Four test cases that had been deferred to a phase and were still missing after
+  it: three that build a world from a preset through its footprints, and one
+  that reads a placement's rows through the dock. Each file's head note said
+  the case arrived with a phase that had already passed, which is the one kind
+  of comment that expires, so both notes were read again and both are true now.
+- An import of the rain box that was never read, in the layer that draws the
+  rain. It did not come across.

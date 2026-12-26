@@ -131,6 +131,10 @@ export const FLAT_LAYERS = Object.freeze({
   'water.js': 'draw',
   'weather.js': 'draw',
   'world-record.js': 'draw',
+  // The one call that draws a world, which is the three above wired to each
+  // other. Written new here: the host this package was lifted out of does the
+  // wiring inside its own main.js.
+  'world-view.js': 'draw',
 });
 
 const slash = (p) => p.split(sep).join('/');

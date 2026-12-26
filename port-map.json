@@ -489,21 +489,21 @@
     },
     {
       "from": "js/day-night.js",
-      "to": "js/support/day-cycle.js",
+      "to": "js/support/day-cycle.js#CYCLE_LENGTH, CYCLE_START, wrapPhase, clockAt",
       "kind": "module",
       "phase": 7,
       "version": "c8a4673668dd0eccd2d3afd522ba8f6db90c3c7b",
       "disposition": "re-export",
-      "note": "Cut from the host's own day cycle: `CYCLE_LENGTH`, `CYCLE_START`, `wrapPhase` and `clockAt`, which is the clock `js/world-conditions.js` reads. The sun a sky places and the colours a day is lit in come with the drawing; the cycle the game runs while it is played stays with the host."
+      "note": "Cut from the host's own day cycle: `CYCLE_LENGTH`, `CYCLE_START`, `wrapPhase` and `clockAt`, which is the clock `js/world-conditions.js` reads. The sun a sky places and the colours a day is lit in come with the drawing; the cycle itself came with them in Phase 13, which reading 29 on the boundary page explains."
     },
     {
       "from": "js/weather-math.js",
-      "to": "js/support/precipitation.js",
+      "to": "js/support/precipitation.js#PRECIPITATION, DEFAULT_PRECIPITATION, PRECIPITATION_IDS, isPrecipitationId",
       "kind": "module",
       "phase": 7,
       "version": "6a50a373da6bca3443408cb75515ed0a30dc2735",
       "disposition": "re-export",
-      "note": "Cut from the host's own weather arithmetic: the three conditions, their counts, the default and the predicate - the vocabulary `js/world-conditions.js` and the file reader read. The rain box, the cloud deck, the strikes and the flash come with the drawing or stay with the host."
+      "note": "Cut from the host's own weather arithmetic: the three conditions, their counts, the default and the predicate - the vocabulary `js/world-conditions.js` and the file reader read. The rain box, the cloud deck, the strikes and the flash came with the drawing in Phase 13, which is the rest of the module."
     },
     {
       "from": "js/units.js",
@@ -1053,11 +1053,200 @@
       "version": "ee7e370d5d8b1cafcbd5b0c624c1a409010de34a",
       "disposition": "keep",
       "note": "Twenty-two of the source's sixty-two cases, with two of the package's own. Thirty-one draw a list into the document through a class that arrives in Phase 14, eleven are the rows of a start screen and a pause screen, and two hold the walk's keys against a flight model - all of which stay with the game, whose file keeps its place. Four pairs of the twenty read better as one case here and are merged. The two written: why the eight walking keys are those eight, and the builder's own four surfaces each walked as one list."
+    },
+    {
+      "from": "js/world-tiles.js",
+      "to": "js/support/tiles.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "26769011164a88b89e54ff907b48ae56ec556509",
+      "disposition": "re-export",
+      "note": "The arithmetic of the endless grid a world is laid on, whole: all thirteen names, every one unchanged. Phase 2 had it as one number a host passes and reading 3 corrected that to a whole module; this is that module. It is in the support layer because both sides read it - the drawing lays tiles on it, and `js/build-camera.js` carries a figure of its own for the reach over it, which reading 21 keeps a host option. The simulator keeps the file for `TILE_REACH`, which its `main.js` and its camera read, and re-exports it. Six flight words came out of its prose and none out of its code."
+    },
+    {
+      "from": "js/day-night.js",
+      "to": "js/support/day-cycle.js#DAY_STOPS, SUN_DISTANCE, NIGHT_ELEVATION, createDayNight, advanceDayNight, daylightAt, sunPositionAt",
+      "kind": "module",
+      "phase": 13,
+      "version": "c8a4673668dd0eccd2d3afd522ba8f6db90c3c7b",
+      "disposition": "re-export",
+      "note": "The rest of the day cycle, beside the four `js/world-conditions.js` read from Phase 7, which makes the module whole here. Reading 29 on the boundary page explains why: the cycle is read by `js/sky.js`, and a world's own conditions name the hour and whether the day turns, so a sky that could not turn a day would leave every host writing a clock this package already describes. The simulator publishes `./day-night` from its own API, so its file stays and re-exports."
+    },
+    {
+      "from": "js/weather-math.js",
+      "to": "js/support/precipitation.js#PRECIPITATION_MOST, precipitationAt, the rain, the deck, the strikes, the hour and the flash",
+      "kind": "module",
+      "phase": 13,
+      "version": "6a50a373da6bca3443408cb75515ed0a30dc2735",
+      "disposition": "re-export",
+      "note": "The rest of the weather arithmetic, beside the four names Phase 7 brought for a world's conditions, which makes the module whole here. Reading 29 explains why: with the sky and the weather both the package's under D8, nothing left in the module is read by the simulator alone. `RAIN_BOX` is exported and no longer imported by the drawing - it was imported and never read in the source's own `js/weather.js`."
+    },
+    {
+      "from": "js/world-record.js",
+      "to": "js/world-record.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "e8f0b8549309b5b630f9cc71f6265ab6ed44d4a7",
+      "disposition": "remove",
+      "note": "The record a terrain keeps of the world it built, and the comparison it exists for. Both names across unchanged; one field renamed, `runway` to `strip`, which is the ask for a strip rather than the element's id - the id is still `runway` wherever a world file carries it."
+    },
+    {
+      "from": "js/ground-material.js",
+      "to": "js/ground-material.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "502b3df0a4c5f90ae04744b38bd84aac71dd5aa5",
+      "disposition": "remove",
+      "note": "The ground's colour held to 0 and 1 before it is lit, as a string edit on the chunk `three` compiles. All five names across unchanged, and not one flight word in it to take out."
+    },
+    {
+      "from": "js/terrain-normals.js",
+      "to": "js/terrain-normals.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "8f6050c861b8cec14fbb4392c4d7a1110ba565ae",
+      "disposition": "remove",
+      "note": "Vertex normals recomputed over the band a join moved rather than over a whole tile. One name, unchanged. The two `plane`s in it are a flat grid of vertices."
+    },
+    {
+      "from": "js/water.js",
+      "to": "js/water.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "dc8f1369e20bad03afad4db6f746262c2d9869f2",
+      "disposition": "re-export",
+      "note": "The swell a world's water rides on and the light it throws back. All six names across unchanged. The simulator publishes `./water` from its own API, so its file stays and re-exports."
+    },
+    {
+      "from": "js/object-mesh.js",
+      "to": "js/object-mesh.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "86febba35f6f83e39cf8995d5a98e71a0169fa45",
+      "disposition": "remove",
+      "note": "What a tile stands, as meshes: an `InstancedMesh` per recipe, the plinths under them and the roads draped over the ground. All four names across unchanged; one word of prose, a pilot who loaded a model, became anybody."
+    },
+    {
+      "from": "js/asset-loader.js",
+      "to": "js/asset-loader.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "40528929bcdd0ef6ebd6c9fdcf8f2ddab88889fd",
+      "disposition": "remove",
+      "note": "A loaded model's bytes read into a scene through `three`'s own loaders, with a glTF naming anything outside itself refused twice over. All ten names across unchanged; four words of prose lost a pilot or an aircraft. It is the only module in the package that names `three/addons/...`, which `docs/host.md` records against the import map a page with no build step needs."
+    },
+    {
+      "from": "js/sky.js",
+      "to": "js/sky.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "efc8ea48c6b3949288aeef6a4d76ba6181fee953",
+      "disposition": "remove",
+      "note": "The colour of the hour, the fog it tints, the sun walking its arc and the fill under it. All five names across unchanged, and `Sky` gained one method: `dispose`, which takes its two lights back out of the scene. The simulator never tore a world down and so never needed one; `drawWorld` promises it, so the class that put the lights there is what takes them away. The comment pointing at the simulator's `applyWorldDay` points at `js/world-view.js` instead, which is where that method's own decision landed."
+    },
+    {
+      "from": "js/weather.js",
+      "to": "js/weather.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "a6cd64bee233ab3d0333da48b4385cd36eb7c0c9",
+      "disposition": "remove",
+      "note": "The deck, the rain, the strikes and the body the light comes from, with every texture drawn on a canvas rather than loaded. All four names across unchanged, and `Weather` gained a `dispose` for the reason `Sky` did. The module's opening paragraphs named the branch the layer was lifted from and the simulator's own files; they say what the layer is and why instead, which is what a reader of this package can check."
+    },
+    {
+      "from": "js/terrain.js",
+      "to": "js/terrain.js",
+      "kind": "module",
+      "phase": 13,
+      "version": "7c937987fe2b38508568efb06666f9e5f4afc01f",
+      "disposition": "remove",
+      "note": "The ground, as the mesh side of an assembled environment, laid on the tile grid. One name, `Terrain`, unchanged, and the class whole: reading 29 says why the module the plan read as split is not. Four names inside it changed - `getRunways` to `strips`, `getRunway` to `openingStrip`, the ask's `runway` field to `strip`, and `field.runways` to `field.strips` - and the one `runway` left is the strip element's own id, read by the filter that keeps a strip off every tile but the middle one."
+    },
+    {
+      "from": null,
+      "to": "js/world-view.js",
+      "kind": "module",
+      "phase": 13,
+      "version": null,
+      "disposition": "new",
+      "note": "The one call that draws a world: a host hands over a scene and a world and gets back the ground, the sky and the weather standing in it, wired to each other, with `update`, `setWorld`, `setCanvas`, `setConditions`, `focusOn` and `dispose`. The simulator does this wiring inside its own `main.js`, so there is no module to copy. What did move into it is `applyWorldDay`, which the method table marks as moving and which is the one piece of that wiring with a decision in it: a world naming neither hour nor day leaves the day where it is, and a world that does name one is applied once rather than on every settings change."
+    },
+    {
+      "from": "test/world-tiles.test.js",
+      "to": "test/world-tiles.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "0659cf0ae9ed770ba856a0280f1eda41670de94b",
+      "disposition": "remove",
+      "note": "Twenty-seven cases, every one across. One was rewritten: `the camera is drawn no further than the ground is laid` read the simulator's `main.js` for the figure its far plane names, which is the host's half of a number reading 21 deliberately keeps in two places. The package's half holds `DEFAULT_TILE_REACH` and `TILE_REACH` equal."
+    },
+    {
+      "from": "test/water.test.js",
+      "to": "test/water.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "a7ee5d5298c33f81479f09ac7f280b4552d4c5a0",
+      "disposition": "remove",
+      "note": "Seventeen cases, every one across unchanged. The one `runway` in them is the strip element's id."
+    },
+    {
+      "from": "test/terrain-normals.test.js",
+      "to": "test/terrain-normals.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "1c5997b1dd4c9286bf5f7e53c30c857afb97884c",
+      "disposition": "remove",
+      "note": "Six cases, every one across unchanged."
+    },
+    {
+      "from": "test/world-record.test.js",
+      "to": "test/world-record.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "a26f96f7479785f313b8536cf6c7e555bea080ed",
+      "disposition": "remove",
+      "note": "Sixteen cases, every one across, with the ask's `runway` field renamed to `strip` throughout. Its last two read `js/terrain.js` as text, which is the pattern the whole drawing layer is checked by here - see reading 30."
+    },
+    {
+      "from": "test/ground-color.test.js",
+      "to": "test/ground-color.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "12e3a1c1f600373bf230436d7293572f6b88a4c5",
+      "disposition": "remove",
+      "note": "Seven cases, every one across, one of them narrowed: the case that reads the source for the held material read two files there, and the second is the simulator's own API."
+    },
+    {
+      "from": "test/weather-math.test.js",
+      "to": "test/weather-math.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "c74fb51670a31ed0cc7e22eb70ead3a563dc0fec",
+      "disposition": "remove",
+      "note": "Thirty-two cases, every one across. Four titles and comments lost an aircraft for a viewer."
+    },
+    {
+      "from": "test/day-night.test.js",
+      "to": "test/daylight.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": "03456cdf7163673086ce28b2b751987fd7154df2",
+      "disposition": "remove",
+      "note": "Fifteen cases, every one across. The file is named for what it holds rather than for the module it came from, because the module is `js/support/day-cycle.js` here and a reader looking for the day's light should not have to know that."
+    },
+    {
+      "from": null,
+      "to": "test/drawing.test.js",
+      "kind": "test",
+      "phase": 13,
+      "version": null,
+      "disposition": "new",
+      "note": "The six modules that name `three`, read as text: every export the simulator's own module had, every rename the port made, nothing named but the peer, the peer optional and no copy shipped, what the one call hands back, and that neither entry reaches the drawing until Phase 15. Written new because the simulator has no such file: it installs nothing and its page loads the real modules, so it never had to ask what a module says when it cannot be loaded. See reading 30."
     }
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7, 8, 9, 10, 11, 12",
+    "phase": "3, 5, 6, 7, 8, 9, 10, 11, 12, 13",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -1287,6 +1476,17 @@
     "js/build-picker.js": {
       "cardThumbnail(id)": "cardThumbnail(id, art)",
       "note": "Nothing else. Its other fifteen names came across as they were."
+    },
+    "js/terrain.js": {
+      "getRunways": "strips",
+      "getRunway": "openingStrip",
+      "world.runway": "world.strip",
+      "field.runways": "field.strips",
+      "note": "The ask's `runway` field is the ask for a strip and not the element's id, so it is `strip` here, as it is in `js/world-record.js`, which compares two asks. The element's own id is still `runway` - `tileElements` reads it to keep a strip off every tile but the middle one - because every world file already written carries it."
+    },
+    "js/world-record.js": {
+      "built.runway": "built.strip",
+      "note": "One field, the same rename `js/terrain.js` carries: what two asks are compared on."
     }
   }
 }

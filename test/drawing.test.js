@@ -1,0 +1,240 @@
+/**
+ * The drawing layer, read rather than imported.
+ *
+ * Six of its modules name `three`, which is the host's to supply and not this
+ * package's to install, so nothing here can load them: `npm test` runs with
+ * nothing installed, which is what the README promises and what the Pages
+ * workflow does. They are checked two ways instead.
+ *
+ * **Here**, as text: every export the host's own module had is still declared,
+ * nothing but the renderer is named, the renames the port made are made
+ * everywhere, and the one call hands back what `docs/host.md` says it does.
+ * That is the whole of the failure a copy has - a name that did not come
+ * across, or a rename made in one place and not another - and it is a failure
+ * reading the source catches.
+ *
+ * **In a browser**, by `tools/draw-check.mjs`, which serves a scratch page,
+ * loads the real modules against `three` from a CDN, draws the sample world
+ * and takes a picture of it. That is the half no amount of reading can do, and
+ * it is run by hand rather than by the suite, for the reason the art sync tool
+ * is: it needs a browser and a network, and neither is a thing `npm test` may
+ * need.
+ *
+ * The three modules of the layer that name no renderer - the held ground
+ * colour, the normals band and the swell - are imported and exercised in full,
+ * in `test/ground-color.test.js`, `test/terrain-normals.test.js` and
+ * `test/water.test.js`.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FLAT_LAYERS, PEERS, DRAWS, specifiersOf } from '../tools/check-boundary.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const read = (path) => readFileSync(`${ROOT}${path}`, 'utf8');
+
+/** Every name a module declares at the top of itself with `export`. */
+function exportsOf(source) {
+    const found = [];
+    for (const match of source.matchAll(/^export\s+(?:async\s+)?(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+        found.push(match[1]);
+    }
+    return found;
+}
+
+/**
+ * What each module that names the renderer declares, held against the host's
+ * own module at the commit `port-map.json` records - read there with:
+ *
+ *     node -e "import('./js/sky.js').then(m => console.log(Object.keys(m).length))"
+ *
+ * The names rather than the count, which `test/ported-surface.test.js` holds
+ * for the modules it can import: a count is enough where the module is loaded
+ * and every name in it is reachable, and here nothing loads, so what is held is
+ * the names themselves.
+ */
+const DECLARED = {
+    'js/terrain.js': ['Terrain'],
+    'js/object-mesh.js': ['objectGroup', 'PLINTH_COLOR', 'PLINTH_DEPTH', 'disposeObjectGroup'],
+    'js/asset-loader.js': [
+        'AssetRefused', 'embeddedAddress', 'countTriangles', 'readModel', 'placedModel',
+        'registerAsset', 'keepModel', 'forgetModel', 'hasAssetModel', 'assetModel',
+    ],
+    'js/sky.js': ['SKY_COLOR', 'FOG_DENSITY', 'applyDepth', 'applyDaylight', 'Sky'],
+    'js/weather.js': ['DECK_COLOR', 'RAIN_COLOR', 'RAIN_OPACITY', 'Weather'],
+    // Written new here: the host does this wiring inside its own main.js.
+    'js/world-view.js': ['drawWorld'],
+};
+
+test('every export the host module had is still declared', () => {
+    for (const [path, names] of Object.entries(DECLARED)) {
+        assert.deepEqual(exportsOf(read(path)), names, `${path} is not the surface it was`);
+    }
+});
+
+test('the drawing is the layer the boundary table says it is', () => {
+    for (const path of Object.keys(DECLARED)) {
+        const file = path.slice('js/'.length);
+        assert.equal(FLAT_LAYERS[file], 'draw', `${path} should be in the drawing layer`);
+    }
+    assert.ok(DRAWS.includes('draw'), 'which is a layer allowed to name the renderer');
+});
+
+/**
+ * The one thing the package asks a host for that it cannot default: the
+ * renderer. Named by its bare name and nothing else, so an import map or an
+ * install resolves it and the package ships no copy.
+ */
+test('nothing in the drawing names anything but the renderer the host supplies', () => {
+    const named = new Set();
+    for (const path of Object.keys(DECLARED)) {
+        // Read with the boundary check's own reader, so this and the check
+        // cannot disagree about what an import is.
+        for (const { specifier } of specifiersOf(read(path))) {
+            if (specifier.startsWith('.')) continue;
+            named.add(specifier);
+            assert.equal(specifier.split('/')[0], PEERS[0],
+                `${path} names ${specifier}, which is not the peer this package may name`);
+        }
+    }
+
+    assert.ok(named.has('three'), 'the renderer itself');
+    for (const specifier of named) {
+        assert.match(specifier, /^three(\/addons\/.+)?$/,
+            `${specifier} is not the renderer or one of its own loaders`);
+    }
+});
+
+test('the renderer is a peer the host supplies, optional, and no copy is shipped', () => {
+    const manifest = JSON.parse(read('package.json'));
+
+    assert.ok(manifest.peerDependencies?.three, 'three should be a peer dependency');
+    assert.equal(manifest.peerDependenciesMeta?.three?.optional, true,
+        'and optional, because the pure entries run without it');
+    assert.equal(manifest.dependencies, undefined, 'and no runtime dependency at all');
+    assert.equal(manifest.devDependencies, undefined, 'and nothing to install to run the tests');
+});
+
+// --- What the port renamed, everywhere it was named ------------------------
+
+/**
+ * The strip. `runway` is the element's own id and stays, because every world
+ * file already written carries it; everything a reader sees is a strip. These
+ * are the names the drawing reads and writes, and the one place a rename made
+ * in the runtime and not here would show is a world drawn with no strip on it.
+ */
+test('the drawing asks a field for its strips and a world for its strip', () => {
+    const terrain = read('js/terrain.js');
+
+    assert.match(terrain, /startingStrip/, 'the strip a world opens on');
+    assert.doesNotMatch(terrain, /flightStrip/, 'under the name the package gave it');
+    assert.match(terrain, /\.field\.strips/, 'a field carries strips');
+    assert.doesNotMatch(terrain, /\.runways\b/, 'and nothing carries runways');
+
+    assert.match(terrain, /strip: world\.strip \?\? false/, 'a world asks for a strip by that name');
+    assert.match(terrain, /strip: home \? this\.built\.strip : false/,
+        'and only the middle tile is given one');
+
+    // The one `runway` left is the element's id, which the file carries.
+    const said = terrain.match(/\brunways?\b/g) ?? [];
+    assert.equal(said.length, 2, 'the id, named once in prose and once in the filter that reads it');
+    assert.match(terrain, /placement\.type !== 'runway'/, 'which is where it is read');
+});
+
+test('the two methods named for flight are named for what they answer', () => {
+    const terrain = read('js/terrain.js');
+
+    assert.match(terrain, /\n    strips\(\) \{/, 'the strips a world carries');
+    assert.match(terrain, /\n    openingStrip\(\) \{/, 'and the one it opens on');
+    for (const gone of ['getRunways', 'getRunway']) {
+        assert.doesNotMatch(terrain, new RegExp(gone), `${gone} is the name this package left behind`);
+    }
+});
+
+test('the record the terrain keeps compares the strip under that name', () => {
+    const record = read('js/world-record.js');
+    assert.match(record, /built\.strip\b/);
+    assert.doesNotMatch(record, /\brunway\b/);
+});
+
+// --- The one call ----------------------------------------------------------
+
+/**
+ * `docs/host.md` says a host hands over a scene and a world and gets back what
+ * it needs to keep the picture up to date and to give it all back. The handle
+ * is built out of three objects that each name the renderer, so what is held
+ * here is that the call declares every one of those things - and the browser
+ * check is what proves they work.
+ */
+test('the one call hands back what the host contract says it does', () => {
+    const view = read('js/world-view.js');
+
+    for (const name of ['terrain', 'sky', 'weather']) {
+        assert.match(view, new RegExp(`\\n        ${name}`), `the handle carries its ${name}`);
+    }
+    for (const call of ['setWorld', 'setCanvas', 'setConditions', 'focusOn', 'update', 'dispose']) {
+        assert.match(view, new RegExp(`\\n        ${call}\\(`), `the handle answers ${call}`);
+    }
+    assert.match(view, /get canvas\(\)/, 'and says whether it is drawing one tile or a grid');
+});
+
+test('the one call gives back everything the three put in the scene', () => {
+    assert.match(read('js/world-view.js'), /terrain\.release\(\);\s*\n\s*weatherLayer\.dispose\(\);\s*\n\s*sky\.dispose\(\);/,
+        'all three, and not only the ground');
+    for (const path of ['js/sky.js', 'js/weather.js']) {
+        assert.match(read(path), /\n    dispose\(\) \{/, `${path} has a dispose for the mount to call`);
+    }
+});
+
+/**
+ * A world's own conditions outrank a host's settings, and the day among them is
+ * applied once rather than on every call - which is the half of the host's own
+ * `applyWorldDay` that moves, and the defect it was written against: a row
+ * touched for any other reason putting the sun back where the world started.
+ */
+test('a world naming no hour leaves the day where it is', () => {
+    const view = read('js/world-view.js');
+
+    assert.match(view, /playedDay|playedFog|playedWeather/, 'the three a world may name');
+    assert.match(view, /Object\.hasOwn\(named, 'hour'\)/, 'read as named or not, each on its own');
+    assert.match(view, /Object\.hasOwn\(named, 'dayTurns'\)/);
+    assert.match(view, /if \(day === key\) return;/, 'and applied once for the world that named it');
+});
+
+/**
+ * And the sea, which is the one condition that is a value in the ground's own
+ * description rather than a setting over it - so it is applied to the
+ * placements a world is drawn from, and only where there are placements to
+ * apply it to.
+ */
+test('a world drawn from its preset is handed no empty list of placements', () => {
+    const view = read('js/world-view.js');
+    assert.match(view, /withSeaLevel\(world\.elements, conditions\)/, 'the sea goes on the placements');
+    assert.match(view, /if \(world\?\.elements == null\) return world \?\? \{\};/,
+        'and a world described by no placements is passed straight back');
+});
+
+// --- Where the drawing is not, yet -----------------------------------------
+
+/**
+ * Neither entry carries it. Phase 15 puts the drawing and the mount on the
+ * builder's entry; until it does, both entries load with nothing installed,
+ * which is what lets `npm test` and the Pages workflow run without an install.
+ * This is the case that fails the day the entry reaches the drawing without
+ * `package.json` and the README saying so.
+ */
+test('neither entry reaches the drawing yet, so both load with nothing installed', async () => {
+    for (const entry of ['js/index.js', 'js/environment/index.js']) {
+        const source = read(entry);
+        for (const path of Object.keys(DECLARED)) {
+            const file = path.slice('js/'.length);
+            assert.ok(!source.includes(`./${file}`), `${entry} should not reach ${path} until Phase 15`);
+        }
+    }
+
+    // And both really do load, which is the claim the reading above stands for.
+    for (const entry of ['../js/index.js', '../js/environment/index.js']) {
+        assert.ok(Object.keys(await import(entry)).length > 0, entry);
+    }
+});

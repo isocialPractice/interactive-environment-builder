@@ -20,14 +20,50 @@ one, so the smallest game that can open the builder passes almost nothing.
 import { mountBuilder } from '@isocialpractice/interactive-environment-builder';
 ```
 
+### And the one call that draws a world
+
+**Done.** Drawing is its own call, because a game may want one without the
+other: a game that already draws worlds of its own mounts the builder over
+them, and a game that only wants an environment on the screen never opens a
+builder at all.
+
+```js
+import { drawWorld } from '@isocialpractice/interactive-environment-builder/drawing';
+
+const world = drawWorld(scene, {
+  environment: 'highlands',   // or a description of your own in `world`
+  conditions,                 // the five a world may name, or null
+  canvas: false,              // true draws the one tile a build canvas is
+  fog: 1,                     // your own setting, where the world names none
+  weather: 'clear'            // likewise
+});
+
+world.update(dt, camera);     // one frame: the day, the water, the weather
+world.focusOn(x, z, 1);       // the ground follows your player, a tile a frame
+world.dispose();              // and everything it put in the scene comes out
+```
+
+It hands back `terrain`, `sky` and `weather` as well, so a game that wants one
+of the three alone reaches it directly. `setWorld`, `setCanvas` and
+`setConditions` are the other three calls: a different world, one tile or the
+grid, and the conditions a world outranks your settings with.
+
+`./drawing` is a third entry beside the builder's and the runtime's, for the
+reason the runtime has one of its own: a game that draws a world and never
+opens a builder reaches the drawing without pulling the builder in, and it is
+the one entry of the three that needs `three`. Phase 15 puts `drawWorld` on the
+builder's entry as well, so a game that opens a builder imports one name beside
+`mountBuilder`.
+
 ## The rows
 
 ### The renderer
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| `three` | The package names `three` as a peer dependency and imports it; the game installs it, or resolves it in a page's import map. The package pins no version of its own. | Not yet - Phase 13 |
-| The renderer and the scene | A game already has both. The package draws an environment into them rather than making its own. | Not yet - Phase 13 |
+| `three` | The package names `three` as an **optional** peer dependency and imports it by its bare name; the game installs it, or resolves it in a page's import map. The package pins no version of its own and ships no copy. Optional because the two entries are pure: a game that only reads worlds installs nothing. | Done - `peerDependencies`, `peerDependenciesMeta`, and the import map below |
+| The renderer and the scene | A game already has both. The package draws an environment into them rather than making its own, and gives back everything it put there when it is asked to. | Done - `drawWorld(scene, ...)`, and `Terrain`, `Sky` and `Weather` for a game that wants one of the three alone |
+| `three/addons/...` | The loaders a model is read through, which come from the same place `three` does. A page resolves them with the trailing-slash entry in its import map; an install has them already. | Done - read by `js/asset-loader.js`, and by nothing else |
 | The canvas element | The element the renderer draws on, so the builder's own overlay can be sized and stacked against it. | Not yet - Phase 14 |
 
 ### Vehicles
@@ -49,7 +85,7 @@ already says.
 | The file's vehicle field | The world file keeps its field and carries whichever id the game registered. A game reading a world built by another game sees an id it does not know, keeps it, and writes it back untouched. | Done - the field is held to being an id and carried; `vehicleKnown` is how a game asks about its own |
 | Whether a loaded model is one | A model a player loads may be offered as a vehicle, and it names the registered kind it travels like, in the file's `fliesLike`. An id the game has no kind by is carried, for the same reason the world's own field is. | Done - `readAsset`, `offeredVehicles(library, vehicles)` |
 | The kind a loaded model is offered as | Which registered kind a model loaded as a vehicle is first offered as travelling like: the first the game registered. A game that registered none offers it as no kind at all, which the file writes as the empty string. | Done - `assetDraft(fields, vehicles)`, `NO_VEHICLE_ID` |
-| How much room one needs over the ground | A vehicle's own clearance, which is what says whether a roof is something it can rest on. The footprint and the clearance are two of the things a registered kind carries. | Done - `vehicleFootprint`, `vehicleClearance`; what reads them is the drawing, in Phase 13 |
+| How much room one needs over the ground | A vehicle's own clearance, which is what says whether a roof is something it can rest on. The footprint and the clearance are two of the things a registered kind carries. | Done - `vehicleFootprint`, `vehicleClearance`, read where a placement is stood on the ground |
 | How high above the ground a world may be entered | The band the start point's height row is drawn over, which a kind declares as `start`. The builder's own is a hundred feet to ten thousand, which is right for an aeroplane and is a hundred feet of air under a car. | Done - `vehicleStart`, `startRanges(unit, heights)` |
 
 By D2 this is the one change that makes a driving, RPG, adventure or first
@@ -159,6 +195,8 @@ what it is travelled in.
 | The worlds the game ships | The list of worlds a game ships as a starting point, fetched by the page and handed in. The package reads the folder's own list - the one request a page makes for all of them - and the fetching is the game's whole: nothing here reaches a network. A list that is empty because the page could not reach them is a dock with no cards rather than an error anybody has to handle. | Done - `readStarterWorlds(text, { formats, suffix })`, `setStarterWorlds(state, worlds)`, `starterWorlds(state)` |
 | When work is kept without asking | Which of three moments a pending edit is kept at without the question being asked - the next press that draws, the way out, another tool - handed in from the builder's own settings. The session reads no screen: it is told, and it changes what the next event does rather than anything in hand. | Done - `setAutoAccept(state, moments)`, `AUTO_ACCEPT_MOMENTS`, written by `builderAutoAccept(state)` on the builder's own settings |
 | How far and how much a snap moves | The session holds whether the grid and the angle snap are on, and never how far or how much: those are a preference, handed in where a drag is read, because no placement carries one. | Done - `buildSnapSteps(state, sizes)` |
+| When the ground follows a player | The game says where its player now is and how many tiles it is willing to draw this frame; the package lays the ground in reach of that point nearest first, and lets go of the ground far behind it. The grid itself is the package's - how far to draw over it is the reach row above. | Done - `focusOn(x, z, budget)`, `Terrain.focusOn` |
+| Nothing for how long a frame took, until you say | Neither the day, the water nor the weather moves on its own. `update(dt)` is how long the last frame took, and a `dt` of 0 - a paused world, or one behind a title screen - holds the day where it is and the water still, while still placing the weather where the camera now is. | Done - `drawWorld(...).update(dt, camera)` |
 
 ### The screen
 
@@ -187,7 +225,7 @@ what it is travelled in.
 | The storage | Where the builder keeps what a player saved. The package reads and writes through what it is handed, so a game may pass the browser's own, its own, or none - and none simply means the rows read as their defaults and are not remembered. | Part done - `createBuilderSettingsState(storage, ...)` and the palette's fold take one; the store the kept world and the loaded models go in is Phase 14 |
 | The storage keys | The names what a game's people chose is filed under. Each is the package's own by default and a parameter beside it, so a game that already stored one passes the name it used and what its people set is still read. There are four rather than the two this row first named: the builder's own preferences, the fold of the tool column, the kept world and the loaded models. | Part done - `BUILDER_SETTINGS_STORAGE_KEY` and `PALETTE_STORAGE_KEY`, each a parameter of every call that touches a storage; the last two are Phase 14's, with the store they are in |
 | Where the folded tools are remembered | Whether somebody folded the tool column away is kept for the next session, under a name the package owns. A game that already stored that choice under a name of its own passes that name, and what its people folded away stays folded. | Done - `PALETTE_STORAGE_KEY`, and the name is a parameter of `createPaletteState`, `readPaletteFolded` and `writePaletteFolded` |
-| The asset reader | How a loaded model reaches the builder. The package reads a file through `three`'s loaders by default; a game with a pipeline of its own passes it. | Not yet - Phase 13 |
+| The asset reader | How a loaded model reaches the builder. The package reads a file through `three`'s own loaders, one format at a time and only when a file of that format is first read; a glTF naming any address outside itself is refused before it is parsed and again while it is. A game with a pipeline of its own calls `keepModel` with what it read. | Done - `readModel`, `registerAsset`, `keepModel`, `forgetModel`, `hasAssetModel`, `assetModel`, `placedModel` |
 
 ### Tools
 
