@@ -89,6 +89,22 @@ its context survives being archived.
       The host page's art rows should read Done, with a second row for `art`,
       and the two new pages, the world file and the tools, should be live with
       the control reference's sixty-four rows on the second.
+      The demo itself is live and answers 200, which was the one thing Phase 15
+      could not read for itself.
+  - From: version.control = null
+- [ ] Verify the site's own pages deployed with navigation: the home page should
+      read `pass 1469` and list five pages rather than four. The new page,
+      Navigation, should be live with the twelve camera controls, the four
+      styles, the twelve schemes and the page each was read from, the three
+      cells the documentation did not settle, and the note that a scheme is
+      named for a program because it follows its presses. The boundary page
+      should carry thirty-nine readings, the two Phase 16 added being a constant
+      that becomes a choice having to leave the reader that owned it, and
+      specificity having to be weighted rather than counted. The host page
+      should carry four new rows under The screen, one for each thing a game may
+      say about navigation. And the demo should still answer with its picker
+      open, with `NAVIGATION` on its builder settings offering all twelve
+      schemes.
   - From: version.control = null
 
 ## The Builder

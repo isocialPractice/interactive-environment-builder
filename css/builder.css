@@ -115,6 +115,7 @@
 #builder-settings-auto,
 #builder-settings-view,
 #builder-settings-snap,
+#builder-settings-nav,
 #builder-settings-keys,
 #builder-settings-end {
     list-style: none;
@@ -127,6 +128,7 @@
 #builder-settings-auto li,
 #builder-settings-view li,
 #builder-settings-snap li,
+#builder-settings-nav li,
 #builder-settings-keys li,
 #builder-settings-end li {
     margin: 4px 0;
@@ -151,6 +153,7 @@
 #builder-settings-auto li.selected,
 #builder-settings-view li.selected,
 #builder-settings-snap li.selected,
+#builder-settings-nav li.selected,
 #builder-settings-keys li.selected,
 #builder-settings-end li.selected {
     color: var(--build-shadow);
@@ -161,6 +164,7 @@
 #builder-settings-auto,
 #builder-settings-view,
 #builder-settings-snap,
+#builder-settings-nav,
 #builder-settings-keys,
 #builder-settings-end,
 #element-editor-menu {
@@ -170,6 +174,7 @@
 #builder-settings-auto li,
 #builder-settings-view li,
 #builder-settings-snap li,
+#builder-settings-nav li,
 #builder-settings-keys li,
 #builder-settings-end li,
 #element-editor-menu li {

@@ -70,19 +70,26 @@ twenty separate marks.
 
 ## What a canvas answers to
 
-The whole of it, as the builder's own control list prints it. `buildHelpLines(keys)`
-is where these come from: a game that shows one help list for everything asks
-for the lines and places them in a list of its own, and hands over where the
-keys stand so that a key somebody moved is a line that moves with it.
+The whole of it, as the builder's own control list prints it.
+`buildHelpLines(keys, scheme)` is where these come from: a game that shows one
+help list for everything asks for the lines and places them in a list of its
+own, and hands over where the keys stand so that a key somebody moved is a line
+that moves with it.
+
+The first rows are the camera's, and **they are the `builder` scheme's**, which
+is the navigation a canvas answers to with nothing chosen. Choosing another
+makes those rows read that one's presses instead, and they change together: see
+[Navigation](navigation.md) for the whole list of schemes and for the vocabulary
+the rows are named in.
 
 | Input | What it does |
 | --- | --- |
 | `Drag (Select) or Right Drag` | Orbit |
 | `Middle Drag (Select) or Shift+Right Drag` | Pan |
 | `Wheel` | Zoom |
-| `W/A/S/D or ↑/←/↓/→` | Move |
-| `Home` | Reframe |
+| `W/A/S/D or ↑/←/↓/→` | Move Across the Ground |
 | `F` | Frame the Selection |
+| `Home` | Reset the View |
 | `Ctrl+Z` | Undo, With No Edit in Hand |
 | `Ctrl+Shift+Z or Ctrl+Y` | Redo, With No Edit in Hand |
 | `Click (Select)` | Pick a Built Element |

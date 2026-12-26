@@ -86,6 +86,8 @@ async function run() {
     const { BUILD_FROM_TITLE, buildModeTool, buildDraft, canUndoBuild, sessionWorld } = await import('/js/build-mode.js');
     const { SELECT_TOOL, toolKey, paletteTools, BUILT_TOOLS } = await import('/js/build-tools.js');
     const { CAMERA_GESTURES, DEFAULT_FOV } = await import('/js/build-camera.js');
+    const navigation = await import('/js/navigation.js');
+    const settings = await import('/js/builder-settings.js');
     const { BUILDER_ELEMENT_IDS } = await import('/js/view/markup.js');
     const { PICKER_START_ID } = await import('/js/build-picker.js');
     const { DOCK_ACCEPT } = await import('/js/build-panel.js');
@@ -236,6 +238,101 @@ async function run() {
     await drawn();
     check('Home frames the canvas again', builder.session.buildCamera.yaw === 0);
 
+    // --- And the same, under two of the programs' own schemes ---------------
+    //
+    // The presses are a person's to choose, so a real browser has to be shown
+    // moving the view on a scheme that is not the one the handlers were written
+    // against. Blender and Maya, because between them they cover every shape a
+    // press takes here: a plain middle drag, a modified one, the wheel with a
+    // modifier, and Alt with a left drag, which is the press the canvas already
+    // reads for cutting a shape and which the camera takes while the scheme is
+    // chosen.
+    step('navigation');
+    const onScheme = async (id) => {
+        settings.setDefaultNavigationProgram(builder.session.builderSettings, id);
+        builder.session.applyBuilderSettings();
+        await drawn();
+        return builder.session.buildNavigation;
+    };
+
+    const schemeMoves = [];
+    for (const id of ['blender', 'maya']) {
+        const scheme = await onScheme(id);
+        if (scheme.id !== id) { schemeMoves.push({ press: `${id} was not chosen`, moved: false }); continue; }
+
+        for (const control of ['orbit', 'pan', 'zoom']) {
+            // Framed again before the zoom, and only before it: the orbit and
+            // the pan move from wherever the view is, and a zoom in needs the
+            // room an orbit and a pan may just have spent. A frame waited for
+            // between every press would make this check minutes long, a frame
+            // in a headless browser being slow to arrive.
+            if (control === 'zoom') { press('Home'); await drawn(); }
+
+            for (const entry of navigation.controlPresses(scheme, control)) {
+                if (entry.wheel === true) continue;
+                builder.session.onPaletteClick((entry.tools ?? [SELECT_TOOL])[0]);
+                await drawn();
+
+                const was = { ...builder.session.buildCamera, target: { ...builder.session.buildCamera.target } };
+                const held = {
+                    button: entry.button,
+                    buttons: BUTTON_BITS[entry.button] ?? 1,
+                    shiftKey: entry.shift === true,
+                    ctrlKey: entry.ctrl === true,
+                    altKey: entry.alt === true
+                };
+                // A zoom on a drag is dragged *up* the screen, which brings the
+                // view nearer. Down the screen takes it further off, and the
+                // canvas has just been framed, which is as far off as the view
+                // goes: the first run of this check read a view that had not
+                // moved and was right, there being nowhere for it to move to.
+                const nearer = control === 'zoom' || control === 'dolly';
+                const to = nearer ? [{ x: 660, y: 360 }, { x: 670, y: 330 }] : [{ x: 760, y: 500 }, { x: 800, y: 520 }];
+
+                pointer(renderer.domElement, 'pointerdown', { ...held, clientX: 640, clientY: 430 });
+                for (const at of to) {
+                    pointer(renderer.domElement, 'pointermove', { ...held, clientX: at.x, clientY: at.y });
+                }
+                pointer(renderer.domElement, 'pointerup', {
+                    ...held, buttons: 0, clientX: to.at(-1).x, clientY: to.at(-1).y
+                });
+
+                const now = builder.session.buildCamera;
+                schemeMoves.push({
+                    press: `${id}: ${control} on ${entry.id}`,
+                    moved: now.yaw !== was.yaw || now.pitch !== was.pitch || now.roll !== was.roll
+                        || now.target.x !== was.target.x || now.target.z !== was.target.z
+                        || now.distance !== was.distance
+                });
+            }
+        }
+
+        // And the wheel, which every scheme zooms on.
+        const out = builder.session.buildCamera.distance;
+        renderer.domElement.dispatchEvent(new WheelEvent('wheel', {
+            bubbles: true, cancelable: true, deltaY: -240, clientX: 640, clientY: 430
+        }));
+        await drawn();
+        schemeMoves.push({ press: `${id}: the wheel`, moved: builder.session.buildCamera.distance !== out });
+        press('Home');
+        await drawn();
+    }
+    check('every press of the two programs\' schemes moves the view',
+        schemeMoves.filter((each) => !each.moved).map((each) => each.press), []);
+
+    // The control list is drawn from the scheme in force, so the last scheme
+    // chosen is what the page now says a canvas answers to.
+    const listed = [...builder.elements.buildHelpRows.children].map((row) => row.textContent);
+    check('and the control list on the page says that scheme\'s presses',
+        listed.some((row) => row.startsWith('Alt+Drag') && row.endsWith('Orbit')));
+
+    // Back to the builder's own, so nothing below reads a scheme it was not
+    // written against.
+    await onScheme('builder');
+    press('Home');
+    await drawn();
+    check('the builder\'s own scheme comes back', builder.session.buildNavigation.id === 'builder');
+
     // --- The overlay, drawn for real --------------------------------------
     step('the overlay');
     const overlay = document.getElementById('build-overlay');
@@ -353,7 +450,13 @@ async function run() {
 try {
     const extra = await Promise.race([
         run(),
-        new Promise((_, no) => setTimeout(() => no(new Error(`stopped at: ${stage}`)), 60000))
+        // Three minutes of the page's own clock, which under the browser's
+        // virtual time budget is spent far faster than three minutes of
+        // anybody's. Phase 16 raised it from one: every frame this run waits
+        // for falls back to a two-second cap when the frame does not arrive,
+        // and working the view under three schemes rather than one waits for
+        // enough of them to spend a minute of that clock on its own.
+        new Promise((_, no) => setTimeout(() => no(new Error(`stopped at: ${stage}`)), 180000))
     ]);
     const ok = errors.length === 0;
     const report = { ok, checks: checks.length, failed: checks.filter((each) => !each.ok), errors, ...extra };

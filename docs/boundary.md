@@ -141,7 +141,7 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `asset-loader.js` | The package's | `js/asset-loader.js` | D8. Reads a model into a scene, through `three`'s own loaders. |
 | `day-night.js` | The package's | `js/support/day-cycle.js` | The clock `js/world-conditions.js` reads, and the light and the sun `js/sky.js` places. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `asset-store.js` | The package's | `js/view/store.js` | D8. IndexedDB for the models and the kept world. The database and store names become a host option. |
-| `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it, and the one thing it took from the game - how far the game draws its world - is a host option rather than an import. See [reading 21](#what-the-source-said-that-the-plan-did-not). |
+| `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it, and the one thing it took from the game - how far the game draws its world - is a host option rather than an import. From Phase 16 it also carries the arithmetic the programs' own schemes need - a look, a fly, a roll, an aim, a dolly and a frame of the whole canvas - and reads which press drives which of them from `js/navigation.js`. See readings [21](#what-the-source-said-that-the-plan-did-not) and [38](#what-the-source-said-that-the-plan-did-not). |
 | `build-clipboard.js` | The package's | `js/build-clipboard.js` | Copy and paste of placements. |
 | `build-history.js` | The package's | `js/build-history.js` | The session's undo and redo. |
 | `build-mode.js` | The package's | `js/build-mode.js` | The build session itself: the draft, the selection, the tool in hand. |
@@ -239,12 +239,13 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 Besides these, two things arrive that are not modules of the simulator's `js/`:
 `index.html`'s builder markup, which becomes `js/view/markup.js`, and its
 builder styles, which become `css/builder.css`. Both are in
-[The page](#the-page-markup-and-styles) below. Two modules are written new
+[The page](#the-page-markup-and-styles) below. Three modules are written new
 rather than ported.
 
 | Module | Layer | Why there is no original |
 | --- | --- | --- |
 | `js/vehicles.js` | `environment` | The registry D2 put in place of `planes.js` in Phase 8. Not a line of the five aeroplanes came across, only the shape of the questions the builder asked them. |
+| `js/navigation.js` | `build` | Which press moves the view, written in Phase 16. The simulator has one fixed table of four presses, inside `js/build-camera.js`, and this is twelve tables: one for each of eleven 3D programs the builder follows and the simulator's own, which is the `builder` scheme and is that table unchanged. There is no module of it to copy, only a constant to generalise. See [reading 38](#what-the-source-said-that-the-plan-did-not). |
 | `js/world-view.js` | `draw` | The one call that draws a world, written in Phase 13. The simulator does this wiring inside its own `main.js` - the sky, the weather and the ground built in order and handed each other's readings every frame - so there is no module of it to copy. What moved into it is the half of `applyWorldDay` the method table marks as moving, which is the one piece of that wiring with a decision in it. |
 
 ## The two cycles, and the three cuts
@@ -1311,6 +1312,38 @@ rather than carried on.
     code" and "beside the page" are the same folder only in the repository
     that wrote both.**
 
+38. **A constant two readers share is a table; a table a person chooses between
+    is a module.** The simulator moves its build camera from four frozen rows in
+    `js/build-camera.js`, read by the handler and by the control list alike, and
+    that arrangement is exactly right for one table: the list cannot describe a
+    press the view does not answer to. Phase 16 asks for twelve of them, one for
+    each 3D program the builder follows, and the first attempt at it was a second
+    constant beside the first. That is the arrangement the one table was written
+    to avoid, one step along: two tables, and a handler choosing which to read,
+    is a handler that can read one while the list reads the other. So the table
+    left the camera altogether and became `js/navigation.js`, which holds every
+    scheme and the one question a handler asks - what does this press mean under
+    the scheme in use - and `js/build-camera.js` reads it, as the control list
+    does, as the settings do and as the keys do. The constants the four rows were
+    published under are still exported, derived from the `builder` scheme rather
+    than written twice, so nothing that read them had to change. The general
+    reading: **when a constant becomes a choice, move it out from under the one
+    reader that owned it and leave that reader asking the same question of the
+    new owner, or the readers start answering it separately.**
+39. **A press of a different shape contains a plainer one, so specificity has to
+    be weighted and not counted.** Two rows of one scheme can answer one press:
+    Blender's orbit is a middle drag and its zoom is Ctrl and a middle drag, and
+    the reading is the one that names more of the press. Counting the named
+    modifiers settles that pair, and it settles it the wrong way round for
+    Fusion, which pans on a middle drag and fits the view on a double middle
+    click: the pan names three modifiers as off and the double click names only
+    the second click, so the count made the pan the reading and the second click
+    of every double click panned. What a row names about the *shape* of a press -
+    another button held, a second click - is worth more than what it names about
+    the keyboard, because a press of a different shape is a different press and
+    not the same one under a modifier. The general reading: **where a rule
+    resolves between two matches by how specific each is, the measure has to
+    weigh the kinds of specificity, because one kind can contain another.**
 
 ## What this page does not decide
 

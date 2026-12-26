@@ -21,6 +21,12 @@
 import { SELECT_TOOL } from './build-tools.js';
 import { scalar } from './environment/elements.js';
 import { directionToBearing } from './support/units.js';
+import {
+    NAVIGATION_SCHEMES, NAV_ORBIT, NAV_PAN, NAV_MOVE, NAV_FLY,
+    NAV_FRAME_SELECTION, NAV_FRAME_ALL, NAV_RESET_VIEW, ORBIT_STYLE,
+    controlKey, controlKeys, controlPresses, navigationGesture, navigationMayClick,
+    navigationIntent, isNavigationKey, navigationStyle
+} from './navigation.js';
 
 /**
  * How far the view is tilted down from the horizon, in degrees.
@@ -105,51 +111,47 @@ export const MAX_MOVE_STEP = 0.1;
 /** How far the camera is kept above the ground under it, in units. */
 export const CAMERA_CLEARANCE = 40;
 
-/** The two things a press on the canvas can drive the camera to do. */
-export const CAMERA_ORBIT = 'orbit';
-export const CAMERA_PAN   = 'pan';
+/**
+ * The two things a press on the canvas drove the camera to do before there was
+ * a scheme to choose. They are `js/navigation.js`'s own ids, published from
+ * here under the names they had, so nothing that read them had to be rewritten
+ * when the table behind them became one of many.
+ */
+export const CAMERA_ORBIT = NAV_ORBIT;
+export const CAMERA_PAN   = NAV_PAN;
+
+/** The scheme a call that names none is answered with: the builder's own. */
+export const DEFAULT_SCHEME = NAVIGATION_SCHEMES[0];
 
 /**
- * Which press drives which gesture, by button and by whether `shift` was down
- * at the press.
+ * Which press drives which gesture under the builder's own scheme, by button
+ * and by whether `shift` was down at the press.
  *
- * Select is the navigation state, so its left drag orbits and its middle drag
- * pans. The right button turns the view from any tool, Select among them,
- * because every tool but Select keeps the left drag for its own drawing; and
- * with `shift` it pans from any tool, which is how a drawing tool reaches the
- * pan - and in Select too, which a laptop's trackpad needs, having no middle
- * button.
+ * Read off `js/navigation.js` rather than written out, so there is one table
+ * and not two: what this says is exactly what the `builder` scheme says, and a
+ * press moved there is a row that moves here. It carries the orbit and the pan
+ * alone, which is every press that scheme has, and is what the control
+ * reference read before the reference learnt to read a scheme of its own.
  *
- * A right press is also a right click, which opens the popup on the
- * selection, so it does not turn the view until it has travelled past what a
- * click may - see `pressMayClick`.
- *
- * One table, read by the handler and by the control list alike, so the list
- * cannot describe a gesture the canvas does not answer to. `tools` of null is
- * every tool.
+ * A right press is also a right click, which opens the popup on the selection,
+ * so it does not turn the view until it has travelled past what a click may -
+ * see `pressMayClick`.
  */
-export const CAMERA_GESTURES = Object.freeze([
-    Object.freeze({ gesture: CAMERA_ORBIT, button: 0, shift: false, tools: Object.freeze([SELECT_TOOL]) }),
-    Object.freeze({ gesture: CAMERA_ORBIT, button: 2, shift: false, tools: null }),
-    Object.freeze({ gesture: CAMERA_PAN,   button: 1, shift: false, tools: Object.freeze([SELECT_TOOL]) }),
-    Object.freeze({ gesture: CAMERA_PAN,   button: 2, shift: true,  tools: null })
-]);
+export const CAMERA_GESTURES = Object.freeze([NAV_ORBIT, NAV_PAN].flatMap(gesture =>
+    controlPresses(DEFAULT_SCHEME, gesture).map(press => Object.freeze({
+        gesture, button: press.button, shift: press.shift === true, tools: press.tools ?? null
+    }))));
 
 /**
- * The keys that move the target across the ground, relative to the view: the
- * `MOVE` fields of Select's panel, as keys. Each direction's keys are listed as
- * alternatives, letters first, so the control list reads them `W/A/S/D or
- * ↑/←/↓/→`.
+ * The keys that move the target across the ground under the builder's own
+ * scheme, relative to the view: the `MOVE` fields of Select's panel, as keys.
+ * Each direction's keys are listed as alternatives, letters first, so the
+ * control list reads them `W/A/S/D or ↑/←/↓/→`.
  */
-export const BUILD_MOVE_KEYS = Object.freeze({
-    forward: Object.freeze(['KeyW', 'ArrowUp']),
-    left:    Object.freeze(['KeyA', 'ArrowLeft']),
-    back:    Object.freeze(['KeyS', 'ArrowDown']),
-    right:   Object.freeze(['KeyD', 'ArrowRight'])
-});
+export const BUILD_MOVE_KEYS = Object.freeze(controlKeys(DEFAULT_SCHEME, NAV_MOVE));
 
-/** The key that puts the hold back. */
-export const REFRAME_KEYS = Object.freeze(['Home']);
+/** The key that puts the hold back under the builder's own scheme. */
+export const REFRAME_KEYS = Object.freeze([controlKey(DEFAULT_SCHEME, NAV_RESET_VIEW)]);
 
 /**
  * The key that frames what is selected, which engines' editors have made `F`.
@@ -162,7 +164,7 @@ export const REFRAME_KEYS = Object.freeze(['Home']);
  * nothing outside the builder answers to it while the builder is open, so the
  * two can never both read one press.
  */
-export const FRAME_KEYS = Object.freeze(['KeyF']);
+export const FRAME_KEYS = Object.freeze([controlKey(DEFAULT_SCHEME, NAV_FRAME_SELECTION)]);
 
 /**
  * How far a game draws its own world, which is the floor under a canvas's far
@@ -243,6 +245,11 @@ export function createBuildCamera(size = 0, { far = 0, reach = DEFAULT_TILE_REAC
         distance,
         yaw:      0,
         pitch:    CANVAS_PITCH,
+        // How far the view is turned round its own line of sight. Nothing but
+        // a roll moves it, and the turntable orbit never does, so a session
+        // that never rolls carries a zero here and draws exactly as it always
+        // did - see `buildCameraUp`.
+        roll:     0,
         // The hold frames the whole canvas, so it is the furthest out a zoom
         // goes; nearer than a hill is a view of one vertex.
         nearest:  Math.min(span * CANVAS_NEAREST, distance),
@@ -301,13 +308,225 @@ function withTarget(state, x, z) {
  * Turns the view by a drag. Across the screen turns it about the target, the
  * ground following the pointer; down the screen tilts it toward looking
  * straight down, held off both poles. The distance and the target do not move.
+ *
+ * `style` is the orbit's own, as `ORBIT_STYLE` names one:
+ *
+ * - **turntable**, which is what a canvas has always answered to: the horizontal
+ *   drag turns about the world's own up, so the horizon stays level however far
+ *   the view is turned. The roll is untouched.
+ * - **trackball**, which does not keep it level: the horizontal drag turns about
+ *   the *camera's* own up, and the camera's up is tilted from the world's by
+ *   the pitch. A turn about an axis that far off the world's up comes to a yaw
+ *   of `cos(pitch)` and a roll of `sin(pitch)`, which is the whole of the
+ *   difference: near the horizon a trackball drag is a yaw, looking straight
+ *   down it is a roll, and in between it is both, which is a trackball.
  */
-export function orbitBuildCamera(state, dx = 0, dy = 0) {
+export function orbitBuildCamera(state, dx = 0, dy = 0, { style = 'turntable' } = {}) {
+    const across = (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL;
+    const down   = (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL;
+    const pitch  = clamp(state.pitch + down, MIN_PITCH, MAX_PITCH);
+
+    if (style !== 'trackball') return { ...state, yaw: state.yaw - across, pitch };
+
+    const tilt = clamp(state.pitch, MIN_PITCH, MAX_PITCH) * RADIANS;
     return {
         ...state,
-        yaw:   state.yaw - (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL,
-        pitch: clamp(state.pitch + (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL, MIN_PITCH, MAX_PITCH)
+        yaw:   state.yaw - across * Math.cos(tilt),
+        pitch,
+        roll:  wrapDegrees((Number(state.roll) || 0) - across * Math.sin(tilt))
     };
+}
+
+/**
+ * The camera's own up, which is the world's own turned by the roll about the
+ * line of sight. A state with no roll on it answers `(0, 1, 0)` exactly, so a
+ * renderer handed this draws every session that never rolled the way it always
+ * drew it.
+ *
+ * Worked as the world's up with the part of it along the line of sight taken
+ * out, turned in the plane square to that line: the standard rotation of a
+ * vector about an axis, written out rather than reached for, there being one
+ * vector and one axis.
+ */
+export function buildCameraUp(state) {
+    const roll = wrapDegrees(Number(state?.roll) || 0);
+    if (roll === 0) return { x: 0, y: 1, z: 0 };
+
+    const yaw   = (Number(state?.yaw) || 0) * RADIANS;
+    const pitch = clamp(Number(state?.pitch) || 0, 1, 89) * RADIANS;
+
+    // The line of sight, from the camera toward the target.
+    const ahead = {
+        x: -Math.cos(pitch) * Math.sin(yaw),
+        y: -Math.sin(pitch),
+        z: -Math.cos(pitch) * Math.cos(yaw)
+    };
+    // The view's own right and up with no roll on them.
+    const right = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
+    const up = {
+        x: ahead.y * right.z - ahead.z * right.y,
+        y: ahead.z * right.x - ahead.x * right.z,
+        z: ahead.x * right.y - ahead.y * right.x
+    };
+
+    const turn = roll * RADIANS;
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    return {
+        x: up.x * cos + right.x * sin,
+        y: up.y * cos + right.y * sin,
+        z: up.z * cos + right.z * sin
+    };
+}
+
+/**
+ * Turns the view round its own line of sight by a drag across the screen, held
+ * inside one turn either way so a view rolled round twice reads as the way it
+ * leans. Nothing else about the camera moves: a roll is the one gesture that
+ * leaves the position, the target and both angles exactly as they were.
+ */
+export function rollBuildCamera(state, dx = 0) {
+    return { ...state, roll: wrapDegrees((Number(state.roll) || 0) - (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL) };
+}
+
+/**
+ * The orbit that looks at a new point from where the camera stands now: the
+ * target moved there, and the distance and the angles worked out again from the
+ * offset that leaves.
+ *
+ * This is what `ORBIT_ABOUT` is: an orbit about the selection, or about the
+ * ground under the pointer, is this call and then the ordinary orbit. A point
+ * the clamps cannot reach - one that would take the target off the canvas, or
+ * stand the camera nearer than the view comes - lands as near to it as they
+ * allow, and a point the camera is already at leaves the state alone, there
+ * being no direction to look along.
+ */
+export function aimBuildCamera(state, point) {
+    if (point == null) return state;
+    const { position } = buildCameraPosition(state);
+    const dx = position.x - point.x;
+    const dy = position.y - (Number(point.y) || 0);
+    const dz = position.z - point.z;
+    const flat = Math.hypot(dx, dz);
+    const distance = Math.hypot(dx, dy, dz);
+    if (!(distance > 0)) return state;
+
+    const aimed = {
+        ...state,
+        target: { ...state.target, y: clamp(Number(point.y) || 0, TARGET_LOW, TARGET_HIGH) },
+        distance: clamp(distance, state.nearest, state.furthest),
+        pitch: clamp(Math.atan2(dy, flat) / RADIANS, MIN_PITCH, MAX_PITCH),
+        yaw: flat > 0 ? wrapDegrees(Math.atan2(dx, dz) / RADIANS) : state.yaw
+    };
+
+    return withTarget(aimed, point.x, point.z);
+}
+
+/**
+ * Turns the camera where it stands: a free look, which is the one gesture that
+ * moves what is being looked at rather than where it is looked from.
+ *
+ * The orbit carries a target and a distance, not a camera, so a look is worked
+ * the other way round from an orbit: the camera's place is taken first, the
+ * angles are turned, and the target is put back at that distance along the new
+ * line of sight, which leaves the camera where it was.
+ *
+ * **Except at the canvas's edge.** The target is held over the canvas, so a
+ * look that would swing it off the edge is a look whose target is clamped, and
+ * a clamped target does move the camera. That is the one place a look is not
+ * exactly a turn in place, and it is the right trade over a canvas: what is
+ * being built stays reachable, and a look that cannot be completed is a look
+ * that stops at the edge rather than one that takes the view off the work.
+ */
+export function lookBuildCamera(state, dx = 0, dy = 0) {
+    const { position } = buildCameraPosition(state);
+    const turned = {
+        ...state,
+        yaw:   wrapDegrees(state.yaw + (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL),
+        pitch: clamp(state.pitch - (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL, MIN_PITCH, MAX_PITCH)
+    };
+
+    // Where the camera would look from those angles, read back as the target
+    // that leaves the camera where it is.
+    const pitch = clamp(turned.pitch, 1, 89) * RADIANS;
+    const yawed = turned.yaw * RADIANS;
+    const flat  = turned.distance * Math.cos(pitch);
+    const aimed = {
+        ...turned,
+        target: {
+            ...turned.target,
+            y: clamp(position.y - turned.distance * Math.sin(pitch), TARGET_LOW, TARGET_HIGH)
+        }
+    };
+
+    return withTarget(aimed, position.x - flat * Math.sin(yawed), position.z - flat * Math.cos(yawed));
+}
+
+/**
+ * Flies the view: the camera moved any way it faces, by a share of the distance
+ * per second of real time, the way the ground move is moved and under the same
+ * cap on a single frame.
+ *
+ * `forward` is along the line of sight, which on a tilted view carries the
+ * camera down toward the ground as well as across it; `right` is level across
+ * the screen; `up` is the world's own up, which is what every engine's `Q` and
+ * `E` do, rather than the camera's, so a view tilted over still rises
+ * vertically.
+ *
+ * The target carries the camera, so a fly is a move of the target and the
+ * camera follows it at the same distance and the same angles. The height is
+ * held between `TARGET_LOW` and `TARGET_HIGH`, as every other write of it is,
+ * and the ground reach holds the two level directions.
+ */
+export function flyBuildCamera(state, { forward = 0, right = 0, up = 0 } = {}, elapsed = 0) {
+    const step = state.distance * MOVE_RATE * clamp(Number(elapsed) || 0, 0, MAX_MOVE_STEP);
+    if (step === 0 || (forward === 0 && right === 0 && up === 0)) return state;
+
+    const pitch = clamp(state.pitch, MIN_PITCH, MAX_PITCH) * RADIANS;
+    const axes  = groundAxes(state.yaw);
+    const level = Math.cos(pitch);
+    const risen = { ...state.target, y: clamp(state.target.y + up * step - forward * step * Math.sin(pitch), TARGET_LOW, TARGET_HIGH) };
+
+    return withTarget({ ...state, target: risen },
+        state.target.x + (axes.ahead.x * forward * level + axes.right.x * right) * step,
+        state.target.z + (axes.ahead.z * forward * level + axes.right.z * right) * step);
+}
+
+/**
+ * Pushes the camera in or pulls it out by a drag down the screen: a dolly.
+ *
+ * Over a canvas the view is an orbit, and an orbit's camera stands at a
+ * distance from what it looks at: moving the camera toward what it looks at and
+ * bringing the view nearer are the same arithmetic, which is why one function
+ * serves the dolly and the drag form of the zoom. The difference the two names
+ * carry in a program with a lens - a zoom changing the lens and a dolly moving
+ * the camera - has nothing over a canvas to be a difference in, the field of
+ * view being Select's own row and not a gesture.
+ */
+export function dollyBuildCamera(state, pixels = 0) {
+    return zoomBuildCamera(state, pixels);
+}
+
+/**
+ * A drag's travel as a wheel's would be, so a scheme that zooms on a drag
+ * zooms by the same share per pixel as one that zooms on the wheel: down the
+ * screen is out, as the wheel's own down the page is.
+ */
+export function dragPixels(dx = 0, dy = 0) {
+    return Number(dy) || 0;
+}
+
+/**
+ * Frames the whole canvas, leaving the angles as they are: `Frame All`, which
+ * is `Frame the Selection` read over everything there is.
+ *
+ * It is not `Home`. `Home` puts the starting view back, which squares the view
+ * to the canvas and levels the tilt; this keeps the arrangement that has been
+ * worked out and only stands far enough back to see across the whole of it,
+ * which is what `zoom extents` does in a program that has one.
+ */
+export function frameAllBuildCamera(state) {
+    const reach = Math.max(state.reach, 0);
+    return frameBuildCamera(state, { minX: -reach, maxX: reach, minZ: -reach, maxZ: reach });
 }
 
 /**
@@ -397,9 +616,14 @@ export function zoomBuildCameraToward(state, pixels = 0, point = null) {
     return withTarget({ ...zoomed, target: { ...zoomed.target, y: target.y } }, target.x, target.z);
 }
 
-/** Puts the hold back: the middle of the canvas, square to it, framing the whole of it. */
+/**
+ * Puts the hold back: the middle of the canvas, square to it, framing the whole
+ * of it, and level - a view left leaning by a trackball orbit or a roll is put
+ * upright again, this being the one gesture whose whole job is to undo whatever
+ * the view has been taken through.
+ */
 export function reframeBuildCamera(state) {
-    return { ...state, target: { x: 0, y: 0, z: 0 }, distance: state.furthest, yaw: 0, pitch: CANVAS_PITCH };
+    return { ...state, target: { x: 0, y: 0, z: 0 }, distance: state.furthest, yaw: 0, pitch: CANVAS_PITCH, roll: 0 };
 }
 
 /**
@@ -433,31 +657,40 @@ export function frameBuildCamera(state, bounds) {
 }
 
 /**
- * Which gesture a press drives, from its button, whether `shift` was down, and
- * the live tool - or null for a press the camera does not take.
+ * Which camera control a press drives, from its button, its modifiers and the
+ * live tool - or null for a press the camera does not take.
+ *
+ * The scheme is the person's, and a call that names none is answered with the
+ * builder's own, which is the table a canvas has always answered to. The whole
+ * of the reading is `js/navigation.js`'s; this is the name the handlers and the
+ * tests have always called it by.
  */
-export function cameraGesture({ button, shiftKey = false } = {}, tool = SELECT_TOOL) {
-    const match = CAMERA_GESTURES.find(entry =>
-        entry.button === button
-        && entry.shift === Boolean(shiftKey)
-        && (entry.tools === null || entry.tools.includes(tool)));
-    return match ? match.gesture : null;
+export function cameraGesture(event = {}, tool = SELECT_TOOL, scheme = DEFAULT_SCHEME) {
+    return navigationGesture(event, tool, scheme);
 }
 
 /**
  * Whether a press the camera takes may yet be a click, and so moves nothing
  * until it has travelled past what a click may: Select's plain left press,
  * which picks what it is let go of over, and a plain right press, which opens
- * the popup on the selection. Neither is a click with `shift` held - that is
+ * the popup on the selection. Neither is a click with a modifier held - that is
  * the selection's, or a pan - so those move from the first pixel.
+ *
+ * It does not read the scheme, and `navigationMayClick` says why: a right click
+ * opens the popup and Select's left click picks whichever navigation is chosen.
  *
  * Returns which click it would be, `'pick'` or `'menu'`, or null.
  */
-export function pressMayClick({ button, shiftKey = false } = {}, tool = SELECT_TOOL) {
-    if (shiftKey) return null;
-    if (button === 0 && tool === SELECT_TOOL) return 'pick';
-    if (button === 2) return 'menu';
-    return null;
+export function pressMayClick(event = {}, tool = SELECT_TOOL) {
+    return navigationMayClick(event, tool);
+}
+
+/**
+ * Which style the orbit is on under a scheme, for a handler about to orbit:
+ * `turntable` or `trackball`, as `orbitBuildCamera` reads them.
+ */
+export function cameraOrbitStyle(scheme = DEFAULT_SCHEME) {
+    return navigationStyle(scheme, ORBIT_STYLE);
 }
 
 /**
@@ -474,27 +707,39 @@ export function wheelPixels(deltaY = 0, deltaMode = 0) {
  * Which way the held keys move the target: `forward` and `right` each -1, 0 or
  * 1, with opposite keys held together cancelling.
  */
-export function moveIntent(held) {
-    const down = keys => keys.some(code => held?.has?.(code));
-    return {
-        forward: (down(BUILD_MOVE_KEYS.forward) ? 1 : 0) - (down(BUILD_MOVE_KEYS.back) ? 1 : 0),
-        right:   (down(BUILD_MOVE_KEYS.right) ? 1 : 0) - (down(BUILD_MOVE_KEYS.left) ? 1 : 0)
-    };
+export function moveIntent(held, scheme = DEFAULT_SCHEME) {
+    const { forward, right } = navigationIntent(scheme, NAV_MOVE, held);
+    return { forward, right };
+}
+
+/** Which way the held keys fly the camera: the three directions a fly has. */
+export function flyIntent(held, scheme = DEFAULT_SCHEME) {
+    return navigationIntent(scheme, NAV_FLY, held);
 }
 
 /** True for a key that moves the target. */
-export function isBuildMoveKey(code) {
-    return Object.values(BUILD_MOVE_KEYS).some(keys => keys.includes(code));
+export function isBuildMoveKey(code, scheme = DEFAULT_SCHEME) {
+    return isNavigationKey(scheme, NAV_MOVE, code);
+}
+
+/** True for a key that flies the camera, which is only read while the fly's press is held. */
+export function isFlyKey(code, scheme = DEFAULT_SCHEME) {
+    return isNavigationKey(scheme, NAV_FLY, code);
 }
 
 /** True for a key that puts the hold back. */
-export function isReframeKey(code) {
-    return REFRAME_KEYS.includes(code);
+export function isReframeKey(code, scheme = DEFAULT_SCHEME) {
+    return isNavigationKey(scheme, NAV_RESET_VIEW, code);
 }
 
 /** True for a key that frames what is selected. */
-export function isFrameKey(code) {
-    return FRAME_KEYS.includes(code);
+export function isFrameKey(code, scheme = DEFAULT_SCHEME) {
+    return isNavigationKey(scheme, NAV_FRAME_SELECTION, code);
+}
+
+/** True for a key that frames the whole canvas. */
+export function isFrameAllKey(code, scheme = DEFAULT_SCHEME) {
+    return isNavigationKey(scheme, NAV_FRAME_ALL, code);
 }
 
 /**

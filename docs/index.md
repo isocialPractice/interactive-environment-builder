@@ -34,7 +34,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1426` and `fail 0`, and the package's entry says which
+   It reports `pass 1469` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -72,6 +72,7 @@ call that draws a world and one that mounts the builder over it.
 | [What a game supplies](host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
 | [The world file](format.md) | What a built world is saved as, how it is read back, what it refuses, and what a game may put its own name on. |
 | [The tools](tools.md) | The sixteen tools, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |
+| [Navigation](navigation.md) | Which press moves the view: the camera controls, the twelve schemes one for each 3D program the builder follows, the styles, and what a game may say about them. |
 | [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
 
 More pages are added as the builder lands. The

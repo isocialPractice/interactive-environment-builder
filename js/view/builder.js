@@ -26,7 +26,7 @@ import { ListView, followPointers, forgetPointer } from './list-view.js';
 import { buildMarkup, insertStylesheet } from './markup.js';
 import { CARD_ENTRY } from '../build-picker.js';
 import {
-    AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP, TOOL_KEYS_GROUP, BUILDER_END_GROUP,
+    AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP, NAVIGATION_GROUP, TOOL_KEYS_GROUP, BUILDER_END_GROUP,
     BUILDER_SETTINGS_FROM_BUILDER
 } from '../builder-settings.js';
 import { BUILD_FROM_TITLE, buildModeShowing, buildModeDrawing, buildModePicking } from '../build-mode.js';
@@ -140,6 +140,11 @@ function wireCalls(view) {
     view.onPaletteClick = (id) => onPaletteClick(view, id);
     view.openBuilderSettingsPanel = (from) => openBuilderSettingsPanel(view, from);
     view.closeBuilderSettingsPanel = () => closeBuilderSettingsPanel(view);
+    // Handed over because the navigation a person chooses is resolved here and
+    // the screen is not the only thing that writes it: a game that sets a row
+    // from a menu of its own, and `tools/view-check.mjs` choosing a scheme to
+    // work the view under, both go through this one call.
+    view.applyBuilderSettings = () => applyBuilderSettings(view);
     view.applyEditor = (redraw) => applyEditor(view, redraw);
     view.saveBuiltWorld = (environment, placements, world, play) =>
         saveBuiltWorld(view, environment, placements, world, play);
@@ -203,6 +208,7 @@ function makeRenderers(view) {
         new ListView(view.elements.settingsAuto, view.builderSettingsListState, inGroup(AUTO_ACCEPT_GROUP)),
         new ListView(view.elements.settingsView, view.builderSettingsListState, inGroup(VIEW_GROUP)),
         new ListView(view.elements.settingsSnap, view.builderSettingsListState, inGroup(SNAPPING_GROUP)),
+        new ListView(view.elements.settingsNav, view.builderSettingsListState, inGroup(NAVIGATION_GROUP)),
         new ListView(view.elements.settingsKeys, view.builderSettingsListState, inGroup(TOOL_KEYS_GROUP)),
         new ListView(view.elements.settingsEnd, view.builderSettingsListState, inGroup(BUILDER_END_GROUP))
     ];

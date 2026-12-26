@@ -40,6 +40,14 @@ import {
 import { keyLabel } from './support/keys.js';
 import { SELECT_HOLD_MODIFIERS, DEFAULT_SELECT_HOLD, selectHoldModifier } from './build-mode.js';
 import { TOOL_KEY_POOL, toolKeys, toolName, buildTool } from './build-tools.js';
+import {
+    NAVIGATION_CONTROLS, NAVIGATION_CONTROL_IDS, NAVIGATION_STYLES, NAVIGATION_STYLE_IDS,
+    NAVIGATION_PRESSES, NAVIGATION_KEY_POOL, NAVIGATION_KEY_SETS, NAVIGATION_SCHEMES,
+    BUILDER_SCHEME, NO_PRESS, NO_KEYS, DEFAULT_NAVIGATION_STYLES,
+    navigationControl, navigationScheme, controlKey, controlKeys,
+    navigationEntries, resolveNavigation, ownNavigationScheme,
+    stepNavigationPress, stepNavigationKey, stepNavigationKeySet
+} from './navigation.js';
 
 /**
  * The name the preferences are kept under, which is this package's own. Every
@@ -54,6 +62,7 @@ export const BUILDER_SETTINGS_TITLE = 'BUILDER SETTINGS';
 export const AUTO_ACCEPT_HEADING = 'AUTO ACCEPT';
 export const VIEW_HEADING        = 'VIEW';
 export const SNAPPING_HEADING    = 'SNAPPING';
+export const NAVIGATION_HEADING  = 'NAVIGATION';
 export const TOOL_KEYS_HEADING   = 'TOOL KEYS';
 
 /**
@@ -71,6 +80,7 @@ export const BUILDER_SETTINGS_OPEN_KEYS = Object.freeze(['KeyO']);
 export const AUTO_ACCEPT_GROUP = 'autoAccept';
 export const VIEW_GROUP        = 'view';
 export const SNAPPING_GROUP    = 'snapping';
+export const NAVIGATION_GROUP  = 'navigation';
 export const TOOL_KEYS_GROUP   = 'toolKeys';
 export const BUILDER_END_GROUP = 'end';
 
@@ -91,6 +101,69 @@ export const SNAP_ANGLE_OPTION       = 'snapAngle';
 export const HOLD_SELECT_OPTION      = 'holdSelect';
 export const SELECT_HOLD_KEY_OPTION  = 'selectHoldKey';
 export const TOOL_KEYS_OPTION        = 'toolKeys';
+export const NAVIGATION_BY_OPTION      = 'navigationBy';
+export const NAVIGATION_PROGRAM_OPTION = 'navigationProgram';
+
+/**
+ * The two ways navigation is chosen, which is what `NAVIGATION BY` reads:
+ * a program, whose presses the whole table then follows, or the controls one
+ * row at a time.
+ */
+export const NAVIGATION_BY_PROGRAM = 'program';
+export const NAVIGATION_BY_CONTROL = 'control';
+
+/**
+ * A camera control's own row, as `navPress:<control>`, `navKey:<control>` or
+ * `navKeys:<control>` by what the control takes. The control is in the option's
+ * name for the same reason a tool's is in `toolKey:<tool>`: every reader keys
+ * off the option's id alone, and these are the only rows not written out by
+ * hand.
+ */
+export const NAV_PRESS_OPTION_PREFIX = 'navPress:';
+export const NAV_KEY_OPTION_PREFIX   = 'navKey:';
+export const NAV_KEYS_OPTION_PREFIX  = 'navKeys:';
+export const NAV_STYLE_OPTION_PREFIX = 'navStyle:';
+
+/** The option id a control's press, key, key set or a style is stored under. */
+export function navPressOption(control) { return `${NAV_PRESS_OPTION_PREFIX}${control}`; }
+export function navKeyOption(control)   { return `${NAV_KEY_OPTION_PREFIX}${control}`; }
+export function navKeysOption(control)  { return `${NAV_KEYS_OPTION_PREFIX}${control}`; }
+export function navStyleOption(style)   { return `${NAV_STYLE_OPTION_PREFIX}${style}`; }
+
+/** The option id a control takes, by what kind of input the control is moved on. */
+export function navControlOption(control) {
+    const moves = navigationControl(control)?.moves;
+    if (moves === 'key')  return navKeyOption(control);
+    if (moves === 'keys') return navKeysOption(control);
+    return navPressOption(control);
+}
+
+/**
+ * The control an option id names, or null for an option that is not a camera
+ * control's. The prefix says what the row holds, so one reading answers all
+ * three.
+ */
+export function navOptionControl(id) {
+    if (typeof id !== 'string') return null;
+    for (const prefix of [NAV_PRESS_OPTION_PREFIX, NAV_KEY_OPTION_PREFIX, NAV_KEYS_OPTION_PREFIX]) {
+        if (id.startsWith(prefix)) return id.slice(prefix.length);
+    }
+
+    return null;
+}
+
+/** The style an option id names, or null for an option that is not a style's. */
+export function navOptionStyle(id) {
+    return typeof id === 'string' && id.startsWith(NAV_STYLE_OPTION_PREFIX)
+        ? id.slice(NAV_STYLE_OPTION_PREFIX.length)
+        : null;
+}
+
+/** True for any row of the navigation group, which is what a step of one has to seed first. */
+export function isNavigationOption(id) {
+    return id === NAVIGATION_BY_OPTION || id === NAVIGATION_PROGRAM_OPTION
+        || navOptionControl(id) != null || navOptionStyle(id) != null;
+}
 
 /**
  * A tool's own key row, as `toolKey:<tool id>`. The id is in the option's name
@@ -210,6 +283,85 @@ export const TOOL_KEY_VALUES = Object.freeze(
     TOOL_KEY_POOL.map(code => Object.freeze({ value: code, label: keyLabel(code) }))
 );
 
+/** The two values `NAVIGATION BY` reads, which is what the group under it follows. */
+export const NAVIGATION_BY_VALUES = Object.freeze([
+    Object.freeze({ value: NAVIGATION_BY_PROGRAM, label: '3D PROGRAM' }),
+    Object.freeze({ value: NAVIGATION_BY_CONTROL, label: 'CAMERA CONTROL' })
+]);
+
+/**
+ * The programs on offer, as the `PROGRAM` row reads them. The package's own
+ * list is every scheme it ships; a host that narrows the list passes its own
+ * options, built with `builderOptionsFor`.
+ */
+export function navigationProgramValues(schemes = NAVIGATION_SCHEMES) {
+    return Object.freeze(schemes.map(scheme => Object.freeze({ value: scheme.id, label: scheme.name })));
+}
+
+/** Every press a control's row steps over, as a reader sees them. */
+export const NAV_PRESS_VALUES = Object.freeze(
+    NAVIGATION_PRESSES.map(press => Object.freeze({ value: press.id, label: press.label }))
+);
+
+/** Every key a single-key control's row steps over, `NONE` first. */
+export const NAV_KEY_VALUES = Object.freeze([
+    Object.freeze({ value: null, label: 'NONE' }),
+    ...NAVIGATION_KEY_POOL.map(code => Object.freeze({ value: code, label: keyLabel(code) }))
+]);
+
+/** Every key set a direction control's row steps over. */
+export const NAV_KEYS_VALUES = Object.freeze(
+    NAVIGATION_KEY_SETS.map(set => Object.freeze({ value: set.id, label: set.label }))
+);
+
+/**
+ * One row per camera control, in the control list's own order, built from
+ * `NAVIGATION_CONTROLS` rather than written out: a control the list gains is a
+ * row here with its own presses in it.
+ *
+ * Each row's default is what the builder's own scheme puts the control on, so a
+ * screen read with nothing stored describes the table a canvas has always
+ * answered to, and a control that scheme does not offer reads `NONE`.
+ */
+const NAVIGATION_CONTROL_OPTIONS = Object.freeze(NAVIGATION_CONTROLS.map(control => {
+    const builder = navigationScheme(BUILDER_SCHEME);
+    const entries = navigationEntries(builder, control.id);
+
+    if (control.moves === 'key') {
+        return Object.freeze({
+            id: navKeyOption(control.id), control: control.id, label: control.label,
+            note: control.what.toLowerCase(), group: NAVIGATION_GROUP,
+            default: controlKey(builder, control.id), values: NAV_KEY_VALUES
+        });
+    }
+
+    if (control.moves === 'keys') {
+        const keys = controlKeys(builder, control.id);
+        const named = NAVIGATION_KEY_SETS.find(set =>
+            JSON.stringify(set.keys) === JSON.stringify(keys));
+        return Object.freeze({
+            id: navKeysOption(control.id), control: control.id, label: control.label,
+            note: control.what.toLowerCase(), group: NAVIGATION_GROUP,
+            default: named?.id ?? NO_KEYS, values: NAV_KEYS_VALUES
+        });
+    }
+
+    return Object.freeze({
+        id: navPressOption(control.id), control: control.id, label: control.label,
+        note: control.what.toLowerCase(), group: NAVIGATION_GROUP,
+        default: entries.find(entry => entry.press != null)?.press ?? NO_PRESS,
+        values: NAV_PRESS_VALUES
+    });
+}));
+
+/** One row per style, in the style list's order, each starting on the builder's own value. */
+const NAVIGATION_STYLE_OPTIONS = Object.freeze(NAVIGATION_STYLES.map(style => Object.freeze({
+    id: navStyleOption(style.id), style: style.id, label: style.label,
+    note: style.note, group: NAVIGATION_GROUP,
+    default: DEFAULT_NAVIGATION_STYLES[style.id],
+    values: style.values
+})));
+
 /**
  * One row per tool that carries a key, in the palette's order, built from the
  * tools rather than written out: a tool added to the palette brings its key
@@ -294,6 +446,24 @@ export const BUILDER_OPTIONS = Object.freeze([
         values: SNAP_ANGLES
     },
     {
+        id: NAVIGATION_BY_OPTION,
+        label: 'NAVIGATION BY',
+        note: 'a 3D program\'s own presses, or one camera control at a time',
+        group: NAVIGATION_GROUP,
+        default: NAVIGATION_BY_PROGRAM,
+        values: NAVIGATION_BY_VALUES
+    },
+    {
+        id: NAVIGATION_PROGRAM_OPTION,
+        label: 'PROGRAM',
+        note: 'the program whose presses the view follows',
+        group: NAVIGATION_GROUP,
+        default: BUILDER_SCHEME,
+        values: navigationProgramValues()
+    },
+    ...NAVIGATION_CONTROL_OPTIONS,
+    ...NAVIGATION_STYLE_OPTIONS,
+    {
         id: HOLD_SELECT_OPTION,
         kind: TOGGLE_FIELD,
         label: 'HOLD FOR SELECT',
@@ -321,6 +491,22 @@ export const BUILDER_OPTIONS = Object.freeze([
     },
     ...TOOL_KEY_OPTIONS
 ]);
+
+/**
+ * The screen's options for a host that narrows which programs it offers:
+ * `BUILDER_OPTIONS` with the `PROGRAM` row's values read off the list it
+ * offers, and nothing else touched.
+ *
+ * A host that offers none is answered with the whole list, which is what
+ * `BUILDER_OPTIONS` already carries. The narrowing is a row of `docs/host.md`
+ * rather than a thing a person sets, which is why it is an argument here and
+ * not a row on the screen.
+ */
+export function builderOptionsFor({ schemes = NAVIGATION_SCHEMES } = {}) {
+    return Object.freeze(BUILDER_OPTIONS.map(option => option.id === NAVIGATION_PROGRAM_OPTION
+        ? Object.freeze({ ...option, values: navigationProgramValues(schemes) })
+        : option));
+}
 
 export function isBuilderSettingsCloseKey(code) {
     return BUILDER_SETTINGS_CLOSE_KEYS.includes(code);
@@ -439,7 +625,9 @@ export function builderSettingsEntries(options = BUILDER_OPTIONS) {
  */
 export function createBuilderSettingsState(storage = null, options = BUILDER_OPTIONS, {
     key = BUILDER_SETTINGS_STORAGE_KEY,
-    title = BUILDER_SETTINGS_TITLE
+    title = BUILDER_SETTINGS_TITLE,
+    schemes = NAVIGATION_SCHEMES,
+    reservedKeys = []
 } = {}) {
     const state = {
         open: false,
@@ -449,6 +637,11 @@ export function createBuilderSettingsState(storage = null, options = BUILDER_OPT
         key,
         title,
         options,
+        // The navigation schemes on offer, and the keys a navigation row may
+        // not step onto: a tool's, a command's, and the host's own. Both are
+        // the host's to narrow, and both are read only by the navigation rows.
+        schemes,
+        reservedKeys,
         values: readBuilderSettings(storage, options, key),
         entries: builderSettingsEntries(options)
     };
@@ -474,10 +667,22 @@ export function isMomentLocked(state, id) {
 /** Redraws the rows from the values behind them. */
 export function syncBuilderSettingsEntries(state) {
     const options = state.options ?? BUILDER_OPTIONS;
+    // While a program is chosen, the control and style rows read what *that*
+    // program puts each control on rather than what is stored under them. They
+    // are a readout of the scheme in force, and a readout that said something
+    // else would be a list describing a press the view does not answer to,
+    // which is the one thing the whole table exists to make impossible. What is
+    // stored stays where it is, so `CAMERA CONTROL` finds the person's own
+    // scheme again.
+    const program = state.values?.[NAVIGATION_BY_OPTION] === NAVIGATION_BY_CONTROL
+        ? null
+        : navigationScheme(state.values?.[NAVIGATION_PROGRAM_OPTION], state.schemes ?? NAVIGATION_SCHEMES);
 
     for (const entry of state.entries ?? []) {
         if (entry.kind === OPTION_ENTRY) {
-            entry.value = state.values[entry.id];
+            entry.value = program != null && isNavigationRow(entry.id)
+                ? navigationRowValue(program, entry.id)
+                : state.values[entry.id];
             entry.valueLabel = optionValueLabel(entry.id, entry.value, options);
         }
 
@@ -490,6 +695,29 @@ export function syncBuilderSettingsEntries(state) {
     }
 
     return state.entries;
+}
+
+/** True for a row that is one camera control's or one style's, which a program drives. */
+function isNavigationRow(id) {
+    return navOptionControl(id) != null || navOptionStyle(id) != null;
+}
+
+/** What one of those rows reads under a scheme: the press, the key, the set or the style. */
+function navigationRowValue(scheme, id) {
+    const style = navOptionStyle(id);
+    if (style != null) return scheme.styles?.[style] ?? DEFAULT_NAVIGATION_STYLES[style];
+
+    const control = navOptionControl(id);
+    const moves = navigationControl(control)?.moves;
+    const entries = navigationEntries(scheme, control);
+
+    if (moves === 'key') return controlKey(scheme, control);
+    if (moves === 'keys') {
+        const entry = entries.find(row => row.keys != null);
+        return typeof entry?.keys === 'string' ? entry.keys : NO_KEYS;
+    }
+
+    return entries.find(row => row.press != null)?.press ?? NO_PRESS;
 }
 
 export function builderSettingsShowing(state) {
@@ -567,6 +795,76 @@ function stepToolKey(state, id, step) {
 }
 
 /**
+ * Steps one camera control's row, or one style's, passing over a press or a key
+ * another control of the scheme already holds.
+ *
+ * **Changing one of these rows leaves the program's scheme and starts a scheme
+ * of the person's own from it**, which is what the two lines below do: every
+ * control row and every style row is first seeded from whatever the program on
+ * screen puts it on, and `NAVIGATION BY` is turned to `CAMERA CONTROL`. Seeding
+ * is what makes the person's own scheme start from the program they were
+ * looking at rather than from the builder's own, and what the rows read before
+ * the step is exactly what the view was answering to, so the step is a change of
+ * one row and not of twelve.
+ *
+ * The rows are left where they are when the person goes back to a program, so
+ * going back to `CAMERA CONTROL` finds the scheme they built still there.
+ */
+function stepNavigationRow(state, id, step) {
+    const options = state.options ?? BUILDER_OPTIONS;
+    if (state.values[NAVIGATION_BY_OPTION] !== NAVIGATION_BY_CONTROL) {
+        seedNavigationRows(state);
+        state.values[NAVIGATION_BY_OPTION] = NAVIGATION_BY_CONTROL;
+    }
+
+    const control = navOptionControl(id);
+    if (control == null) {
+        return applyBuilderSetting(state, id, cycleOptionValue(id, state.values[id], step, options));
+    }
+
+    const scheme = storedNavigationScheme(state);
+    const moves = navigationControl(control)?.moves;
+    const value = moves === 'key'
+        ? stepNavigationKey(scheme, control, state.values[id], step, { reserved: state.reservedKeys ?? [] })
+        : moves === 'keys'
+            ? stepNavigationKeySet(control, state.values[id], step)
+            : stepNavigationPress(scheme, control, state.values[id], step);
+
+    return applyBuilderSetting(state, id, value);
+}
+
+/**
+ * Writes every navigation row from the program on screen, so a scheme of the
+ * person's own starts as a copy of the program they were on. A control the
+ * program does not offer is seeded with nothing, which is what `NONE` reads as.
+ */
+function seedNavigationRows(state) {
+    const scheme = navigationScheme(state.values[NAVIGATION_PROGRAM_OPTION], state.schemes ?? NAVIGATION_SCHEMES);
+
+    for (const control of NAVIGATION_CONTROL_IDS) {
+        const moves = navigationControl(control)?.moves;
+        const entries = navigationEntries(scheme, control);
+
+        if (moves === 'key') {
+            state.values[navKeyOption(control)] = controlKey(scheme, control);
+            continue;
+        }
+
+        if (moves === 'keys') {
+            const entry = entries.find(row => row.keys != null);
+            state.values[navKeysOption(control)] = typeof entry?.keys === 'string' ? entry.keys : NO_KEYS;
+            continue;
+        }
+
+        state.values[navPressOption(control)] = entries.find(row => row.press != null)?.press ?? NO_PRESS;
+    }
+
+    for (const style of NAVIGATION_STYLE_IDS) {
+        state.values[navStyleOption(style)] = scheme.styles?.[style] ?? DEFAULT_NAVIGATION_STYLES[style];
+    }
+}
+
+/**
  * Steps a row on by one place either way: a box turns over, and a reading moves
  * along its settings. The rows that hold no value mean nothing to the arrows.
  * Returns the option's id when it moved, and null when nothing changed.
@@ -580,6 +878,7 @@ export function adjustBuilderSetting(state, id, step) {
     const options = state.options ?? BUILDER_OPTIONS;
     if (!builderOption(id, options)) return null;
     if (toolKeyOptionTool(id) != null) return stepToolKey(state, id, step);
+    if (navOptionControl(id) != null || navOptionStyle(id) != null) return stepNavigationRow(state, id, step);
     return applyBuilderSetting(state, id, cycleOptionValue(id, state.values[id], step, options));
 }
 
@@ -648,6 +947,102 @@ export function builderAutoAccept(state) {
  */
 export function builderCameraSpeed(state) {
     return state?.values?.[CAMERA_SPEED_OPTION] ?? 1;
+}
+
+/**
+ * Puts the scheme a host says the builder should open on into the rows, without
+ * storing it.
+ *
+ * A host's answer is where a person starts and not what they chose, so it is
+ * written only where nothing has been stored - the caller checks that - and it
+ * is not written back to the storage, so a person who never opens the settings
+ * is never given a stored preference they did not set. The moment they do set
+ * one, theirs is what is read.
+ *
+ * Returns true when the scheme was one the host offers and was written.
+ */
+export function setDefaultNavigationProgram(state, id) {
+    const schemes = state?.schemes ?? NAVIGATION_SCHEMES;
+    if (state?.values == null || !schemes.some(scheme => scheme.id === id)) return false;
+
+    state.values[NAVIGATION_PROGRAM_OPTION] = id;
+    state.values[NAVIGATION_BY_OPTION] = NAVIGATION_BY_PROGRAM;
+    syncBuilderSettingsEntries(state);
+    return true;
+}
+
+/** Which way navigation is being chosen: a program, or the controls one at a time. */
+export function builderNavigationBy(state) {
+    return state?.values?.[NAVIGATION_BY_OPTION] === NAVIGATION_BY_CONTROL
+        ? NAVIGATION_BY_CONTROL
+        : NAVIGATION_BY_PROGRAM;
+}
+
+/** Which program is chosen, whether or not the rows are following it. */
+export function builderNavigationProgram(state) {
+    return navigationScheme(state?.values?.[NAVIGATION_PROGRAM_OPTION], state?.schemes ?? NAVIGATION_SCHEMES).id;
+}
+
+/**
+ * The scheme the control rows describe: the program's own, with every row the
+ * person has moved written over it.
+ *
+ * A row on `NONE` takes the control off the scheme altogether, which is what a
+ * control nothing answers to is. A key row on nothing does the same, and a
+ * direction row on `NONE` likewise: there is no state in which a control is
+ * both on a scheme and on nothing.
+ */
+function storedNavigationScheme(state) {
+    const from = navigationScheme(state.values?.[NAVIGATION_PROGRAM_OPTION], state.schemes ?? NAVIGATION_SCHEMES);
+    const controls = {};
+    const styles = {};
+
+    for (const control of NAVIGATION_CONTROL_IDS) {
+        const moves = navigationControl(control)?.moves;
+        const value = state.values?.[navControlOption(control)];
+
+        if (moves === 'key') {
+            controls[control] = value == null ? null : { key: value };
+        } else if (moves === 'keys') {
+            controls[control] = value == null || value === NO_KEYS ? null : { keys: value };
+        } else {
+            // A fly's keys are read while another control's press is held, so a
+            // press row for it would be a second meaning for one press; what a
+            // scheme of the person's own keeps is which control that is.
+            controls[control] = value == null || value === NO_PRESS ? null : { press: value };
+        }
+    }
+
+    for (const style of NAVIGATION_STYLE_IDS) {
+        const value = state.values?.[navStyleOption(style)];
+        if (value != null) styles[style] = value;
+    }
+
+    // What a fly is held with is the program's and is not a row: a fly has no
+    // press of its own, so there is nothing on the screen to move it to.
+    const held = navigationEntries(from, 'fly').find(entry => entry.while != null)?.while;
+    if (held != null && controls.fly?.keys != null) controls.fly = { ...controls.fly, while: held };
+
+    return ownNavigationScheme(from, { controls, styles });
+}
+
+/**
+ * The navigation the view answers to: the chosen program's scheme, or the
+ * person's own built from it, with every key it may not have taken out.
+ *
+ * `reserved` is what the scheme's keys are resolved against - a tool's key, a
+ * command's, and a key the host says is its own - and the state carries the
+ * host's own list, so a caller that passes none still gets that much. The
+ * resolution is `js/navigation.js`'s; this is where the settings and the view
+ * meet it.
+ */
+export function builderNavigation(state, { reserved = null } = {}) {
+    const schemes = state?.schemes ?? NAVIGATION_SCHEMES;
+    const chosen = builderNavigationBy(state) === NAVIGATION_BY_CONTROL
+        ? storedNavigationScheme(state ?? { values: {} })
+        : navigationScheme(state?.values?.[NAVIGATION_PROGRAM_OPTION], schemes);
+
+    return resolveNavigation(chosen, { reserved: reserved ?? state?.reservedKeys ?? [] });
 }
 
 /**

@@ -796,3 +796,124 @@ test('a game may point the builder at art of its own, and gets the package\'s wi
         clear();
     });
 });
+
+// --- Navigation (Phase 16) -------------------------------------------------------
+
+test('a game names the navigation its builder opens on, and the view answers that scheme', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim, { navigation: { default: 'blender', schemes: ['blender'] } });
+        const session = handle.session;
+        assert.equal(session.buildNavigation.id, 'blender');
+        assert.deepEqual(session.navigationSchemes.map((scheme) => scheme.id), ['builder', 'blender'],
+            'the builder\'s own is always in the list, whatever a game offers');
+
+        // Blender orbits on a middle drag, which the builder's own scheme only
+        // pans on with Select, and does nothing with from a tool.
+        const turned = { ...session.buildCamera };
+        renderer.domElement.fire('pointerdown', press({ button: 1, buttons: 4 }));
+        assert.equal(session.canvasDrag.gesture, 'orbit');
+        renderer.domElement.fire('pointermove', press({ type: 'pointermove', button: 1, buttons: 4, clientX: 420 }));
+        assert.notEqual(session.buildCamera.yaw, turned.yaw, 'the view turned on a middle drag');
+        assert.equal(session.buildCamera.target.x, turned.target.x, 'and did not slide');
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup', button: 1, buttons: 0 }));
+
+        // And its right drag is not the camera's at all, so a right click
+        // still opens the popup and nothing turns under it.
+        const facing = session.buildCamera.yaw;
+        renderer.domElement.fire('pointerdown', press({ button: 2, buttons: 2 }));
+        assert.equal(session.canvasDrag, null, 'the right drag drives nothing under Blender');
+        renderer.domElement.fire('pointermove', press({ type: 'pointermove', button: 2, buttons: 2, clientX: 500 }));
+        assert.equal(session.buildCamera.yaw, facing);
+        clear();
+    });
+});
+
+test('Select picks on a click under a scheme whose left press is not an orbit', () => {
+    withPage((shim) => {
+        // Maya orbits on Alt and a left drag, so Select's plain left press is
+        // not a camera gesture at all - and it still has to pick, which is the
+        // one thing no scheme may cost.
+        const { renderer, handle } = onCanvas(shim, { navigation: { default: 'maya' } });
+        const session = handle.session;
+        assert.equal(session.buildNavigation.id, 'maya');
+
+        renderer.domElement.fire('pointerdown', press());
+        assert.ok(session.canvasDrag, 'the press is held as a click');
+        assert.equal(session.canvasDrag.gesture, null, 'with no gesture behind it');
+        assert.equal(session.canvasDrag.clicks, 'pick');
+
+        // Moved, it turns nothing: a click waiting to happen is not a drag.
+        const facing = session.buildCamera.yaw;
+        renderer.domElement.fire('pointermove', press({ type: 'pointermove', clientX: 480, clientY: 300 }));
+        assert.equal(session.buildCamera.yaw, facing);
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup' }));
+        assert.equal(session.canvasDrag, null);
+
+        // And Alt with a left drag is the orbit, which is what the scheme says.
+        renderer.domElement.fire('pointerdown', press({ altKey: true }));
+        assert.equal(session.canvasDrag.gesture, 'orbit');
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup', altKey: true }));
+        clear();
+    });
+});
+
+test('a look held makes the keys that fly the camera\'s, and choose no tool', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim, { navigation: { default: 'unity' } });
+        const session = handle.session;
+
+        // The right button looks, as it does in the engine the scheme follows.
+        renderer.domElement.fire('pointerdown', press({ button: 2, buttons: 2 }));
+        assert.equal(session.canvasDrag.gesture, 'look');
+        assert.ok(session.canvasLooking, 'and the fly\'s keys are the camera\'s while it is held');
+
+        // `E` is Erase's key and goes up while the look is held.
+        const live = buildModeTool(session.builder);
+        shim.win.fire('keydown', key('KeyE'));
+        assert.equal(buildModeTool(session.builder), live, 'no tool was chosen by it');
+        assert.ok(session.buildKeys.has('KeyE'), 'it is held for the frame to read');
+
+        const up = session.buildCamera.target.y;
+        handle.update(0.1);
+        assert.ok(session.buildCamera.target.y > up, 'and the frame flew the camera up on it');
+
+        // Let go of, the keys go back to the tools.
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup', button: 2, buttons: 0 }));
+        assert.equal(session.canvasLooking, null);
+        assert.equal(session.buildKeys.size, 0, 'and anything still held is let go of with it');
+        shim.win.fire('keydown', key('KeyE'));
+        assert.equal(buildModeTool(session.builder), 'erase', 'E chooses Erase again');
+        clear();
+    });
+});
+
+test('the control list says the presses the scheme in force answers to', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim, { navigation: { default: 'blender' } });
+        const rows = handle.elements.buildHelpRows.children.map((row) => row.textContent);
+        assert.ok(rows.some((row) => row.includes('Middle Drag') && row.includes('Orbit')),
+            'the list drawn is Blender\'s, not the builder\'s own');
+        assert.ok(!rows.some((row) => row === 'Drag (Select) or Right Drag - Orbit'));
+        assert.ok(rows.some((row) => row.includes('Num Decimal')), 'down to the key it frames the selection on');
+        clear();
+    });
+});
+
+test('the wheel reads the scheme: which way it comes nearer, and what it closes on', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim, { navigation: { default: 'solidworks' } });
+        const session = handle.session;
+        const wheel = (deltaY) => ({
+            deltaY, deltaMode: 0, clientX: 320, clientY: 200,
+            shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+            preventDefault() { this.prevented = true; }
+        });
+
+        // The one program whose wheel goes the other way round: pulled back
+        // brings the view nearer.
+        const away = session.buildCamera.distance;
+        renderer.domElement.fire('wheel', wheel(240));
+        assert.ok(session.buildCamera.distance < away, 'pulled back, it came nearer');
+        clear();
+    });
+});

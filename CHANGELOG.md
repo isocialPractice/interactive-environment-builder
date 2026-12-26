@@ -313,6 +313,35 @@ file. The format is based on
 - Three pages on the documentation site: the world file, the tools, and what a
   canvas answers to. The last is printed from the builder's own control rows, so
   the page cannot describe a gesture the canvas does not answer to.
+- Navigation a person chooses, two ways: by 3D program, with a scheme for each
+  of Blender, Rhino, SolidWorks, SketchUp, Maya, 3ds Max, Fusion, FreeCAD,
+  Unity, Unreal Engine and Godot, every row of each checked against that
+  program's own current documentation; or by camera control, one row at a time,
+  which starts a scheme of the person's own from whichever program they were on.
+  With nothing chosen the view answers to the presses it always answered to, and
+  a preference stored before any of this existed reads as that one.
+- The vocabulary those schemes are written in: twelve camera controls, each with
+  the other names it goes by and a sentence saying what it does, and four
+  styles, which are the orbit's own, what it turns about, what a zoom closes on,
+  and which way the wheel comes nearer. The builder's settings and its control
+  list both read these names, so the list reads the way the thing it names is
+  spoken about elsewhere.
+- The camera arithmetic those schemes need, each a named function over the same
+  orbit: a look, a fly, a roll, an aim at a new point, a dolly, a frame of the
+  whole canvas, a trackball orbit beside the turntable one, and the camera's own
+  up, which is the world's own until something leans the view.
+- Two rules every scheme is held to by the test suite. **One press, one meaning:**
+  no press may answer two camera controls, and a scheme that takes a press the
+  canvas already reads carries a line saying what it took. **Keys follow a
+  program only where the key is free:** no scheme takes a key a tool, a command
+  or the host is on, with the keys a fly reads while its press is held as the one
+  written-out exception. Two things no scheme may cost: a right click still opens
+  the popup, and Select's plain left click still picks.
+- Four things a game may say about navigation: the scheme the builder opens on,
+  which schemes it offers, a scheme of its own, and the keys it reserves. A game
+  that says nothing gets the builder's own and the whole list.
+- A fifth page on the documentation site, Navigation, carrying all of the above
+  and naming the page each program's rows were read from.
 
 ### Fixed
 

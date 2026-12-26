@@ -562,7 +562,23 @@ const FLIGHT_WORDS = {
     // And Phase 10's other four are the camera's own far plane - the distance
     // past which nothing is drawn - with one more geometric plane: the ground a
     // canvas's far corner rises off.
-    'js/build-camera.js': 5,
+    //
+    // Phase 16 adds three: one more geometric plane, which is the plane a roll
+    // turns the view's own up in, and the two readings of the camera control
+    // every engine calls a **fly** - a camera moved any way it faces while
+    // looking, which is `js/navigation.js`'s `NAV_FLY`. That word is not flight:
+    // it is the name a flythrough camera goes by in Unity, in Unreal and in
+    // Godot, and `docs/navigation.md` lists it beside a walk and a look as one
+    // of the eleven ways a camera is moved. A driving game's builder has a fly
+    // camera for the same reason a flight simulator's does, which is that
+    // somebody laying out a world has to be able to get across it.
+    'js/build-camera.js': 8,
+    // Phase 16, and all four are that same camera control: three schemes whose
+    // note says what their right button does, and the reader that says a fly's
+    // keys are only read while its press is held. The module says nothing about
+    // an aeroplane and imports nothing that does: what it holds is which press
+    // moves a view, for twelve programs that each move one differently.
+    'js/navigation.js': 4,
     // Phase 11, and twenty-nine of the thirty-one are the one field: `plane` is
     // what a world file writes its vehicle under and what the session holds it
     // in, and `uses.plane` is the key that says a loaded model may be used as
@@ -610,6 +626,9 @@ const FLIGHT_WORDS = {
     'js/view/canvas.js': 1,
     'js/view/projection.js': 1,
     'js/view/session.js': 1,
+    // Phase 16, and it is the fly again: the line saying that the keys a fly
+    // was being made with are let go of when the press it was held under is.
+    'js/view/pointer.js': 1,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -619,7 +638,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 83, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 84, 'and every module was read');
 });
 
 /**

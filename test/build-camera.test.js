@@ -31,8 +31,12 @@ import {
     zoomBuildCamera, zoomBuildCameraToward, moveBuildCamera, reframeBuildCamera, cameraGesture, pressMayClick, wheelPixels,
     moveIntent, isBuildMoveKey, isReframeKey, clearOfGround,
     CAMERA_ORBIT, CAMERA_PAN, CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS,
-    MIN_PITCH, MAX_PITCH, MAX_MOVE_STEP, CAMERA_CLEARANCE
+    MIN_PITCH, MAX_PITCH, MAX_MOVE_STEP, CAMERA_CLEARANCE,
+    buildCameraUp, rollBuildCamera, aimBuildCamera, lookBuildCamera, flyBuildCamera,
+    dollyBuildCamera, dragPixels, frameAllBuildCamera, cameraOrbitStyle, flyIntent,
+    isFlyKey, isFrameAllKey, TARGET_LOW, TARGET_HIGH, wrapDegrees
 } from '../js/build-camera.js';
+import { navigationScheme, ORBIT_STYLE } from '../js/navigation.js';
 import { DEFAULT_SIZE } from '../js/environment/elements.js';
 import { SELECT_TOOL } from '../js/build-tools.js';
 
@@ -541,4 +545,261 @@ test('Home reframes, and nothing else the camera reads is Home', () => {
     assert.equal(isReframeKey(null), false);
     // Whether a game has already taken `Home` is the game's own answer; see the
     // note at the head of this file.
+});
+
+// --- The camera controls the programs' own schemes need (Phase 16) ---------------
+
+/**
+ * The source this module came from orbits, pans and zooms and does nothing
+ * else, which is all its one fixed table of presses ever asked of it. A scheme
+ * that follows a program asks for more, and each of these is one more named
+ * function over the same state, held to the same bounds.
+ */
+
+test('a trackball orbit leans the horizon where a turntable keeps it level', () => {
+    const state = createBuildCamera(DEFAULT_SIZE);
+    assert.equal(state.roll, 0, 'a camera starts upright');
+
+    const turned = orbitBuildCamera(state, 100, 0);
+    assert.equal(turned.roll, 0, 'a turntable orbit never rolls, which is what keeps the horizon level');
+    assert.equal(turned.yaw, state.yaw - 25, 'and the whole of the drag goes into the yaw');
+
+    const tumbled = orbitBuildCamera(state, 100, 0, { style: 'trackball' });
+    assert.ok(tumbled.roll !== 0, 'a trackball orbit leans it');
+    const tilt = CANVAS_PITCH * Math.PI / 180;
+    assert.ok(Math.abs(tumbled.yaw - (state.yaw - 25 * Math.cos(tilt))) < 1e-9,
+        'the yaw taking the share of the drag the camera\'s own up leaves it');
+    assert.ok(Math.abs(tumbled.roll - (-25 * Math.sin(tilt))) < 1e-9, 'and the roll the rest of it');
+
+    // At the two ends of the pitch the trackball is one or the other outright,
+    // which is what a trackball does: level with the ground it is a yaw, and
+    // looking straight down it is a roll.
+    const level = orbitBuildCamera({ ...state, pitch: 0 }, 100, 0, { style: 'trackball' });
+    assert.ok(Math.abs(level.roll) < 5, 'near the horizon a trackball drag is nearly all yaw');
+    const over = orbitBuildCamera({ ...state, pitch: MAX_PITCH }, 100, 0, { style: 'trackball' });
+    assert.ok(Math.abs(over.roll) > Math.abs(level.roll), 'and looking down nearly all roll');
+
+    // Both styles are held off the poles, as every orbit of this camera is.
+    for (const style of ['turntable', 'trackball']) {
+        assert.equal(orbitBuildCamera(state, 0, 10000, { style }).pitch, MAX_PITCH, style);
+        assert.equal(orbitBuildCamera(state, 0, -10000, { style }).pitch, MIN_PITCH, style);
+    }
+    // And a roll is brought into one turn either way.
+    assert.ok(Math.abs(orbitBuildCamera({ ...state, roll: 179 }, -100, 0, { style: 'trackball' }).roll) <= 180);
+
+    // Which style a scheme is on, read where a handler reads it.
+    assert.equal(cameraOrbitStyle(), 'turntable', 'the builder\'s own, which is what a canvas always had');
+    assert.equal(cameraOrbitStyle(navigationScheme('blender')), 'turntable');
+    assert.equal(cameraOrbitStyle({ styles: { [ORBIT_STYLE]: 'trackball' } }), 'trackball');
+});
+
+test('the camera\'s own up is the world\'s until something leans it, and turns with the roll', () => {
+    const state = createBuildCamera(DEFAULT_SIZE);
+    assert.deepEqual(buildCameraUp(state), { x: 0, y: 1, z: 0 },
+        'a camera that has never rolled is handed exactly the vector that was written before there was a roll');
+    assert.deepEqual(buildCameraUp({}), { x: 0, y: 1, z: 0 });
+    assert.deepEqual(buildCameraUp(null), { x: 0, y: 1, z: 0 });
+
+    const leaned = buildCameraUp({ ...state, roll: 90 });
+    assert.ok(Math.abs(Math.hypot(leaned.x, leaned.y, leaned.z) - 1) < 1e-9, 'and it is still a unit vector');
+    assert.ok(leaned.y < 0.9, 'a view rolled a quarter turn does not have the world\'s up for its up');
+
+    // Square to the line of sight once there is a roll on it. With none it is
+    // the world's own up, which is not square to a tilted view and does not
+    // have to be: `camera.up` is the hint a renderer squares the view against,
+    // and what matters about the no-roll case is that it is the vector that was
+    // written there before a roll was possible at all.
+    for (const roll of [30, 90, -45, 180]) {
+        const at = { ...state, roll, yaw: 20, pitch: 40 };
+        const up = buildCameraUp(at);
+        const { position, target } = buildCameraPosition(at);
+        const ahead = { x: target.x - position.x, y: target.y - position.y, z: target.z - position.z };
+        const length = Math.hypot(ahead.x, ahead.y, ahead.z);
+        const along = (up.x * ahead.x + up.y * ahead.y + up.z * ahead.z) / length;
+        assert.ok(Math.abs(along) < 1e-9, `the up at a roll of ${roll} leans along the line of sight`);
+    }
+});
+
+test('a roll turns the view round its own line of sight and moves nothing else', () => {
+    const state = createBuildCamera(DEFAULT_SIZE);
+    const rolled = rollBuildCamera(state, 100);
+    assert.equal(rolled.roll, -25, 'a quarter of a degree a pixel, as an orbit turns');
+    assert.deepEqual(rolled.target, state.target);
+    assert.equal(rolled.distance, state.distance);
+    assert.equal(rolled.yaw, state.yaw);
+    assert.equal(rolled.pitch, state.pitch);
+    assert.equal(rollBuildCamera(state, 0).roll, 0);
+    assert.equal(rollBuildCamera(state, undefined).roll, 0);
+
+    // Round and round: a view rolled twice over reads as the way it leans.
+    let over = state;
+    for (let at = 0; at < 20; at++) over = rollBuildCamera(over, 100);
+    assert.ok(Math.abs(over.roll) <= 180, 'held inside one turn either way');
+    assert.equal(over.roll, wrapDegrees(-500));
+
+    // And `Home` puts it upright again, which is the whole job of that key.
+    assert.equal(reframeBuildCamera(rolled).roll, 0);
+});
+
+test('an aim looks at a new point from where the camera stands', () => {
+    // Zoomed in from the hold, so the distance the new offset comes to is well
+    // inside the two ends: a point that would stand the camera further back
+    // than the hold does is held there, which is the one case below.
+    const state = { ...createBuildCamera(DEFAULT_SIZE), distance: 5000 };
+    const where = buildCameraPosition(state).position;
+    const point = { x: 1000, y: 0, z: -500 };
+    const aimed = aimBuildCamera(state, point);
+
+    assert.deepEqual([aimed.target.x, aimed.target.z], [point.x, point.z], 'the target is the point');
+    const stands = buildCameraPosition(aimed).position;
+    for (const axis of ['x', 'y', 'z']) {
+        assert.ok(Math.abs(stands[axis] - where[axis]) < 1, `the camera moved along ${axis}`);
+    }
+
+    assert.equal(aimBuildCamera(state, null), state, 'no point is no change');
+    assert.equal(aimBuildCamera(state, undefined), state);
+    // A point the camera is already standing at has no direction to look along.
+    assert.equal(aimBuildCamera(state, where), state);
+
+    // Held to the canvas and to the clamps, as every write of the target is.
+    const far = aimBuildCamera(state, { x: 1e9, y: 1e9, z: 1e9 });
+    assert.ok(Math.abs(far.target.x) <= state.reach && Math.abs(far.target.z) <= state.reach);
+    assert.ok(far.target.y <= TARGET_HIGH && far.target.y >= TARGET_LOW);
+    assert.ok(far.distance <= state.furthest && far.distance >= state.nearest);
+    assert.ok(far.pitch <= MAX_PITCH && far.pitch >= MIN_PITCH);
+});
+
+test('a look turns the camera where it stands, and stops at the edge of the canvas', () => {
+    const state = { ...createBuildCamera(DEFAULT_SIZE), distance: 2000 };
+    const where = buildCameraPosition(state).position;
+    const looked = lookBuildCamera(state, 40, 0);
+
+    assert.ok(looked.yaw !== state.yaw, 'the view turned');
+    const stands = buildCameraPosition(looked).position;
+    for (const axis of ['x', 'y', 'z']) {
+        assert.ok(Math.abs(stands[axis] - where[axis]) < 1, `the camera moved along ${axis} rather than turning in place`);
+    }
+
+    // The angles are held where every other gesture holds them.
+    assert.equal(lookBuildCamera(state, 0, 10000).pitch, MIN_PITCH, 'looking up stops short of the horizon');
+    assert.equal(lookBuildCamera(state, 0, -10000).pitch, MAX_PITCH, 'and looking down short of straight down');
+    assert.ok(Math.abs(lookBuildCamera(state, 10000, 0).yaw) <= 180, 'and the yaw comes round the compass');
+
+    // At the canvas's edge the target is clamped, which does move the camera -
+    // the one place a look is not a turn in place, and the right trade: what is
+    // being built stays reachable.
+    const edge = { ...state, target: { x: state.reach, y: 0, z: state.reach } };
+    const swung = lookBuildCamera(edge, 400, 0);
+    assert.ok(Math.abs(swung.target.x) <= edge.reach && Math.abs(swung.target.z) <= edge.reach,
+        'the target stays over the canvas');
+});
+
+test('a fly moves the camera any way it faces, and holds its height', () => {
+    const state = createBuildCamera(DEFAULT_SIZE);
+
+    const ahead = flyBuildCamera(state, { forward: 1 }, 0.1);
+    assert.ok(ahead.target.z < state.target.z, 'forward is into the screen, which at a yaw of 0 is toward -z');
+    assert.ok(ahead.target.y < state.target.y, 'and on a tilted view it goes down toward the ground as well');
+
+    const across = flyBuildCamera(state, { right: 1 }, 0.1);
+    assert.ok(across.target.x > state.target.x, 'right is across the screen');
+    assert.equal(across.target.y, state.target.y, 'and level, whatever the view is tilted to');
+
+    const risen = flyBuildCamera(state, { up: 1 }, 0.1);
+    assert.ok(risen.target.y > state.target.y, 'up is the world\'s own up, as every engine\'s Q and E are');
+    assert.equal(risen.target.x, state.target.x);
+
+    // Nothing at all on a frame handed no time, no direction, or a clock that
+    // stopped - the same three the ground move answers to.
+    assert.equal(flyBuildCamera(state, { forward: 1 }, 0), state);
+    assert.equal(flyBuildCamera(state, {}, 0.1), state);
+    assert.equal(flyBuildCamera(state, undefined, 0.1), state);
+
+    // A frame that arrives after the tab was hidden carries the whole time it
+    // was hidden, and is capped at one step, as the ground move is.
+    const long = flyBuildCamera(state, { up: 1 }, 100);
+    const capped = flyBuildCamera(state, { up: 1 }, MAX_MOVE_STEP);
+    assert.equal(long.target.y, capped.target.y);
+
+    // And the height is held between the same two figures Select's panel writes.
+    let climbed = state;
+    for (let at = 0; at < 200; at++) climbed = flyBuildCamera(climbed, { up: 1 }, MAX_MOVE_STEP);
+    assert.equal(climbed.target.y, TARGET_HIGH);
+    let dived = state;
+    for (let at = 0; at < 200; at++) dived = flyBuildCamera(dived, { up: -1 }, MAX_MOVE_STEP);
+    assert.equal(dived.target.y, TARGET_LOW);
+
+    // The level directions stay over the canvas, as the ground move's do.
+    let flown = state;
+    for (let at = 0; at < 400; at++) flown = flyBuildCamera(flown, { right: 1 }, MAX_MOVE_STEP);
+    assert.ok(flown.target.x <= state.reach);
+});
+
+test('a dolly is the zoom a drag makes, by the travel a drag down the screen is', () => {
+    const state = createBuildCamera(DEFAULT_SIZE);
+    assert.deepEqual(dollyBuildCamera(state, 100), zoomBuildCamera(state, 100),
+        'over an orbit, moving the camera in and bringing the view nearer are the one arithmetic');
+    assert.ok(dollyBuildCamera(state, -100).distance < state.distance, 'up the screen comes nearer');
+    assert.equal(dollyBuildCamera(state, 10000).distance, state.furthest, 'and both ends are the zoom\'s own');
+    assert.equal(dollyBuildCamera(state, -1e9).distance, state.nearest);
+
+    assert.equal(dragPixels(0, 40), 40, 'down the screen is the travel, as the wheel\'s down the page is');
+    assert.equal(dragPixels(40, 0), 0, 'and across it is nothing');
+    assert.equal(dragPixels(), 0);
+});
+
+test('Frame All frames the whole canvas and leaves the angles alone', () => {
+    const state = orbitBuildCamera(createBuildCamera(DEFAULT_SIZE), 200, 50);
+    const moved = panBuildCamera(state, 300, 0, { viewHeight: 800 });
+    const framed = frameAllBuildCamera(moved);
+
+    assert.equal(framed.yaw, moved.yaw, 'the arrangement that was worked out is kept');
+    assert.equal(framed.pitch, moved.pitch);
+    assert.deepEqual([framed.target.x, framed.target.z], [0, 0], 'and the view is brought back over the middle');
+    assert.equal(framed.distance, moved.furthest, 'standing as far back as the whole canvas takes');
+
+    // Which is what makes it not `Home`: that one levels the view as well.
+    const home = reframeBuildCamera(moved);
+    assert.equal(home.yaw, 0);
+    assert.equal(home.pitch, CANVAS_PITCH);
+    assert.notEqual(framed.yaw, home.yaw);
+});
+
+test('the keys a scheme flies and frames on are read back, and the builder\'s own has neither', () => {
+    assert.equal(isFlyKey('KeyW'), false, 'the builder\'s own scheme does not fly');
+    assert.equal(isFrameAllKey('Home'), false, 'nor does it frame all: its Home resets the view');
+
+    const unity = navigationScheme('unity');
+    assert.equal(isFlyKey('KeyE', unity), true);
+    assert.equal(isFlyKey('KeyQ', unity), true);
+    assert.equal(isFlyKey('KeyF', unity), false);
+    assert.deepEqual(flyIntent(new Set(['KeyW', 'KeyE']), unity), { forward: 1, right: 0, up: 1 });
+    assert.deepEqual(flyIntent(new Set(), unity), { forward: 0, right: 0, up: 0 });
+    assert.deepEqual(flyIntent(new Set(['KeyW'])), { forward: 0, right: 0, up: 0 },
+        'and nothing flies under a scheme with no fly on it');
+
+    assert.equal(isFrameAllKey('Home', navigationScheme('blender')), true, 'Blender frames all on Home');
+    assert.equal(isReframeKey('Home', navigationScheme('blender')), false, 'and so does not reset the view on it');
+    assert.equal(isFrameAllKey('KeyF', navigationScheme('solidworks')), true);
+
+    // And the readers all answer the builder's own scheme when handed none,
+    // which is what every handler written before there was a scheme does.
+    assert.equal(isBuildMoveKey('KeyW'), true);
+    assert.equal(isReframeKey('Home'), true);
+    assert.deepEqual(moveIntent(new Set(['KeyW'])), { forward: 1, right: 0 });
+});
+
+test('a scheme chosen is the table the gesture reader reads', () => {
+    const blender = navigationScheme('blender');
+    assert.equal(cameraGesture({ button: 1 }, 'grass', blender), CAMERA_ORBIT,
+        'a middle drag orbits under Blender and does nothing under the builder\'s own');
+    assert.equal(cameraGesture({ button: 1 }, 'grass'), null);
+    assert.equal(cameraGesture({ button: 2 }, 'grass', blender), null,
+        'and the right drag that orbits here is Blender\'s own menu button');
+    assert.equal(cameraGesture({ button: 2 }, 'grass'), CAMERA_ORBIT);
+
+    // A right click still opens the popup and Select's left click still picks,
+    // under every scheme: neither reads one.
+    assert.equal(pressMayClick({ button: 2 }, 'grass'), 'menu');
+    assert.equal(pressMayClick({ button: 0 }, SELECT_TOOL), 'pick');
 });

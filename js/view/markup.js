@@ -47,7 +47,7 @@ export const BUILDER_ELEMENT_IDS = Object.freeze([
     'build-flyout',
     'builder-settings', 'builder-settings-card', 'builder-settings-title',
     'builder-settings-auto', 'builder-settings-view', 'builder-settings-snap',
-    'builder-settings-keys', 'builder-settings-end',
+    'builder-settings-nav', 'builder-settings-keys', 'builder-settings-end',
     'build-confirm', 'build-confirm-panel', 'build-confirm-heading', 'build-confirm-menu'
 ]);
 
@@ -172,6 +172,7 @@ export function buildMarkup(container = null) {
     const settingsAuto = make('ul', 'builder-settings-auto');
     const settingsView = make('ul', 'builder-settings-view');
     const settingsSnap = make('ul', 'builder-settings-snap');
+    const settingsNav  = make('ul', 'builder-settings-nav');
     const settingsKeys = make('ul', 'builder-settings-keys');
     const settingsEnd = make('ul', 'builder-settings-end');
     const settingsCard = make('div', 'builder-settings-card', {
@@ -181,6 +182,7 @@ export function buildMarkup(container = null) {
         heading(3, 'AUTO ACCEPT'), settingsAuto,
         heading(3, 'VIEW'), settingsView,
         heading(3, 'SNAPPING'), settingsSnap,
+        heading(3, 'NAVIGATION'), settingsNav,
         heading(3, 'TOOL KEYS'), settingsKeys,
         settingsEnd,
         footer(SETTINGS_FOOTER)
@@ -216,7 +218,7 @@ export function buildMarkup(container = null) {
         popup,
         flyout,
         builderSettings, settingsCard,
-        settingsAuto, settingsView, settingsSnap, settingsKeys, settingsEnd,
+        settingsAuto, settingsView, settingsSnap, settingsNav, settingsKeys, settingsEnd,
         confirm, confirmPanel, confirmHeading, confirmMenu,
         environmentFileInput, assetFileInput,
         /** Takes every element this made back off the page. */

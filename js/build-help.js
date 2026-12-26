@@ -25,8 +25,9 @@ import {
     CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS, BUILDER_OPEN_KEYS, DEFAULT_SELECT_HOLD, selectHoldModifier
 } from './build-mode.js';
 import {
-    CAMERA_GESTURES, CAMERA_ORBIT, CAMERA_PAN, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS
-} from './build-camera.js';
+    NAVIGATION_CONTROLS, NAVIGATION_SCHEMES, NAV_FLY,
+    controlKey, controlKeys, controlPresses, flyWhile
+} from './navigation.js';
 import { UNDO_COMBOS, REDO_COMBOS } from './build-history.js';
 import { COPY_COMBOS, PASTE_COMBOS, ERASE_SELECTION_KEYS } from './build-select.js';
 import { LIST_SELECT_KEYS } from './build-list.js';
@@ -72,16 +73,54 @@ const COVER_TOOLS = Object.freeze(BUILD_TOOLS.filter(tool => isCoverTool(tool.id
  * The rows hold codes and are turned into text by `buildHelpLines`, not here:
  * a label worked out at load would be read before the keys somebody moved are.
  */
-export const BUILD_HELP_ROWS = Object.freeze([
-    { id: 'orbit',   label: 'Orbit',   presses: CAMERA_GESTURES.filter(entry => entry.gesture === CAMERA_ORBIT) },
-    { id: 'pan',     label: 'Pan',     presses: CAMERA_GESTURES.filter(entry => entry.gesture === CAMERA_PAN) },
-    { id: 'zoom',    label: 'Zoom',    wheel: true },
-    {
-        id: 'move', label: 'Move',
-        keys: [BUILD_MOVE_KEYS.forward, BUILD_MOVE_KEYS.left, BUILD_MOVE_KEYS.back, BUILD_MOVE_KEYS.right]
-    },
-    { id: 'reframe', label: 'Reframe',           keys: [REFRAME_KEYS] },
-    { id: 'frame',   label: 'Frame the Selection', keys: [FRAME_KEYS] },
+/**
+ * The camera's own rows, read off the scheme in force: one row for each control
+ * that scheme puts something on, in the control list's order, carrying the
+ * presses or the keys that work it.
+ *
+ * It is read off the scheme rather than off a table of its own, which is the
+ * whole point of there being a scheme: a person who navigates like Blender gets
+ * a list that says Blender's presses, and a list that could say anything else
+ * would be a list describing a view that does not answer to it.
+ *
+ * A control the scheme leaves out has no row. A fly's row says which press its
+ * keys are read while holding, because a fly's keys do nothing on their own and
+ * a line that did not say so would be a line about a key that appears to be
+ * dead.
+ */
+export function navigationHelpRows(scheme = NAVIGATION_SCHEMES[0]) {
+    const rows = [];
+
+    for (const control of NAVIGATION_CONTROLS) {
+        const presses = controlPresses(scheme, control.id);
+        const key = controlKey(scheme, control.id);
+        const directions = Object.values(controlKeys(scheme, control.id)).filter(codes => codes.length > 0);
+        if (presses.length === 0 && key == null && directions.length === 0) continue;
+
+        const row = { id: control.id, label: control.name };
+        if (presses.length) row.presses = Object.freeze(presses);
+        else if (key != null) row.keys = Object.freeze([Object.freeze([key])]);
+        if (directions.length) row.keys = Object.freeze(directions.map(codes => Object.freeze([...codes])));
+        if (control.id === NAV_FLY) {
+            const held = flyWhile(scheme);
+            if (held != null) row.whileHeld = NAVIGATION_CONTROLS.find(entry => entry.id === held)?.name ?? held;
+        }
+
+        rows.push(row);
+    }
+
+    return rows;
+}
+
+/**
+ * Every row the canvas answers to that is not the camera's: the history, the
+ * selection, each tool's own press and the screens.
+ *
+ * Split from the camera's rows because these do not move with a scheme and the
+ * camera's do, and because a scheme's keys have to be resolved against exactly
+ * this list: a scheme never takes a key the canvas reads for one of these.
+ */
+export const COMMAND_HELP_ROWS = Object.freeze([
     // Both steps name the one thing that silences them, because a step is
     // refused while an edit is in hand and the key says nothing when it is
     // refused - the dock's dimmed `UNDO` carries `BAR_EDIT_TITLE` and is the
@@ -156,8 +195,28 @@ export const BUILD_HELP_ROWS = Object.freeze([
     { id: 'help',    label: 'Collapse List',                 keys: [[HELP_KEY]] }
 ].map(row => Object.freeze(row)));
 
+/**
+ * Every row, under a scheme: the camera's, then everything else.
+ *
+ * `BUILD_HELP_ROWS` below is this read under the builder's own scheme, which is
+ * the name everything that read the rows before there was a scheme to read them
+ * under still calls them by.
+ */
+export function buildHelpRows(scheme = NAVIGATION_SCHEMES[0]) {
+    return Object.freeze([...navigationHelpRows(scheme).map(row => Object.freeze(row)), ...COMMAND_HELP_ROWS]);
+}
+
+/** The rows under the builder's own scheme, which is what a caller naming none reads. */
+export const BUILD_HELP_ROWS = buildHelpRows();
+
 /** What a press is called on the list, by the button it is made with. */
 const PRESS_LABELS = ['Drag', 'Middle Drag', 'Right Drag'];
+
+/** And by the button it is clicked with, for a scheme that reads a double click. */
+const CLICK_LABELS = ['Click', 'Middle Click', 'Right Click'];
+
+/** And the buttons by name, for the one scheme that reads two of them held at once. */
+const BUTTON_NAMES = ['the Left', 'the Middle', 'the Right'];
 
 /** The keys of a row, read down the alternatives rather than across the controls. */
 function keysText(controls) {
@@ -183,11 +242,31 @@ function combosText(combos) {
         .join(' or ');
 }
 
-/** A row's presses, each named for its button, whether `shift` is held with it, and the tool it is for. */
+/**
+ * A row's presses, each named for what it is made with: the modifiers it needs,
+ * the button or the wheel, another button held with it, whether it is a double
+ * click, and the tools it is answered by.
+ *
+ * Only a modifier a press *requires* is named. A press that does not care about
+ * one says nothing about it, which is why the builder's own left drag reads
+ * `Drag (Select)` and not `Drag` with three modifiers spelt out as off: Ctrl
+ * there is the hold that reaches Select, and a list that said `Ctrl` was off
+ * would be describing a press the view does answer to.
+ */
 function pressText(presses) {
-    return presses
-        .map(press => `${press.shift ? 'Shift+' : ''}${PRESS_LABELS[press.button]}${forTools(press.tools)}`)
-        .join(' or ');
+    return presses.map(pressName).join(' or ');
+}
+
+function pressName(press) {
+    const mods = `${press.ctrl ? 'Ctrl+' : ''}${press.shift ? 'Shift+' : ''}${press.alt ? 'Alt+' : ''}`;
+    if (press.wheel === true) return `${mods}Wheel`;
+
+    const drag = PRESS_LABELS[press.button] ?? 'Drag';
+    const button = press.clicks === 2 ? `Double ${CLICK_LABELS[press.button] ?? 'Click'}`
+        : press.with != null ? `${drag} With ${BUTTON_NAMES[press.with] ?? 'Another Button'} Held`
+        : drag;
+
+    return `${mods}${button}${forTools(press.tools)}`;
 }
 
 /** The tools an input is answered by, as the line names them, or nothing for every tool. */
@@ -224,11 +303,11 @@ export const DEFAULT_BUILD_KEYS = Object.freeze({
  * a tool is an extra way to reach a tile that is still there to be pressed, so
  * there is nothing to say about it once the key is gone.
  */
-export function buildHelpLines(keys = DEFAULT_BUILD_KEYS) {
+export function buildHelpLines(keys = DEFAULT_BUILD_KEYS, scheme = NAVIGATION_SCHEMES[0]) {
     const hold = keys?.hold ?? DEFAULT_BUILD_KEYS.hold;
     const tools = keys?.tools ?? DEFAULT_BUILD_KEYS.tools;
 
-    return BUILD_HELP_ROWS.filter(row => {
+    return buildHelpRows(scheme).filter(row => {
         if (row.hold === true) return hold.on !== false;
         if (row.tool != null) return tools.on !== false && tools.keys?.[row.tool] != null;
         return true;
@@ -244,7 +323,8 @@ export function buildHelpLines(keys = DEFAULT_BUILD_KEYS) {
             : row.tileHold ? `Press and Hold${forTools([row.tileHold])}`
             : row.rightClick ? 'Right Click'
             : 'Wheel';
-        return { id: row.id, input, action: row.label, text: `${input} - ${row.label}` };
+        const action = row.whileHeld != null ? `${row.label}, While ${row.whileHeld} Is Held` : row.label;
+        return { id: row.id, input, action, text: `${input} - ${action}` };
     });
 }
 
@@ -300,11 +380,11 @@ export function applyHelpKey(state, code, down, repeat = false) {
  * a game keeping clear has to keep clear of where a key could go and not only
  * of where it is.
  */
-export function reservedBuildKeys({ keys = null, pool = [] } = {}) {
+export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_SCHEMES[0] } = {}) {
     const codes = new Set();
     const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
 
-    for (const row of BUILD_HELP_ROWS) {
+    for (const row of buildHelpRows(scheme)) {
         for (const control of row.keys ?? []) for (const code of control) add(code);
         for (const combo of row.combos ?? []) add(combo.code);
     }
@@ -312,6 +392,37 @@ export function reservedBuildKeys({ keys = null, pool = [] } = {}) {
     // where there is no canvas to list controls over: the key it opens on, and
     // the two that leave the picker - one of which a canvas does not answer at
     // all, which is why no row of the list may name it.
+    for (const code of BUILDER_OPEN_KEYS) add(code);
+    for (const code of PICKER_CLOSE_KEYS) add(code);
+
+    for (const code of pool) add(code);
+    for (const code of Object.values(keys?.keys ?? {})) add(code);
+    if (keys == null && pool.length === 0) for (const entry of toolKeys()) add(entry.key);
+
+    return Object.freeze([...codes].sort());
+}
+
+/**
+ * Every key the canvas reads that navigation may not take: a tool's key, the
+ * keys the commands are on, and the two the builder answers where there is no
+ * canvas.
+ *
+ * This is `reservedBuildKeys` less the camera's own rows, and it is what a
+ * scheme's keys are resolved against: a scheme never takes a key a tool or a
+ * command is on, and the camera's own keys cannot be among the keys the camera
+ * must keep clear of or no scheme could put a control on `Home` or on `F`.
+ *
+ * It is read off the same rows for the same reason: a command the canvas gains
+ * is a key navigation keeps clear of without an edit here.
+ */
+export function reservedCommandKeys({ keys = null, pool = [] } = {}) {
+    const codes = new Set();
+    const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
+
+    for (const row of COMMAND_HELP_ROWS) {
+        for (const control of row.keys ?? []) for (const code of control) add(code);
+        for (const combo of row.combos ?? []) add(combo.code);
+    }
     for (const code of BUILDER_OPEN_KEYS) add(code);
     for (const code of PICKER_CLOSE_KEYS) add(code);
 

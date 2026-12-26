@@ -98,7 +98,21 @@ const STANDING_IN = {
     // and comes with the drawing, but the reach over it is a view distance and
     // so the game's - `docs/host.md` carries the row - which is why this one
     // does not close in a later phase the way the six above did.
-    buildCamera: ['DEFAULT_TILE_REACH'],
+    // Phase 16 adds thirteen more, and not one is a stand-in either: they are
+    // the arithmetic the source's one fixed table of presses never needed. The
+    // source orbits, pans and zooms and does nothing else, so a look, a fly, a
+    // roll, a dolly, a drag's travel, a frame of the whole canvas, an aim at a
+    // new point, the camera's own up and the four readers a scheme is asked
+    // through had nowhere in it to be. They do not close in a later phase: a
+    // program the builder follows is a program whose controls this package has
+    // to be able to answer, which is what the module gained them for.
+    buildCamera: [
+        'DEFAULT_TILE_REACH',
+        'DEFAULT_SCHEME', 'cameraOrbitStyle',
+        'buildCameraUp', 'aimBuildCamera', 'lookBuildCamera', 'flyBuildCamera',
+        'rollBuildCamera', 'dollyBuildCamera', 'dragPixels', 'frameAllBuildCamera',
+        'flyIntent', 'isFlyKey', 'isFrameAllKey',
+    ],
     // Phase 11, and both are the registry handed to a session rather than a
     // stand-in for a module still to come. The source reads its own five
     // aeroplanes straight out of a module it imports; a package cannot, so the

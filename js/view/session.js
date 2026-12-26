@@ -24,7 +24,11 @@ import { CONFIRM_ENTRIES } from '../build-mode.js';
 import { createListState } from '../build-list.js';
 import { createHelpState } from '../build-help.js';
 import { createPaletteState } from '../build-palette.js';
-import { createBuilderSettingsState } from '../builder-settings.js';
+import {
+    createBuilderSettingsState, builderOptionsFor, builderNavigation, setDefaultNavigationProgram,
+    BUILDER_SETTINGS_STORAGE_KEY
+} from '../builder-settings.js';
+import { navigationSchemes } from '../navigation.js';
 import { createEditorState } from '../element-editor.js';
 import { DEFAULT_ENVIRONMENT_ID } from '../environment/presets.js';
 import { DEFAULT_ALTITUDE_UNIT } from '../support/units.js';
@@ -102,7 +106,16 @@ export function createViewSession({
     reach = DEFAULT_TILE_REACH,
     far = 0,
     fog = 1,
-    canvasFog = CANVAS_FOG
+    canvasFog = CANVAS_FOG,
+
+    // --- The navigation the game offers -----------------------------------
+    /**
+     * What a game may say about which press moves the view: the scheme it
+     * starts on, the schemes it offers, a scheme of its own, and the keys it
+     * reserves. A game that says nothing gets `builder` and the whole list -
+     * see `docs/navigation.md` and the rows in `docs/host.md`.
+     */
+    navigation = null
 } = {}) {
     const view = {
         // --- The game's own ------------------------------------------------
@@ -111,7 +124,7 @@ export function createViewSession({
         vehicles, models,
         heightUnit, optionMarks, art, hidden, wantsStrip, mayOpen, restoreConditions,
         formats, formatName, suffix, description, starterFolder,
-        reach, far, fog, canvasFog,
+        reach, far, fog, canvasFog, navigation,
 
         /**
          * The world the game is holding, which a build kept is kept under.
@@ -147,6 +160,16 @@ export function createViewSession({
         buildCamera: null,
         /** How fast a gesture moves it, off the builder's own settings. */
         buildCameraSpeed: 1,
+        /**
+         * The navigation in force, resolved: which press drives which camera
+         * control, which keys each is on, and the styles. Written by
+         * `applyBuilderSettings` and read by the pointer, the keys, the frame
+         * and the control list alike, so the list cannot describe a press the
+         * view does not answer to.
+         */
+        buildNavigation: null,
+        /** The look or fly press being held, and null while none is. */
+        canvasLooking: null,
         /** The move keys held down, which the frame reads rather than the key event. */
         buildKeys: new Set(),
         /** What a pick reads the canvas's ground against, worked out once per canvas. */
@@ -248,6 +271,12 @@ export function createViewSession({
         onPaletteClick: () => {},
         openBuilderSettingsPanel: () => false,
         closeBuilderSettingsPanel: () => {},
+        /**
+         * The builder's settings handed to what they drive, which is also
+         * where the navigation in force is resolved. A game that writes one of
+         * these rows from a menu of its own calls this, as the screen does.
+         */
+        applyBuilderSettings: () => {},
         applyEditor: () => {},
         assetStepChanged: () => {},
         loadAssetFromBuilder: () => {},
@@ -273,7 +302,20 @@ export function createViewSession({
     };
 
     view.pickerState = createListState(pickerEntries(view.picker));
-    view.builderSettings = createBuilderSettingsState(storage, undefined, { key: settingsKey });
+    const schemes = navigationSchemes({ offer: navigation?.schemes ?? null, add: navigation?.add ?? [] });
+    view.navigationSchemes = schemes;
+    view.builderSettings = createBuilderSettingsState(storage, builderOptionsFor({ schemes }), {
+        key: settingsKey,
+        schemes,
+        reservedKeys: navigation?.reserve ?? []
+    });
+    // A game that names a scheme to start on names it rather than storing it,
+    // so a person who has never opened the settings gets the game's answer and
+    // one who has chosen for themselves keeps their own choice.
+    if (navigation?.default != null && storage?.getItem?.(settingsKey ?? BUILDER_SETTINGS_STORAGE_KEY) == null) {
+        setDefaultNavigationProgram(view.builderSettings, navigation.default);
+    }
+    view.buildNavigation = builderNavigation(view.builderSettings);
     view.builderSettingsListState = createListState(view.builderSettings.entries);
     view.editor = createEditorState(chosenEnvironment?.() ?? DEFAULT_ENVIRONMENT_ID, wantsStrip());
     view.editorState = createListState(view.editor.entries);

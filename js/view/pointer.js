@@ -20,11 +20,17 @@ import {
     SELECT_TOOL, dropsAtClick, isStrokeTool, insertsTemplate, insertsCity, placesStartPoint
 } from '../build-tools.js';
 import { travelledPast, screenRect, marqueeIndices } from '../build-select.js';
-import { gumballHit, pressHandle } from '../gumball.js';
+import { gumballHit, pressHandle, selectionCentre } from '../gumball.js';
 import {
-    cameraGesture, pressMayClick, orbitBuildCamera, panBuildCamera, zoomBuildCameraToward,
+    cameraGesture, cameraOrbitStyle, pressMayClick, orbitBuildCamera, panBuildCamera,
+    zoomBuildCamera, zoomBuildCameraToward, aimBuildCamera, lookBuildCamera, rollBuildCamera,
+    dollyBuildCamera, dragPixels, frameAllBuildCamera, reframeBuildCamera,
     wheelPixels, viewBearing, CAMERA_ORBIT
 } from '../build-camera.js';
+import {
+    NAV_ORBIT, NAV_PAN, NAV_ZOOM, NAV_DOLLY, NAV_LOOK, NAV_ROLL, NAV_FRAME_ALL, NAV_RESET_VIEW,
+    ORBIT_ABOUT, ZOOM_CLOSES_ON, WHEEL_ZOOMS_IN, navigationStyle
+} from '../navigation.js';
 import { EXTRUDE_SURFACES } from '../extrude.js';
 import { LASSO_DRAG } from '../lasso.js';
 import { SCULPT_REGION_GESTURE } from '../environment/sculpt.js';
@@ -155,7 +161,7 @@ export function onCanvasPress(view, e) {
     }
 
     const tool    = buildModeTool(view.builder);
-    const gesture = cameraGesture(e, tool);
+    const gesture = cameraGesture(pressed(view, e), tool, navigationOf(view));
     if (!gesture) {
         // With auto accept on for drawing, a press that draws again keeps what
         // is in hand first, so what it draws starts a draft of its own. Nothing
@@ -171,6 +177,34 @@ export function onCanvasPress(view, e) {
         else if (e.button === 0 && insertsTemplate(tool)) insertAt(view, e);
         else if (e.button === 0 && placesStartPoint(tool)) startPointAt(view, e);
         else if (e.button === 0 && insertsCity(tool)) cityAt(view, e);
+        // Select's plain left press picks what it is let go of over, and under
+        // most schemes it is not also an orbit: only the builder's own turns the
+        // view on it. So the press is taken as a click with no gesture behind
+        // it, which the release reads exactly as it reads the click half of an
+        // orbit - the pick is the editor's and not navigation's, and no scheme
+        // may cost it.
+        else if (e.button === 0 && tool === SELECT_TOOL && pressMayClick(e, tool) === 'pick') {
+            view.renderer.domElement.setPointerCapture(e.pointerId);
+            view.canvasDrag = {
+                pointer: e.pointerId, gesture: null, x: e.clientX, y: e.clientY,
+                start: { x: e.clientX, y: e.clientY },
+                type: e.pointerType,
+                clicks: 'pick',
+                travelled: false
+            };
+        }
+        return;
+    }
+
+    // The two controls a press carries out at once rather than dragging: a
+    // scheme that fits the view on a double middle click, and one that puts the
+    // starting view back on a press. Neither is a drag, so neither captures the
+    // pointer or suspends the tool.
+    if (gesture === NAV_FRAME_ALL || gesture === NAV_RESET_VIEW) {
+        e.preventDefault();
+        view.buildCamera = gesture === NAV_FRAME_ALL
+            ? frameAllBuildCamera(view.buildCamera)
+            : reframeBuildCamera(view.buildCamera);
         return;
     }
 
@@ -181,13 +215,55 @@ export function onCanvasPress(view, e) {
         start: { x: e.clientX, y: e.clientY },
         type: e.pointerType,
         clicks: pressMayClick(e, tool),
+        // What an orbit turns about, read once at the press rather than every
+        // move: a point that was re-read under the drag would wander, the
+        // ground under the pointer being a different point once the view has
+        // turned a degree.
+        about: gesture === CAMERA_ORBIT ? orbitPoint(view, e) : null,
         travelled: false
     };
+    // A fly's keys are read while a look is held, and only then: the keys that
+    // fly are `W/A/S/D` and two more, which choose tools and move the view in
+    // their own right, so what makes them the camera's is this.
+    if (gesture === NAV_LOOK) view.canvasLooking = { pointer: e.pointerId };
     // From inside a tool a turn or a pan is an override: the tool is suspended,
     // not changed, so a shape half drawn waits for it rather than being
     // committed or asked about. A press that may yet be a click holds nothing
     // until it travels, so a right click does not put the tool away and back.
     if (view.canvasDrag.clicks == null) holdCanvasCamera(view);
+}
+
+/**
+ * The navigation in force, which is what every reading of a press goes through.
+ * A session whose settings have not been applied yet reads the builder's own,
+ * which is what `cameraGesture` answers for a scheme of undefined.
+ */
+export function navigationOf(view) {
+    return view.buildNavigation ?? undefined;
+}
+
+/**
+ * A press as the scheme reads it: the event, with the other buttons held at the
+ * time and how many clicks it is.
+ *
+ * Two schemes need more than the button and the modifiers. FreeCAD rotates on
+ * the left button pressed while the middle is already down, and `buttons`
+ * carries which those are, by the bits the pointer events define. Fusion fits
+ * the view on a double middle click, and `detail` carries the count.
+ */
+function pressed(view, e) {
+    const held = [];
+    const bits = Number(e.buttons) || 0;
+    if (bits & 1) held.push(0);
+    if (bits & 2) held.push(2);
+    if (bits & 4) held.push(1);
+
+    return { ...eventKeys(e), button: e.button, held: held.filter(button => button !== e.button), clicks: e.detail || 1 };
+}
+
+/** The modifiers of an event, the only part of one a wheel and a press read alike. */
+function eventKeys(e) {
+    return { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
 }
 
 /** The view taken from inside a tool, which suspends the tool while it is held. */
@@ -342,12 +418,58 @@ export function onCanvasDrag(view, e) {
 
     // The builder's camera speed scales every gesture together.
     const speed = view.buildCameraSpeed ?? 1;
-    view.buildCamera = drag.gesture === CAMERA_ORBIT
-        ? orbitBuildCamera(view.buildCamera, dx * speed, dy * speed)
-        : panBuildCamera(view.buildCamera, dx * speed, dy * speed, {
-            viewHeight: view.renderer.domElement.clientHeight,
-            fov: view.camera.fov
-        });
+    view.buildCamera = dragCamera(view, drag, dx * speed, dy * speed);
+}
+
+/**
+ * The camera after one move of a drag: each control its own named function over
+ * the same state, chosen by what the scheme put the press on.
+ *
+ * A drag with no gesture behind it is Select's plain left press waiting to be a
+ * click, and moves nothing: the pick happens on the release.
+ */
+function dragCamera(view, drag, dx, dy) {
+    const camera = view.buildCamera;
+    const scheme = navigationOf(view);
+
+    switch (drag.gesture) {
+        case NAV_ORBIT:
+            return orbitBuildCamera(aimBuildCamera(camera, drag.about), dx, dy, { style: cameraOrbitStyle(scheme) });
+        case NAV_PAN:
+            return panBuildCamera(camera, dx, dy, {
+                viewHeight: view.renderer.domElement.clientHeight,
+                fov: view.camera.fov
+            });
+        case NAV_LOOK:
+            return lookBuildCamera(camera, dx, dy);
+        case NAV_ROLL:
+            return rollBuildCamera(camera, dx);
+        case NAV_ZOOM:
+        case NAV_DOLLY:
+            return dollyBuildCamera(camera, dragPixels(dx, dy));
+        default:
+            return camera;
+    }
+}
+
+/**
+ * The point an orbit turns about, as `ORBIT_ABOUT` says: the target it already
+ * turns about, the middle of the selection, or the ground under the pointer.
+ *
+ * Null is the target, which is what an orbit does with no point to aim at, and
+ * is what the two other answers come to when there is nothing selected or the
+ * pointer is over the sky.
+ */
+function orbitPoint(view, e) {
+    const about = navigationStyle(navigationOf(view), ORBIT_ABOUT);
+    if (about === 'pointer') return pickCanvasPoint(view, e.clientX, e.clientY);
+    if (about !== 'selection') return null;
+
+    // The selection's own middle, read the way the gumball reads it, with the
+    // ground under it for the height: a point two coordinates deep would aim
+    // the view at sea level under a hill.
+    const centre = selectionCentre(view.builder.selection);
+    return centre ? { x: centre.x, y: groundAt(view)(centre.x, centre.z), z: centre.z } : null;
 }
 
 /**
@@ -469,6 +591,13 @@ export function endCanvasDrag(view) {
     if (!drag) return;
 
     view.canvasDrag = null;
+    // A look let go of takes the fly's keys back with it: they choose tools and
+    // move the view in their own right again, and any still held are let go of,
+    // a release made while the view was flying having gone to the fly.
+    if (view.canvasLooking?.pointer === drag.pointer) {
+        view.canvasLooking = null;
+        view.buildKeys.clear();
+    }
     const surface = view.renderer.domElement;
     if (surface.hasPointerCapture?.(drag.pointer)) surface.releasePointerCapture(drag.pointer);
     // Let go of, a pan held from inside a tool puts the tool back.
@@ -484,10 +613,26 @@ export function endCanvasDrag(view) {
 export function onCanvasWheel(view, e) {
     if (!buildModeDrawing(view.builder)) return;
 
+    const scheme = navigationOf(view);
+    // A scheme may put the wheel on something other than a zoom, or on nothing
+    // at all. What it is never put on is the page: the wheel over a canvas is
+    // the canvas's whether or not the scheme reads it.
+    const gesture = cameraGesture({ ...eventKeys(e), wheel: true }, buildModeTool(view.builder), scheme);
     e.preventDefault();
-    const point = pickCanvasPoint(view, e.clientX, e.clientY);
-    const travel = wheelPixels(e.deltaY, e.deltaMode) * (view.buildCameraSpeed ?? 1);
-    view.buildCamera = zoomBuildCameraToward(view.buildCamera, travel, point);
+    if (gesture !== NAV_ZOOM && gesture !== NAV_DOLLY) return;
+
+    // Which way the wheel brings the view nearer, and what it closes on, are
+    // both styles rather than arithmetic: one flips the sign of the travel and
+    // the other decides whether a point is passed at all.
+    const way = navigationStyle(scheme, WHEEL_ZOOMS_IN) === 'back' ? -1 : 1;
+    const travel = wheelPixels(e.deltaY, e.deltaMode) * (view.buildCameraSpeed ?? 1) * way;
+    const point = navigationStyle(scheme, ZOOM_CLOSES_ON) === 'centre'
+        ? null
+        : pickCanvasPoint(view, e.clientX, e.clientY);
+
+    view.buildCamera = point == null
+        ? zoomBuildCamera(view.buildCamera, travel)
+        : zoomBuildCameraToward(view.buildCamera, travel, point);
 }
 
 /** The popup's `DESELECT` pressed: the selection dropped, as the panel's answer drops it. */

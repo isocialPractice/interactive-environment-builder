@@ -19,18 +19,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, DEFAULT_BUILD_KEYS, buildHelpLines, reservedBuildKeys,
+    HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, DEFAULT_BUILD_KEYS, buildHelpRows, buildHelpLines,
+    reservedBuildKeys,
     createHelpState, isHelpKey, toggleHelp, expandHelp, applyHelpKey
 } from '../js/build-help.js';
 import { CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS, BUILDER_OPEN_KEYS } from '../js/build-mode.js';
-import { CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS } from '../js/build-camera.js';
+import { CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS, cameraGesture } from '../js/build-camera.js';
+import { NAVIGATION_SCHEME_IDS, navigationScheme } from '../js/navigation.js';
 import { historyKey, UNDO_COMBOS, REDO_COMBOS } from '../js/build-history.js';
 import {
     COPY_COMBOS, PASTE_COMBOS, ERASE_SELECTION_KEYS, isCopyKey, isPasteKey, isEraseSelectionKey
 } from '../js/build-select.js';
 import { LIST_SELECT_KEYS } from '../js/build-list.js';
 import { BUILDER_SETTINGS_OPEN_KEYS } from '../js/builder-settings.js';
-import { dropsAtClick, TOOL_KEY_POOL, toolKeys, BUILD_TOOLS, toolKey } from '../js/build-tools.js';
+import { dropsAtClick, TOOL_KEY_POOL, toolKeys, BUILD_TOOLS, toolKey, SELECT_TOOL } from '../js/build-tools.js';
 import { keyLabel } from '../js/support/keys.js';
 import {
     BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, BRUSH_STRENGTH_COMBOS, brushKeyStep
@@ -134,7 +136,7 @@ test('every key row of the builder list is a key some builder handler reads', ()
     assert.deepEqual(rows.help.keys, [[HELP_KEY]], 'the list is collapsed by its own key');
     assert.equal(rows['builder-settings'].keys[0], BUILDER_SETTINGS_OPEN_KEYS,
         'the builder\'s settings are opened by the key that screen names');
-    assert.equal(rows.reframe.keys[0], REFRAME_KEYS, 'the hold is put back by the keys that do it');
+    assert.deepEqual(rows.resetView.keys, [REFRAME_KEYS], 'the hold is put back by the keys that do it');
     assert.deepEqual(rows.move.keys,
         [BUILD_MOVE_KEYS.forward, BUILD_MOVE_KEYS.left, BUILD_MOVE_KEYS.back, BUILD_MOVE_KEYS.right],
         'and the view is moved by the keys the frame reads, in the order they are read out');
@@ -193,14 +195,41 @@ test('every key row of the builder list is a key some builder handler reads', ()
 });
 
 /**
- * The mouse rows are the gesture table's own entries rather than a description
- * of them, so a press that stops driving the camera is a row that goes.
+ * The mouse rows are the scheme's own presses rather than a description of
+ * them, so a press that stops driving the camera is a row that goes - and the
+ * scheme chosen is a set of rows that changes with it.
+ *
+ * Held against `cameraGesture` rather than against one table, now that there is
+ * more than one table to hold it against: every press on the list drives the
+ * control whose row it is on, under the scheme the list was written from, which
+ * is the one thing a control list can get wrong.
  */
 test('every press on the builder list is one the camera takes', () => {
-    const presses = BUILD_HELP_ROWS.flatMap(row => row.presses ?? []);
-    assert.deepEqual([...presses].sort((a, b) => a.button - b.button), [...CAMERA_GESTURES].sort((a, b) => a.button - b.button),
+    for (const id of NAVIGATION_SCHEME_IDS) {
+        const scheme = navigationScheme(id);
+        for (const row of buildHelpRows(scheme)) {
+            for (const press of row.presses ?? []) {
+                const event = {
+                    button: press.button, wheel: press.wheel === true,
+                    shiftKey: press.shift === true, ctrlKey: press.ctrl === true, altKey: press.alt === true,
+                    held: press.with != null ? [press.with] : [], clicks: press.clicks ?? 1
+                };
+                for (const tool of press.tools ?? [SELECT_TOOL, 'grass']) {
+                    assert.equal(cameraGesture(event, tool, scheme), row.id,
+                        `${press.id} on the ${row.id} row of ${id} drives something else`);
+                }
+            }
+        }
+    }
+
+    // And the builder's own rows are the table the list read before a scheme
+    // could be chosen, press for press. The wheel is left out of the comparison
+    // because that table never carried it: the zoom was a row that said
+    // `Wheel` and named no press at all.
+    const presses = BUILD_HELP_ROWS.flatMap(row => row.presses ?? []).filter(press => press.wheel !== true);
+    assert.deepEqual(presses.map(press => ({ button: press.button, shift: press.shift === true, tools: press.tools })),
+        CAMERA_GESTURES.map(entry => ({ button: entry.button, shift: entry.shift, tools: entry.tools })),
         'the list should name every gesture the camera reads, and no other');
-    for (const press of presses) assert.ok(CAMERA_GESTURES.includes(press), 'each one the table\'s own entry');
 });
 
 test('the builder list never offers the key a canvas leaves free', () => {
@@ -215,9 +244,9 @@ test('the builder list reads as the input and then what it does', () => {
         'Drag (Select) or Right Drag - Orbit',
         'Middle Drag (Select) or Shift+Right Drag - Pan',
         'Wheel - Zoom',
-        'W/A/S/D or ↑/←/↓/→ - Move',
-        'Home - Reframe',
+        'W/A/S/D or ↑/←/↓/→ - Move Across the Ground',
         'F - Frame the Selection',
+        'Home - Reset the View',
         'Ctrl+Z - Undo, With No Edit in Hand',
         'Ctrl+Shift+Z or Ctrl+Y - Redo, With No Edit in Hand',
         'Click (Select) - Pick a Built Element',

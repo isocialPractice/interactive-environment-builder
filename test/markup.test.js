@@ -20,7 +20,7 @@ import {
 import { PICKER_TITLE, PICKER_HEADING } from '../js/build-picker.js';
 import { EDITOR_TITLE, EDITOR_HEADING } from '../js/element-editor.js';
 import {
-    BUILDER_SETTINGS_TITLE, AUTO_ACCEPT_HEADING, VIEW_HEADING, SNAPPING_HEADING, TOOL_KEYS_HEADING
+    BUILDER_SETTINGS_TITLE, AUTO_ACCEPT_HEADING, VIEW_HEADING, SNAPPING_HEADING, NAVIGATION_HEADING, TOOL_KEYS_HEADING
 } from '../js/builder-settings.js';
 import { withPage } from './fixtures/page.js';
 
@@ -149,8 +149,9 @@ test('the three panels are headed with what the modules call them', () => {
             'the picker carries the name of the entry that opens it, and says what it is listing');
         assert.deepEqual(words(elements.editor), [EDITOR_TITLE, EDITOR_HEADING]);
         assert.deepEqual(words(elements.builderSettings), [
-            BUILDER_SETTINGS_TITLE, AUTO_ACCEPT_HEADING, VIEW_HEADING, SNAPPING_HEADING, TOOL_KEYS_HEADING
-        ], 'and the settings card heads each of its four groups');
+            BUILDER_SETTINGS_TITLE, AUTO_ACCEPT_HEADING, VIEW_HEADING, SNAPPING_HEADING,
+            NAVIGATION_HEADING, TOOL_KEYS_HEADING
+        ], 'and the settings card heads each of its five groups');
     });
 });
 

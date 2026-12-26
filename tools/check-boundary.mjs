@@ -122,6 +122,7 @@ export const FLAT_LAYERS = Object.freeze({
   'gumball.js': 'build',
   'lasso.js': 'build',
   'mode-types.js': 'build',
+  'navigation.js': 'build',
   'properties-panel.js': 'build',
   'sculpt-tools.js': 'build',
   'typed-value.js': 'build',

@@ -24,7 +24,7 @@ import {
 import {
     builderSettingsShowing, openBuilderSettings, closeBuilderSettings, chooseBuilderSetting,
     adjustBuilderSetting, isBuilderSettingsCloseKey, isBuilderSettingsOpenKey,
-    builderAutoAccept, builderCameraSpeed, builderSelectHold, builderToolKeys,
+    builderAutoAccept, builderCameraSpeed, builderNavigation, builderSelectHold, builderToolKeys,
     BUILDER_SETTINGS_FROM_BUILDER, BUILDER_SETTINGS_BACK_ID
 } from '../builder-settings.js';
 import { setAutoAccept } from '../build-mode.js';
@@ -35,7 +35,7 @@ import {
     editorPlacements, setEditorClearance, EDITOR_BACK_ID
 } from '../element-editor.js';
 import { withSeaLevel } from '../world-conditions.js';
-import { buildHelpLines, toggleHelp } from '../build-help.js';
+import { buildHelpLines, reservedCommandKeys, toggleHelp } from '../build-help.js';
 import { startCanvas, showCanvas, canvasCursor, redrawCanvas, releaseCanvasView } from './canvas.js';
 import { endCanvasDrag } from './pointer.js';
 import { endGumballDrag, cancelLasso, cancelStroke } from './drags.js';
@@ -348,6 +348,17 @@ export function closeBuilderSettingsPanel(view) {
 export function applyBuilderSettings(view) {
     setAutoAccept(view.builder, builderAutoAccept(view.builderSettings));
     view.buildCameraSpeed = builderCameraSpeed(view.builderSettings);
+    // The navigation is resolved here and nowhere else, because what it has to
+    // be resolved against is where the tool keys stand now: a key moved on the
+    // screen above is a key a scheme may no longer take, and this is the one
+    // call made when one moves. The rows that may not be taken are read off the
+    // command rows rather than written out, with the host's own list after them.
+    view.buildNavigation = builderNavigation(view.builderSettings, {
+        reserved: [
+            ...reservedCommandKeys({ keys: builderToolKeys(view.builderSettings) }),
+            ...(view.navigation?.reserve ?? [])
+        ]
+    });
     // The tiles and the control list both carry the keys a tool is reached on,
     // so a key moved - or either switch turned over - is drawn again here
     // rather than on the next thing that happened to redraw them.
@@ -584,13 +595,14 @@ export function drawHeldWorld(view) {
 /**
  * Writes the canvas's control list from the bindings a canvas reads, the keys
  * that reach a tool included - as they stand on the builder's settings, not as
- * the palette shipped them.
+ * the palette shipped them - and the camera's rows from the navigation in
+ * force, so the list says the presses this person's view actually answers to.
  */
 export function drawBuildHelp(view) {
     const rows = view.elements.buildHelpRows;
     rows.replaceChildren();
 
-    for (const line of buildHelpLines(builderKeys(view))) {
+    for (const line of buildHelpLines(builderKeys(view), view.buildNavigation ?? undefined)) {
         const row = document.createElement('div');
         row.dataset.buildHelpRow = line.id;
         row.textContent = line.text;

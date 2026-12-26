@@ -25,7 +25,10 @@ import {
 import { toolForKey } from '../build-tools.js';
 import { isEraseSelectionKey, isCopyKey, isPasteKey } from '../build-select.js';
 import { historyKey, HISTORY_UNDO } from '../build-history.js';
-import { isBuildMoveKey, isReframeKey, isFrameKey, reframeBuildCamera } from '../build-camera.js';
+import {
+    isBuildMoveKey, isFlyKey, isReframeKey, isFrameKey, isFrameAllKey,
+    reframeBuildCamera, frameAllBuildCamera
+} from '../build-camera.js';
 import { brushKeyStep, stepSculptBrush } from '../sculpt-tools.js';
 import { applyHelpKey } from '../build-help.js';
 import {
@@ -191,25 +194,39 @@ export function onBuilderKey(view, e) {
             return;
         }
 
+        const scheme = view.buildNavigation ?? undefined;
+
         // A move key is held rather than acted on, so the frame moves the view
         // for as long as it is down; the arrows would scroll a page given the
-        // chance.
-        if (isBuildMoveKey(e.code)) {
+        // chance. A fly's keys are held the same way, and only while the look
+        // they are read with is held: `W/A/S/D` and the two vertical keys are
+        // the move's and two tools' the rest of the time, and this one branch
+        // is the whole of the exception `docs/navigation.md` writes out.
+        if (isBuildMoveKey(e.code, scheme) || (view.canvasLooking != null && isFlyKey(e.code, scheme))) {
             e.preventDefault();
             view.buildKeys.add(e.code);
             return;
         }
 
-        if (isReframeKey(e.code)) {
+        if (isReframeKey(e.code, scheme)) {
             e.preventDefault();
             view.buildCamera = reframeBuildCamera(view.buildCamera);
+            return;
+        }
+
+        // Frames the whole canvas, leaving the angles alone: a scheme that puts
+        // `zoom extents` on a key of its own, which the builder's own does not -
+        // its `Home` resets the view, which frames the whole canvas on the way.
+        if (isFrameAllKey(e.code, scheme) && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            view.buildCamera = frameAllBuildCamera(view.buildCamera);
             return;
         }
 
         // `F` frames what is selected, as engines' editors do - the key alone,
         // so `Ctrl+F` is still the browser's find rather than a keystroke the
         // canvas quietly swallows.
-        if (isFrameKey(e.code) && !e.ctrlKey && !e.metaKey) {
+        if (isFrameKey(e.code, scheme) && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
             frameSelection(view);
             return;
@@ -364,6 +381,11 @@ export function letSelectGo(view) {
  */
 export function pressChoosesTool(view, e) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.repeat) return false;
+    // While a look or a fly is held, the keys that fly are the camera's, as
+    // they are in the engines these schemes follow: two of them choose tools,
+    // and a press that chose one in the middle of a flythrough would be a tool
+    // changing under somebody's hand.
+    if (view.canvasLooking != null && isFlyKey(e.code, view.buildNavigation ?? undefined)) return false;
 
     const { on, keys } = builderToolKeys(view.builderSettings);
     if (!on) return false;

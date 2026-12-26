@@ -293,7 +293,7 @@ test('a list put on nothing has nowhere for the cursor to be but the front', () 
 
 /**
  * The four surfaces that are lists, each walked as one: the picker's cards and
- * the two rows under them, the builder's own settings across their five
+ * the two rows under them, the builder's own settings across their six
  * headings, and the question a canvas asks on the way out. One cursor rule for
  * the four of them, which is the whole reason this module is one module.
  *
@@ -309,7 +309,10 @@ test('the builder\'s own surfaces are each one list the cursor walks whole', () 
 
     const settings = createListState(createBuilderSettingsState().entries);
     const headings = new Set(settings.entries.map(entry => entry.group));
-    assert.equal(headings.size, 5, 'five headings');
+    // Six since Phase 16 put navigation under one of its own, above the tool
+    // keys: the cursor walks the screen as one list whichever heading a row is
+    // under, which is what makes a heading a heading and not a mode.
+    assert.equal(headings.size, 6, 'six headings');
     moveSelection(settings, -1);
     assert.equal(selectedEntry(settings).id, 'back', 'and one cursor across all five');
 

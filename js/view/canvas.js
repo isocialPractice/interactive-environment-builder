@@ -25,7 +25,8 @@ import { placementAt, objectRayAt, rayDistance, framedBounds } from '../build-se
 import { pickGround, canvasPickBounds, pickStep, pointerDevice } from '../build-picking.js';
 import {
     canvasFarPlane, createBuildCamera, buildCameraPosition, clearOfGround,
-    moveBuildCamera, moveIntent, frameBuildCamera, DEFAULT_FOV
+    moveBuildCamera, moveIntent, flyBuildCamera, flyIntent, buildCameraUp,
+    frameBuildCamera, DEFAULT_FOV
 } from '../build-camera.js';
 import { gumballHit } from '../gumball.js';
 import { builderSnapSizes } from '../builder-settings.js';
@@ -231,8 +232,12 @@ export function releaseCanvasView(view) {
 export function placeCanvasCamera(view) {
     const { position, target } = buildCameraPosition(view.buildCamera);
     const stand = clearOfGround(position, groundAt(view)(position.x, position.z));
+    // The camera's own up, which is the world's own until a roll or a trackball
+    // orbit has leaned the view: a session that never leaned it is handed
+    // exactly the vector that was written here before there was a roll.
+    const up = buildCameraUp(view.buildCamera);
 
-    view.camera.up.set(0, 1, 0);
+    view.camera.up.set(up.x, up.y, up.z);
     view.camera.position.set(stand.x, stand.y, stand.z);
     view.camera.lookAt(target.x, target.y, target.z);
     view.camera.updateMatrixWorld();
@@ -249,7 +254,14 @@ export function placeCanvasCamera(view) {
  */
 export function trackCanvasCamera(view, elapsed = 0) {
     if (!view.buildCamera) view.buildCamera = createBuildCamera(canvasSize(view), { reach: view.reach, far: view.far });
-    view.buildCamera = moveBuildCamera(view.buildCamera, moveIntent(view.buildKeys), elapsed);
+    // The keys held either fly the camera, while the look they are read with is
+    // held, or walk the target across the ground. Never both: a fly's keys are
+    // only the camera's under that press, and the move's are read whenever no
+    // look is.
+    const scheme = view.buildNavigation ?? undefined;
+    view.buildCamera = view.canvasLooking != null
+        ? flyBuildCamera(view.buildCamera, flyIntent(view.buildKeys, scheme), elapsed)
+        : moveBuildCamera(view.buildCamera, moveIntent(view.buildKeys, scheme), elapsed);
     placeCanvasCamera(view);
 
     // Select's panel reads back whatever a gesture just did to the view.
