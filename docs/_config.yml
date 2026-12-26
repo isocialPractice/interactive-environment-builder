@@ -1,3 +1,11 @@
 title: "Interactive Environment Builder"
 description: "Build 3D game environments in the browser and save them as one file the game reads back, with the renderer supplied by the game."
 theme: jekyll-theme-primer
+
+# Links written as `[text](page.md)` are rewritten to the page the build
+# produces, so the same link works on GitHub and on the site.
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+  collections: true

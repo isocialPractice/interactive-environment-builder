@@ -5,12 +5,14 @@
 // open the builder. Until then this entry carries only the package's version
 // and the name the format is written under, which is what a host checks to see
 // that it resolved the package at all.
+//
+// It is the one module outside the layers `docs/boundary.md` sets out: a host
+// imports it, and it reaches whatever it has to to answer them. The version and
+// the format's own names live in `js/support/`, so the runtime entry can carry
+// them without importing this one.
 
-/** The package's version, kept equal to package.json by a test. */
-export const VERSION = '1.0.0-alpha.0.0.0';
-
-/** The format name the builder writes, until a host sets one of its own. */
-export const ENVIRONMENT_FORMAT = 'interactive-environment';
-
-/** The suffix the builder writes, until a host sets one of its own. */
-export const ENVIRONMENT_FILE_SUFFIX = '.environment.json';
+export { VERSION } from './support/version.js';
+export {
+  ENVIRONMENT_FORMAT,
+  ENVIRONMENT_FILE_SUFFIX,
+} from './support/format.js';

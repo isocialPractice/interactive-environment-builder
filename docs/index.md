@@ -24,7 +24,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 4` and `fail 0`.
+   It reports `pass 25` and `fail 0`.
 
 4. **Check it works.** Ask the package's entry for its version:
 
@@ -45,7 +45,12 @@ Both are plain ES modules with no build step.
 
 ## Pages
 
-More pages are added as the builder lands. For now the
+| Page | What it answers |
+| --- | --- |
+| [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
+| [What a game supplies](host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
+
+More pages are added as the builder lands. The
 [repository](https://github.com/isocialPractice/interactive-environment-builder)
 holds the roadmap in `TODO.md` and the record of each release in
 `CHANGELOG.md`.

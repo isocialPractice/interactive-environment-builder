@@ -1,0 +1,836 @@
+# The boundary
+
+This package is being lifted out of a flight simulator that has an interactive
+build mode in it. The simulator keeps flying; the builder becomes this
+repository, and the simulator imports it back. This page is the line between
+the two, module by module, method by method, and rule by rule, written before
+any code was copied so that every later step is mechanical.
+
+Two readers want it. Anyone porting a file needs to know which side it lands
+on, which layer it lands in, and what it may import when it gets there. Anyone
+writing a game on top of the package needs to know what the package will never
+do for them, which is the same list read from the other end: see
+[the host contract](host.md).
+
+## How this page was derived
+
+Every figure here was read off the source, not estimated:
+
+- the import graph of all 98 modules, built by walking every `import` and
+  `export ... from` in the simulator's `js/`;
+- the bindings the simulator's `main.js` imports from each of those modules,
+  matched against the body of each of its 241 methods;
+- every rule in the page's stylesheet, tokenized with comments and strings
+  skipped, so a brace inside a comment never reads as a rule.
+
+Where a judgement was needed rather than a count, the row says so. Where the
+count disagreed with the first reading of this port, the row says that too,
+and [What the source said that the plan did not](#what-the-source-said-that-the-plan-did-not)
+collects those.
+
+## The rule
+
+> What exists only to build a world, or only to draw a built one, is the
+> package's. What the game also needs is split, and the shared part goes to
+> the package. What only the game needs stays.
+
+A package module may never import a host module. Where it needs something a
+host module holds, one of three things happens, and the table says which:
+
+| | What it means |
+| --- | --- |
+| **The module goes** | The package owns it outright. |
+| **The module splits** | The shared part is copied into the package, usually under `js/support/`, and the host re-exports it so nothing on the host's side changes name. |
+| **It becomes a host option** | The package asks for it when a host mounts the builder, and never imports it. [The host contract](host.md) holds the list. |
+
+## The package's layers
+
+The package's own `js/` is five layers. Each may import itself and the layers
+above it in this table, and nothing else. `tools/check-boundary.mjs` holds the
+table and `npm test` runs it.
+
+| Layer | May import | What is in it |
+| --- | --- | --- |
+| `support` | `support` | The primitives copied out of the host's shared modules: the terrain noise, the bearings, the tile grid, the day cycle, the precipitation vocabulary, the panel field types, the format's name and the version. |
+| `environment` | `support`, `environment` | The runtime: the elements, the presets, the footprints, the placements, and the file the builder writes and a game reads. |
+| `build` | `support`, `environment`, `build` | The builder itself, with no pointer, no key event and no document in it. |
+| `draw` | `support`, `environment`, `draw` | What turns an environment into a scene. One of the two layers that may name `three`, which the host supplies. |
+| `view` | all of the above | The layer a host mounts: the handlers, the markup, the styles and the browser's own storage. |
+
+The port's destinations are flat, as the phases of the plan write them, so the
+layer a module is in cannot always be read off its path. Three folders are a
+layer outright:
+
+| Folder | Layer |
+| --- | --- |
+| `js/support/` | `support` |
+| `js/environment/` | `environment` |
+| `js/view/` | `view` |
+
+Every other module sits directly under `js/`, and its layer is named in
+`FLAT_LAYERS` in `tools/check-boundary.mjs`. Each one the port is listed to
+bring is already in that table, so a phase that copies a module finds its layer
+decided rather than deciding it under time pressure. **A module that arrives
+unlisted fails the check** until somebody says which layer it is in and writes
+that here, which is the behaviour this phase wanted: the boundary cannot drift
+quietly.
+
+`js/index.js` is the one module outside the layers. It is the builder's entry:
+a host imports it, and it reaches whatever it has to to answer them. Nothing
+inside the package may import it back.
+
+Four rules hold besides the layers, and the check enforces all five:
+
+1. **Every module is in a layer**, or is that one entry.
+2. **No path leaves the package.** No `../..` out of `js/`, and no bare
+   specifier except `three` and `three/addons/...`, which only the `draw` and
+   `view` layers may name.
+3. **No cycles.** Not inside a layer and not across them. The simulator has two
+   today and both are named below.
+4. **Nothing is exported that is not there.** Every path in `exports` is a file
+   on disk, which `test/entry.test.js` holds.
+
+## Every module the builder reaches
+
+All 98 modules of the simulator's `js/`, including the ones the builder never
+touches, so that a module missing from this table is a module added since it
+was written rather than one nobody classified. Of the 98: **49 are the
+package's**, **13 split**, and **36 are the game's**.
+
+| `js/` module | Side | Where it lands | Why |
+| --- | --- | --- | --- |
+| `asset-fit.js` | The package's | `js/asset-fit.js` | Whether a loaded model fits a role. D2 turns its 'can be a plane' into the registry's question. |
+| `asset-loader.js` | The package's | `js/asset-loader.js` | D8. Reads a model into a scene, through `three`'s own loaders. |
+| `asset-store.js` | The package's | `js/view/store.js` | D8. IndexedDB for the models and the kept world. The database and store names become a host option. |
+| `build-camera.js` | The package's | `js/build-camera.js` | A canvas's camera and the gestures that move it. No flight in it. |
+| `build-clipboard.js` | The package's | `js/build-clipboard.js` | Copy and paste of placements. |
+| `build-history.js` | The package's | `js/build-history.js` | The session's undo and redo. |
+| `build-mode.js` | The package's | `js/build-mode.js` | The build session itself: the draft, the selection, the tool in hand. |
+| `build-overlay.js` | The package's | `js/build-overlay.js` | What the outline over the ground is, as geometry rather than as drawing. |
+| `build-palette.js` | The package's | `js/build-palette.js` | Which tiles the palette shows and which is live. |
+| `build-panel.js` | The package's | `js/build-panel.js` | What the dock shows for the tool or the edit in hand. |
+| `build-picker.js` | The package's | `js/build-picker.js` | The cards a canvas is chosen from. |
+| `build-picking.js` | The package's | `js/build-picking.js` | The ray and what it hits. Pure, no renderer. |
+| `build-select.js` | The package's | `js/build-select.js` | What a selection is and what it covers. |
+| `build-tools.js` | The package's | `js/build-tools.js` | The tool table. Phase 17 opens it to a host's own tools. |
+| `builder-settings.js` | The package's | `js/builder-settings.js` | The builder's own settings. Cut 1 and Cut 2 below free it of the host's. |
+| `element-editor.js` | The package's | `js/element-editor.js` | A world's elements and their ranges. |
+| `environment-file.js` | The package's | `js/environment-file.js` | The format: read and written. D3 gives it a name of its own and keeps the old one readable. |
+| `environment-io.js` | The package's | `js/environment-io.js` | Reaches the browser's file pickers, so it is the view layer and not the runtime's, though its path sits beside it: a game that only reads worlds must not be able to open a file dialogue through the runtime entry. |
+| `environment/elements.js` | The package's | `js/environment/elements.js` | The elements a world is made of. |
+| `environment/erase.js` | The package's | `js/environment/erase.js` | What an erasure takes out. |
+| `environment/footprinted.js` | The package's | `js/environment/footprinted.js` | An element with a footprint under it. |
+| `environment/footprints.js` | The package's | `js/environment/footprints.js` | The footprints themselves. |
+| `environment/presets.js` | The package's | `js/environment/presets.js` | The worlds a canvas starts from. |
+| `environment/sculpt.js` | The package's | `js/environment/sculpt.js` | The ground as the sculpt tools change it. |
+| `extrude.js` | The package's | `js/extrude.js` | The extrude tool. |
+| `ground-material.js` | The package's | `js/ground-material.js` | D8. The ground's colour held to what a colour can be. Pure. |
+| `gumball.js` | The package's | `js/gumball.js` | The handle a placement is moved and turned by. |
+| `lasso.js` | The package's | `js/lasso.js` | The region tools. |
+| `loaded-world.js` | The package's | `js/loaded-world.js` | The one world the browser keeps. Pure: the storage is handed in. |
+| `mode-types.js` | The package's | `js/mode-types.js` | What a tool's section does, as a verb, a kind and a subject. Already carries a host's own names. |
+| `mountains.js` | The package's | `js/support/mountains.js` | One export, `mountainCount`, and one importer, `js/environment/elements.js`. The whole module goes. |
+| `object-mesh.js` | The package's | `js/object-mesh.js` | D8. Turns what stands on the ground into meshes. |
+| `objects.js` | The package's | `js/objects.js` | What stands on the ground. |
+| `outliner.js` | The package's | `js/outliner.js` | A placement's name, and whether it is hidden or locked. |
+| `panel-view.js` | The package's | `js/view/panel-view.js` | D8. The dock's own renderer, and nothing else draws through it. 44 references to the document, so it is the view layer. |
+| `prefabs.js` | The package's | `js/prefabs.js` | The shapes a city is assembled from. |
+| `properties-panel.js` | The package's | `js/properties-panel.js` | The rows a panel is built from. Cut 1 frees it of the host's settings. |
+| `roads.js` | The package's | `js/roads.js` | Roads. |
+| `sculpt.js` | The package's | `js/sculpt-tools.js` | The sculpt tools' own vocabulary. Renamed, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. |
+| `shapes.js` | The package's | `js/shapes.js` | The region shapes a tool draws. |
+| `start-point.js` | The package's | `js/start-point.js` | Where a world is entered from. |
+| `starter-worlds.js` | The package's | `js/starter-worlds.js` | The worlds shipped as a starting point. |
+| `templates.js` | The package's | `js/templates.js` | The runway and airport templates. |
+| `terrain-math.js` | The package's | `js/support/terrain-math.js` | The noise the ground is drawn from. Four package modules read it; pilot-matter's own copy re-exports it afterwards. |
+| `terrain-normals.js` | The package's | `js/terrain-normals.js` | D8. Normals over part of a mesh. Pure. |
+| `typed-value.js` | The package's | `js/typed-value.js` | A figure being typed into a field. |
+| `water.js` | The package's | `js/water.js` | D8. The wave a surface rides on. Pure. |
+| `world-conditions.js` | The package's | `js/world-conditions.js` | The time of day and the weather a world carries. |
+| `world-record.js` | The package's | `js/world-record.js` | D8. The record a drawn world is compared against. Pure. |
+| `config.js` | Split | `js/support/panel-fields.js` | Only `TOGGLE_FIELD` and `CHOICE_FIELD`. The flight configuration stays. |
+| `controls-help.js` | Split | `js/build-help.js` | It imports six builder modules today. The builder's own rows go; the flight's stay. |
+| `day-night.js` | Split | `js/support/day-cycle.js` | The clock `js/world-conditions.js` reads, and the sun `js/sky.js` places. The cycle the flight runs stays. |
+| `key-bindings.js` | Split | `js/support/keys.js` | Only `keyLabel`. The flight's bindings stay. |
+| `main.js` | Split | `js/view/` | 149 of its 241 methods move whole and 41 split. The table below names every one. |
+| `menu.js` | Split | `js/build-list.js, js/view/list-view.js` | The list the editor, the picker, the builder settings and the confirms all draw their rows through. The start menu's and the pause menu's own entries stay. |
+| `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The game's settings screen stays. |
+| `sky.js` | Split | `js/sky.js` | The sky a world's conditions ask for is the package's; what flight alone reads from it stays. |
+| `terrain.js` | Split | `js/terrain.js` | D8. Drawing an environment is the package's; streaming tiles around an aircraft is flight's. |
+| `units.js` | Split | `js/support/units.js` | Seven names: the bearing pair, `headingToYaw`, the two altitude conversions, `altitudeUnit` and `METERS_PER_FOOT`. The speeds, the throttle and the HUD units stay. |
+| `weather-math.js` | Split | `js/support/precipitation.js` | The precipitation vocabulary goes, with the rain and cloud figures `js/weather.js` needs. The flight's flash and its wind stay. |
+| `weather.js` | Split | `js/weather.js` | The rain and the cloud a world's conditions ask for is the package's; the flight's own reading of them stays. |
+| `world-tiles.js` | Split | `js/support/tiles.js` | `js/terrain.js` needs all thirteen of its exports, so the module goes and pilot-matter's keeps `TILE_REACH` as a re-export. |
+| `aircraft.js` | pilot-matter's | - | Flight. |
+| `api/contract.js` | pilot-matter's | - | pilot-matter's own API. |
+| `api/index.js` | pilot-matter's | - | pilot-matter's own API. Re-exports the runtime entry afterwards, by D1, so not one published name changes. |
+| `api/matter.js` | pilot-matter's | - | pilot-matter's own API. |
+| `api/pilot.js` | pilot-matter's | - | pilot-matter's own API. |
+| `attitude.js` | pilot-matter's | - | An instrument. |
+| `audio.js` | pilot-matter's | - | The engine and the wind. |
+| `best-times.js` | pilot-matter's | - | A flight record. |
+| `camera-math.js` | pilot-matter's | - | The chase camera's arithmetic. No package module reads it. |
+| `camera.js` | pilot-matter's | - | The chase camera. |
+| `control-settings.js` | pilot-matter's | - | The flight's controls. |
+| `corridor.js` | pilot-matter's | - | A canyon run. |
+| `crash.js` | pilot-matter's | - | Flight. |
+| `flight-model.js` | pilot-matter's | - | Flight. |
+| `flight-state.js` | pilot-matter's | - | Flight. |
+| `game-modes.js` | pilot-matter's | - | The game. |
+| `guidance.js` | pilot-matter's | - | An approach. |
+| `hud-visibility.js` | pilot-matter's | - | The HUD. |
+| `hud.js` | pilot-matter's | - | The HUD. |
+| `input-map.js` | pilot-matter's | - | The flight's axes. |
+| `landing-score.js` | pilot-matter's | - | Flight. |
+| `loading.js` | pilot-matter's | - | The page's loading screen. |
+| `marker.js` | pilot-matter's | - | A rescue marker a game mode places, not a world. Weighed for the drawing layer and refused: no world file places one. |
+| `minimap.js` | pilot-matter's | - | An instrument. |
+| `pattern.js` | pilot-matter's | - | A circuit. |
+| `pause.js` | pilot-matter's | - | The game's pause. |
+| `photo.js` | pilot-matter's | - | The photo mode. |
+| `planes.js` | pilot-matter's | - | Flight. D2 replaces the five package imports of it with the vehicle registry. |
+| `reserved-keys.js` | pilot-matter's | - | Which keys the game has taken. It imports `build-mode.js` today; afterwards it asks the package which keys the builder reserves. |
+| `rings.js` | pilot-matter's | - | The loops a course is flown through. |
+| `survey.js` | pilot-matter's | - | A survey run. |
+| `tilt-controls.js` | pilot-matter's | - | The flight's controls. |
+| `title-screen.js` | pilot-matter's | - | The game's title screen. |
+| `touch-controls.js` | pilot-matter's | - | The flight's controls. |
+| `walls.js` | pilot-matter's | - | Not a built world's walls: the posts and the beam a canyon run is flown between, which `js/corridor.js` lays out. Read as the package's when this plan was written; it is flight's. |
+| `world-edge.js` | pilot-matter's | - | Flight. |
+
+Besides these, two things arrive that are not modules of the simulator's `js/`:
+`index.html`'s builder markup, which becomes `js/view/markup.js`, and its
+builder styles, which become `css/builder.css`. Both are in
+[The page](#the-page-markup-and-styles) below. One module is written new
+rather than ported: `js/vehicles.js`, the registry D2 puts in place of
+`planes.js`.
+
+## The two cycles, and the three cuts
+
+The import graph has two cycles in it today. One crosses the boundary, and it
+is the reason this phase exists:
+
+```text
+environment-file.js -> element-editor.js -> properties-panel.js
+                    -> settings.js -> starter-worlds.js -> environment-file.js
+```
+
+`properties-panel.js` and `starter-worlds.js` are the package's;
+`settings.js` is the game's. The cycle runs out of the package into the game
+and back again, so neither side can be lifted out while it stands.
+
+```text
+key-bindings.js -> reserved-keys.js -> controls-help.js -> key-bindings.js
+```
+
+This one is wholly the game's, but `builder-settings.js` imports
+`key-bindings.js`, and both `reserved-keys.js` and `controls-help.js` import
+`build-mode.js`. A package that imported `key-bindings.js` would be inside it.
+
+Three cuts break both, and every one of them is the package's own work rather
+than an edit to the game:
+
+| Cut | What it does | Which phase |
+| --- | --- | --- |
+| **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The nine option and entry primitives and the two field types become `js/support/panel-fields.js`. | Phase 6 |
+| **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 6 |
+| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | Phase 8 |
+
+Six more crossings are not cycles but still have to go, and the support layer
+is where they land: `terrain-math.js` (read by 4 package modules),
+`units.js` (7), `mountains.js` (1), `world-tiles.js` (2),
+`weather-math.js` (2) and `day-night.js` (1).
+
+What the game does in the other direction is the game's own edit, which
+reaches it as an inbox item in Phase 22 and never as a change made from here.
+Fourteen of its modules import the package today, `main.js` with 36 of the
+edges and its API with 17.
+
+## `main.js`, method by method
+
+`main.js` is 6,872 lines holding one class of 241 methods and 6,586 lines of
+them. By the bindings each method references:
+
+| | Methods | Lines |
+| --- | ---: | ---: |
+| Move whole | 149 | 3,198 |
+| Split | 41 | 2,374 |
+| Stay | 51 | 1,014 |
+
+A method **moves** when everything it does is the builder's, even where it
+calls one primitive of the host's; the primitive becomes a row in
+[the host contract](host.md), and the last column names it. A method
+**splits** when the game needs part of what it does: the builder's half goes,
+the game's half stays, and the column names the game's modules it answers for.
+A method **stays** when no part of it is the builder's.
+
+Twenty-six methods reference no binding either side can be read off, and those
+were decided by hand from what they do. One row reads against its own name on
+purpose: `builderReady` asks whether a run is in progress, which is the game's
+answer about whether the builder may open at all, so it stays.
+
+Phase 14 is the phase that carries this table out. It splits what moves by
+surface into modules of a readable size under `js/view/`, never one file the
+size of the original.
+
+| Method | Lines | Side | What stays, or what it needs from the host |
+| --- | ---: | --- | --- |
+| `constructor` | 4 | Stays | Flight only |
+| `init` | 581 | Splits | Flight keeps its half: aircraft.js, audio.js, best-times.js, camera.js, control-settings.js, flight-state.js, game-modes.js, guidance.js, hud-visibility.js, hud.js, landing-score.js, loading.js, marker.js, pattern.js, pause.js, photo.js, rings.js, settings.js, sky.js, tilt-controls.js, title-screen.js, touch-controls.js, walls.js, weather.js |
+| `restoreAssets` | 42 | Moves | Whole |
+| `restoreKeptWorld` | 34 | Splits | Flight keeps its half: settings.js |
+| `syncKeptWorld` | 15 | Splits | Flight keeps its half: settings.js |
+| `assetsChanged` | 14 | Moves | Whole |
+| `adoptAssets` | 23 | Moves | Whole |
+| `loadAssetFromBuilder` | 30 | Moves | Whole |
+| `showAssetPreview` | 13 | Moves | Whole |
+| `assetStepChanged` | 16 | Moves | Whole |
+| `addAssetFromBuilder` | 14 | Moves | Whole |
+| `cancelAssetFromBuilder` | 9 | Moves | Whole |
+| `removeAssetFromBuilder` | 10 | Moves | Whole |
+| `removeAsset` | 12 | Moves | Whole |
+| `loaded` | 9 | Stays | Flight only |
+| `applySettings` | 26 | Stays | Flight only |
+| `refreshWorld` | 44 | Splits | Flight keeps its half: flight-state.js, settings.js, title-screen.js |
+| `syncEngine` | 12 | Stays | Flight only |
+| `buildWorld` | 114 | Splits | Flight keeps its half: corridor.js, game-modes.js, pattern.js, settings.js |
+| `standingMarks` | 33 | Stays | Flight only |
+| `runWorld` | 18 | Stays | Flight only |
+| `drawGuidance` | 17 | Stays | Flight only |
+| `legStrip` | 12 | Stays | Flight only |
+| `worldStartPoint` | 13 | Splits | Flight keeps its half: game-modes.js, settings.js |
+| `worldStartAltitudeFeet` | 5 | Moves | Whole |
+| `worldPlane` | 14 | Splits | Flight keeps its half: game-modes.js, settings.js |
+| `worldConditions` | 15 | Splits | Flight keeps its half: game-modes.js, settings.js |
+| `applyWorldConditions` | 26 | Splits | Flight keeps its half: settings.js |
+| `applyWorldDay` | 19 | Moves | Needs the day cycle |
+| `flyPlane` | 15 | Splits | Flight keeps its half: planes.js |
+| `buildStart` | 38 | Splits | Flight keeps its half: flight-state.js, game-modes.js, settings.js |
+| `syncObjective` | 34 | Stays | Flight only |
+| `menuShowing` | 10 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `setupKeys` | 66 | Splits | Flight keeps its half: control-settings.js, title-screen.js |
+| `onStartKey` | 78 | Splits | Flight keeps its half: audio.js, control-settings.js, photo.js, settings.js |
+| `chooseStartEntry` | 40 | Splits | Flight keeps its half: title-screen.js |
+| `onStartPointer` | 6 | Stays | Flight only |
+| `onKeyDown` | 89 | Splits | Flight keeps its half: audio.js, control-settings.js, hud-visibility.js, pause.js, photo.js, settings.js |
+| `chooseMenuEntry` | 31 | Splits | Flight keeps its half: pause.js |
+| `onPausePointer` | 18 | Stays | Flight only |
+| `onHelpClick` | 10 | Stays | Flight only |
+| `openSettingsPanel` | 17 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `refreshSettingsWorlds` | 23 | Splits | Flight keeps its half: game-modes.js, settings.js |
+| `onSettingsPointer` | 11 | Stays | Flight only |
+| `onSettingsKey` | 69 | Stays | Flight only |
+| `chooseSettingsEntry` | 72 | Splits | Flight keeps its half: settings.js |
+| `keepLoadedWorld` | 12 | Splits | Flight keeps its half: settings.js |
+| `chooseLoaded` | 19 | Stays | Flight only |
+| `adoptLoadedWorld` | 19 | Splits | Flight keeps its half: hud-visibility.js |
+| `readStarterWorlds` | 29 | Moves | Whole |
+| `fetchStarterWorld` | 22 | Moves | Whole |
+| `chooseEnvironmentFile` | 10 | Moves | Whole |
+| `writeEnvironment` | 6 | Moves | Whole |
+| `saveOutcome` | 11 | Moves | Whole |
+| `loadEnvironmentFromSettings` | 12 | Stays | Flight only |
+| `loadStarterFromSettings` | 14 | Moves | Whole |
+| `adoptChosenWorld` | 26 | Stays | Flight only |
+| `saveEnvironmentFromSettings` | 10 | Splits | Flight keeps its half: settings.js |
+| `saveEnvironmentFromBuilder` | 14 | Moves | Whole |
+| `loadEnvironmentFromBuilder` | 15 | Moves | Whole |
+| `loadStarterFromBuilder` | 14 | Moves | Whole |
+| `loadIntoCanvas` | 25 | Moves | Whole |
+| `onDockText` | 15 | Moves | Whole |
+| `openBuilderSettingsPanel` | 27 | Splits | Flight keeps its half: settings.js |
+| `closeBuilderSettingsPanel` | 17 | Splits | Flight keeps its half: settings.js |
+| `applyBuilderSettings` | 10 | Moves | Whole |
+| `onBuilderSettingsKey` | 28 | Moves | Needs the list renderer |
+| `onBuilderSettingsPointer` | 6 | Moves | Needs the list renderer |
+| `chooseBuilderSettingsEntry` | 12 | Moves | Whole |
+| `openControlSettingsPanel` | 18 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `applyControlSettings` | 30 | Stays | Flight only |
+| `syncTilt` | 22 | Stays | Flight only |
+| `rememberHelpState` | 9 | Stays | Flight only |
+| `syncHelpList` | 12 | Stays | Flight only |
+| `onControlSettingsPointer` | 6 | Stays | Flight only |
+| `onControlSettingsKey` | 41 | Stays | Flight only |
+| `chooseControlSettingsEntry` | 49 | Stays | Flight only |
+| `syncEditor` | 15 | Splits | Flight keeps its half: settings.js |
+| `redrawEditor` | 5 | Moves | Needs the list renderer |
+| `openEditorPanel` | 10 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `onEditorKey` | 80 | Moves | Needs the list renderer |
+| `onEditorPointer` | 16 | Moves | Needs the list renderer |
+| `chooseEditorRow` | 19 | Moves | Whole |
+| `applyEditor` | 17 | Moves | Whole |
+| `builderReady` | 22 | Stays | Flight only |
+| `openBuilder` | 21 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `redrawPicker` | 26 | Moves | Needs the list renderer |
+| `leaveBuilder` | 39 | Splits | Flight keeps its half: title-screen.js |
+| `reseatAircraft` | 14 | Stays | Flight only |
+| `saveBuiltWorld` | 24 | Splits | Flight keeps its half: settings.js |
+| `flightWorldKey` | 20 | Splits | Flight keeps its half: settings.js |
+| `startCanvas` | 12 | Moves | Whole |
+| `showCanvas` | 30 | Splits | Flight keeps its half: the host surface it also drives |
+| `readCanvasGround` | 24 | Moves | Whole |
+| `pickCanvasPoint` | 15 | Moves | Whole |
+| `aimCanvasRay` | 14 | Moves | Whole |
+| `pickGroundAlong` | 34 | Moves | Whole |
+| `pickPlacementAt` | 26 | Moves | Whole |
+| `holdCanvasView` | 9 | Moves | Whole |
+| `releaseCanvasView` | 20 | Moves | Whole |
+| `trackCanvasCamera` | 31 | Moves | Whole |
+| `trackHover` | 26 | Moves | Whole |
+| `canvasCursor` | 18 | Moves | Whole |
+| `drawBuildOverlay` | 181 | Splits | Flight keeps its half: photo.js |
+| `gumballFor` | 14 | Moves | Whole |
+| `gumballAt` | 31 | Moves | Whole |
+| `strokeTrailColour` | 16 | Moves | Whole |
+| `drawPrism` | 31 | Moves | Whole |
+| `screenOutline` | 19 | Moves | Whole |
+| `outlineOf` | 15 | Moves | Whole |
+| `placeCanvasCamera` | 23 | Moves | Whole |
+| `setupBuilderPointer` | 44 | Moves | Whole |
+| `onCanvasPress` | 94 | Moves | Whole |
+| `holdCanvasCamera` | 12 | Moves | Whole |
+| `menuAt` | 15 | Moves | Whole |
+| `dropAt` | 16 | Moves | Whole |
+| `insertAt` | 15 | Moves | Whole |
+| `cityAt` | 16 | Moves | Whole |
+| `cityPreview` | 16 | Moves | Whole |
+| `startPointAt` | 8 | Moves | Whole |
+| `startKnobHit` | 6 | Moves | Whole |
+| `turnStartAt` | 17 | Moves | Needs the unit and bearing primitives |
+| `startLayout` | 26 | Moves | Whole |
+| `insertPreview` | 21 | Moves | Whole |
+| `onCanvasDrag` | 62 | Moves | Whole |
+| `onCanvasRelease` | 60 | Moves | Whole |
+| `beginGumballDrag` | 43 | Moves | Whole |
+| `liftedTop` | 27 | Moves | Whole |
+| `dragGumball` | 42 | Moves | Whole |
+| `writeGumball` | 33 | Moves | Whole |
+| `endGumballDrag` | 21 | Moves | Whole |
+| `lassoPress` | 59 | Moves | Whole |
+| `dragLasso` | 35 | Moves | Whole |
+| `finishLasso` | 27 | Moves | Whole |
+| `liveShapeTool` | 25 | Moves | Whole |
+| `shapeValues` | 14 | Moves | Whole |
+| `strokePress` | 48 | Moves | Whole |
+| `dragStroke` | 25 | Moves | Whole |
+| `finishStroke` | 16 | Moves | Whole |
+| `cancelStroke` | 15 | Moves | Whole |
+| `currentStrokeHolder` | 11 | Moves | Whole |
+| `cancelLasso` | 14 | Moves | Whole |
+| `lassoDrawingPath` | 30 | Moves | Whole |
+| `selectionEdges` | 7 | Moves | Whole |
+| `surfaceRuns` | 11 | Moves | Whole |
+| `drawSnapGrid` | 17 | Moves | Whole |
+| `screenRegion` | 5 | Moves | Whole |
+| `screenRuns` | 16 | Moves | Whole |
+| `pickAt` | 12 | Moves | Whole |
+| `toggleSelectionAt` | 8 | Moves | Whole |
+| `marqueeRect` | 6 | Moves | Whole |
+| `endMarquee` | 18 | Moves | Whole |
+| `selectInMarquee` | 18 | Moves | Whole |
+| `endCanvasDrag` | 17 | Moves | Whole |
+| `onCanvasWheel` | 12 | Moves | Whole |
+| `editingDockField` | 8 | Moves | Whole |
+| `syncDock` | 21 | Splits | Flight keeps its half: settings.js |
+| `currentDraftHolder` | 12 | Moves | Whole |
+| `onDockStep` | 7 | Moves | Whole |
+| `dockHolder` | 12 | Moves | Whole |
+| `onDockShape` | 62 | Moves | Whole |
+| `onDockColor` | 12 | Moves | Whole |
+| `draftKept` | 7 | Moves | Whole |
+| `onDockDropper` | 11 | Moves | Whole |
+| `surfacePress` | 23 | Moves | Whole |
+| `dropperAt` | 17 | Moves | Whole |
+| `onDockFold` | 34 | Moves | Whole |
+| `onDockType` | 26 | Moves | Whole |
+| `applyDockValue` | 118 | Splits | Flight keeps its half: settings.js |
+| `syncPopup` | 12 | Moves | Whole |
+| `onPopupPress` | 8 | Moves | Whole |
+| `onDockNudge` | 14 | Moves | Whole |
+| `onDockAction` | 110 | Moves | Whole |
+| `onDockBar` | 18 | Moves | Whole |
+| `stepHistory` | 12 | Moves | Whole |
+| `eraseSelection` | 8 | Moves | Whole |
+| `copySelection` | 13 | Moves | Whole |
+| `pasteSelection` | 20 | Moves | Whole |
+| `movedForPaste` | 12 | Moves | Whole |
+| `onOutlinerPick` | 9 | Moves | Whole |
+| `onOutlinerName` | 12 | Moves | Whole |
+| `onOutlinerBox` | 20 | Moves | Whole |
+| `snapSteps` | 10 | Moves | Whole |
+| `frameSelection` | 16 | Moves | Whole |
+| `redrawCanvas` | 10 | Moves | Whole |
+| `onBuilderKey` | 189 | Moves | Needs the control reference, the list renderer |
+| `pressStepsBrush` | 26 | Moves | Whole |
+| `pressHoldsSelect` | 25 | Moves | Whole |
+| `letSelectGo` | 18 | Moves | Whole |
+| `pressChoosesTool` | 21 | Moves | Whole |
+| `onPickerPointer` | 6 | Moves | Needs the list renderer |
+| `choosePickerRow` | 28 | Moves | Whole |
+| `requestLeaveBuilder` | 13 | Moves | Whole |
+| `confirmOpened` | 26 | Moves | Needs the list renderer |
+| `onConfirmKey` | 23 | Moves | Needs the list renderer |
+| `onConfirmPointer` | 11 | Moves | Needs the list renderer |
+| `answerBuildConfirm` | 30 | Moves | Whole |
+| `paletteToolKeys` | 22 | Moves | Whole |
+| `toolTileName` | 11 | Moves | Needs the key label |
+| `drawPalette` | 117 | Splits | Flight keeps its half: the host surface it also drives |
+| `holdPaletteGroup` | 15 | Moves | Whole |
+| `letPaletteGroupGo` | 18 | Moves | Whole |
+| `tileHeldOpen` | 7 | Moves | Whole |
+| `onPaletteFlyout` | 15 | Moves | Whole |
+| `onFlyoutClick` | 12 | Moves | Whole |
+| `drawFlyout` | 27 | Moves | Whole |
+| `syncFlyout` | 21 | Moves | Whole |
+| `onPaletteFold` | 9 | Moves | Whole |
+| `onPaletteClick` | 22 | Moves | Needs the control reference |
+| `builderKeys` | 9 | Moves | Whole |
+| `drawBuildHelp` | 13 | Moves | Needs the control reference |
+| `onBuildHelpClick` | 7 | Moves | Needs the control reference |
+| `openGameModesPanel` | 9 | Splits | Flight keeps its half: control-settings.js, settings.js |
+| `onGameModesKey` | 20 | Stays | Flight only |
+| `onGameModesPointer` | 11 | Stays | Flight only |
+| `chooseGameMode` | 24 | Stays | Flight only |
+| `openRequestedRun` | 22 | Stays | Flight only |
+| `onFlightReset` | 35 | Stays | Flight only |
+| `onLanding` | 31 | Stays | Flight only |
+| `closeFinalLeg` | 17 | Stays | Flight only |
+| `trackLanding` | 15 | Stays | Flight only |
+| `clearLanding` | 14 | Stays | Flight only |
+| `finishStage` | 8 | Stays | Flight only |
+| `holdStage` | 10 | Stays | Flight only |
+| `holdNotice` | 12 | Stays | Flight only |
+| `flyOver` | 12 | Stays | Flight only |
+| `trackCourse` | 16 | Stays | Flight only |
+| `trackGates` | 18 | Stays | Flight only |
+| `trackCuts` | 23 | Stays | Flight only |
+| `trackLegs` | 16 | Stays | Flight only |
+| `trackPattern` | 20 | Stays | Flight only |
+| `trackStage` | 47 | Stays | Flight only |
+| `trackRescue` | 19 | Stays | Flight only |
+| `advanceRun` | 14 | Stays | Flight only |
+| `syncOverlays` | 198 | Splits | Flight keeps its half: control-settings.js, game-modes.js, photo.js, settings.js, title-screen.js |
+| `syncBuilderEntry` | 21 | Splits | Flight keeps its half: the host surface it also drives |
+| `syncTouchPads` | 17 | Stays | Flight only |
+| `trackTilt` | 15 | Stays | Flight only |
+| `animate` | 112 | Splits | Flight keeps its half: audio.js, hud.js, loading.js, pause.js, photo.js, settings.js, title-screen.js |
+| `takePhoto` | 17 | Stays | Flight only |
+| `surveyPhoto` | 20 | Stays | Flight only |
+
+## The page: markup and styles
+
+### The markup
+
+Ten blocks of the page's `<body>` are the builder's, and each moves whole into
+`js/view/markup.js`, which writes them inside the one container a host gives
+the builder. The game's page is left with the ten blocks gone and nothing to
+put in their place.
+
+| Block | Lines | What it is |
+| --- | ---: | --- |
+| `#element-editor` | 3104-3109 | The element editor's panel, with its list and its key line. |
+| `#build-picker` | 3111-3117 | The cards a canvas is chosen from. |
+| `#build-overlay` | 3119 | The canvas the outlines are drawn on, over the scene. |
+| `#build-palette` | 3121 | The tool column. Its tiles are written by the package. |
+| `#build-dock` | 3123-3128 | The dock: a heading, the session bar, the fields and the answers. |
+| `#build-help` | 3130-3136 | The builder's control reference and its hint line. |
+| `#build-popup` | 3138-3140 | The menu a right click on a selection opens. |
+| `#build-flyout` | 3142 | The row a group tile opens beside itself. |
+| `#builder-settings` | 3144-3158 | The builder's own settings card, with its five lists. |
+| `#build-confirm` | 3160-3165 | The two confirms: accept the edits, and save and leave. |
+
+The ids and the ARIA labels come across unchanged, so a page that styled or
+tested one of them by id still finds it.
+
+`#canvas-container` and `#loading` are the game's and stay: the package draws
+into a renderer the host already has.
+
+### The styles
+
+The page's stylesheet is 282 rules, 61 of them inside 24 at-rules.
+**151 rules are the builder's alone** and move into `css/builder.css`.
+**13 are shared** and have the builder's selectors taken out of them.
+**118 are the game's** and stay.
+
+Of the 24 at-rules, four hold builder rules and the rest hold none:
+
+| Line | At-rule | Rules in it | Builder-only | Split | pilot-matter |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 363 | `@media (max-width: 771px)` | 1 | 0 | 0 | 1 |
+| 369 | `@media (max-width: 659px)` | 1 | 0 | 0 | 1 |
+| 606 | `@media (max-width: 640px)` | 2 | 0 | 0 | 2 |
+| 636 | `@media (min-width: 641px) and (max-width: 679px)` | 2 | 0 | 0 | 2 |
+| 655 | `@media (min-width: 680px) and (min-height: 541px)` | 1 | 0 | 0 | 1 |
+| 681 | `@media (max-width: 679px)` | 1 | 0 | 0 | 1 |
+| 886 | `@media (max-width: 480px)` | 2 | 0 | 0 | 2 |
+| 1281 | `@media (max-width: 420px)` | 1 | 1 | 0 | 0 |
+| 2018 | `@media (pointer: coarse)` | 14 | 14 | 0 | 0 |
+| 2438 | `@media (max-width: 640px)` | 5 | 5 | 0 | 0 |
+| 2638 | `@media (max-width: 640px) and (max-height: 597px)` | 1 | 1 | 0 | 0 |
+| 2733 | `@keyframes warn-blink` | 1 | 0 | 0 | 1 |
+| 2737 | `@media (prefers-reduced-motion: reduce)` | 2 | 0 | 0 | 2 |
+| 2760 | `@media (max-height: 540px)` | 3 | 0 | 0 | 3 |
+| 2790 | `@media (max-width: 640px) and (max-height: 656px)` | 4 | 0 | 0 | 4 |
+| 2823 | `@media (max-width: 640px) and (max-height: 551px)` | 5 | 0 | 0 | 5 |
+| 2881 | `@media (max-width: 640px) and (max-height: 479px)` | 3 | 0 | 0 | 3 |
+| 2899 | `@media (max-width: 640px) and (min-height: 552px) and (max-height: 576px)` | 1 | 0 | 0 | 1 |
+| 2906 | `@media (max-width: 640px) and (min-height: 657px) and (max-height: 681px)` | 1 | 0 | 0 | 1 |
+| 2918 | `@media (max-width: 640px) and (min-height: 577px) and (max-height: 603px)` | 1 | 0 | 0 | 1 |
+| 2924 | `@media (max-width: 640px) and (min-height: 682px) and (max-height: 708px)` | 1 | 0 | 0 | 1 |
+| 2945 | `@media (max-width: 640px) and (max-height: 745px)` | 1 | 0 | 0 | 1 |
+| 2958 | `@media (max-height: 540px) and (min-width: 500px) and (max-width: 771px)` | 1 | 0 | 0 | 1 |
+| 2974 | `@media (max-height: 540px) and (min-width: 500px)` | 6 | 0 | 0 | 6 |
+
+The `@media (pointer: coarse)` block is the one to read before touching any of
+them. It is 14 rules that hold every answer in the dock to a 32 pixel floor
+for a fingertip, and four of those floors only work because they are declared
+below the rule they lift: a floor and the rule it overrides carry the same
+specificity, so source order is what decides. The block moves whole and keeps
+its place at the foot of the dock's rules.
+
+#### The 13 shared rules
+
+Each of these names the game's panels and the builder's in one selector list.
+The builder's selectors come out into `css/builder.css`; the rest stay.
+
+| Line | Selector list | The builder selectors that come out |
+| ---: | --- | --- |
+| 687 | `#settings, #control-settings, #game-modes, #element-editor, #build-picker` | `#element-editor, #build-picker` |
+| 713 | `#settings h2, #builder-settings-card h2, #control-settings h2, #game-modes h2, #element-editor h2, #build-picker h2` | `#builder-settings-card h2, #element-editor h2, #build-picker h2` |
+| 727 | `#settings h3, #builder-settings-card h3, #control-settings h3, #element-editor h3, #build-picker h3` | `#builder-settings-card h3, #element-editor h3, #build-picker h3` |
+| 742 | `#settings small, #builder-settings-card small, #control-settings small, #game-modes small, #element-editor small, #build-picker small, #paused small` | `#builder-settings-card small, #element-editor small, #build-picker small` |
+| 779 | `#pause-menu, #start-menu, #game-modes-menu, #element-editor-menu, #build-picker-cards, #build-picker-actions, #settings-menu, #settings-start, #settings-options, #control-settings-axes, #control-settings-tilt, #control-settings-attitude, #control-settings-level-off, #control-settings-keys, #settings-builder, #builder-settings-auto, #builder-settings-view, #builder-settings-snap, #builder-settings-keys, #builder-settings-end, #control-settings-reference` | `#element-editor-menu, #build-picker-cards, #build-picker-actions, #builder-settings-auto, #builder-settings-view, #builder-settings-snap, #builder-settings-keys, #builder-settings-end` |
+| 804 | `#pause-menu li, #start-menu li, #game-modes-menu li, #element-editor-menu li, #build-picker-cards li, #build-picker-actions li, #settings-menu li, #settings-start li, #settings-options li, #control-settings-axes li, #control-settings-tilt li, #control-settings-attitude li, #control-settings-level-off li, #control-settings-keys li, #settings-builder li, #builder-settings-auto li, #builder-settings-view li, #builder-settings-snap li, #builder-settings-keys li, #builder-settings-end li, #control-settings-reference li` | `#element-editor-menu li, #build-picker-cards li, #build-picker-actions li, #builder-settings-auto li, #builder-settings-view li, #builder-settings-snap li, #builder-settings-keys li, #builder-settings-end li` |
+| 841 | `#pause-menu li.selected, #start-menu li.selected, #game-modes-menu li.selected, #element-editor-menu li.selected, #build-picker-cards li.selected, #build-picker-actions li.selected, #settings-menu li.selected, #settings-start li.selected, #settings-options li.selected, #control-settings-axes li.selected, #control-settings-tilt li.selected, #control-settings-attitude li.selected, #control-settings-level-off li.selected, #control-settings-keys li.selected, #settings-builder li.selected, #builder-settings-auto li.selected, #builder-settings-view li.selected, #builder-settings-snap li.selected, #builder-settings-keys li.selected, #builder-settings-end li.selected, #control-settings-reference li.selected` | `#element-editor-menu li.selected, #build-picker-cards li.selected, #build-picker-actions li.selected, #builder-settings-auto li.selected, #builder-settings-view li.selected, #builder-settings-snap li.selected, #builder-settings-keys li.selected, #builder-settings-end li.selected` |
+| 905 | `#settings-menu, #settings-start, #settings-options, #control-settings-axes, #control-settings-tilt, #control-settings-attitude, #control-settings-level-off, #control-settings-keys, #settings-builder, #builder-settings-auto, #builder-settings-view, #builder-settings-snap, #builder-settings-keys, #builder-settings-end, #control-settings-reference, #element-editor-menu` | `#builder-settings-auto, #builder-settings-view, #builder-settings-snap, #builder-settings-keys, #builder-settings-end, #element-editor-menu` |
+| 924 | `#settings-menu li, #settings-start li, #settings-options li, #control-settings-axes li, #control-settings-tilt li, #control-settings-attitude li, #control-settings-level-off li, #control-settings-keys li, #settings-builder li, #builder-settings-auto li, #builder-settings-view li, #builder-settings-snap li, #builder-settings-keys li, #builder-settings-end li, #control-settings-reference li, #element-editor-menu li` | `#builder-settings-auto li, #builder-settings-view li, #builder-settings-snap li, #builder-settings-keys li, #builder-settings-end li, #element-editor-menu li` |
+| 953 | `#settings-menu li.current, #settings-start li.current, #element-editor-menu li.current, #build-picker-cards li.current, #game-modes-menu li.current` | `#element-editor-menu li.current, #build-picker-cards li.current` |
+| 961 | `#settings-menu li.current::before, #settings-start li.current::before, #element-editor-menu li.current::before, #build-picker-cards li.current::before, #game-modes-menu li.current::before` | `#element-editor-menu li.current::before, #build-picker-cards li.current::before` |
+| 973 | `#builder-settings-auto li.locked, #settings-start li.locked, #settings-options li.locked, #element-editor-menu li.locked` | `#builder-settings-auto li.locked, #element-editor-menu li.locked` |
+| 980 | `#settings-menu li[data-note]::after, #settings-start li[data-note]::after, #settings-options li[data-note]::after, #control-settings-axes li[data-note]::after, #control-settings-tilt li[data-note]::after, #control-settings-attitude li[data-note]::after, #control-settings-level-off li[data-note]::after, #control-settings-keys li[data-note]::after, #settings-builder li[data-note]::after, #builder-settings-auto li[data-note]::after, #builder-settings-view li[data-note]::after, #builder-settings-snap li[data-note]::after, #builder-settings-keys li[data-note]::after, #builder-settings-end li[data-note]::after, #control-settings-reference li[data-note]::after, #element-editor-menu li[data-note]::after, #build-picker-cards li[data-note]::after, #game-modes-menu li[data-note]::after` | `#builder-settings-auto li[data-note]::after, #builder-settings-view li[data-note]::after, #builder-settings-snap li[data-note]::after, #builder-settings-keys li[data-note]::after, #builder-settings-end li[data-note]::after, #element-editor-menu li[data-note]::after, #build-picker-cards li[data-note]::after` |
+
+#### The 151 rules that move
+
+| Line | Selector | In |
+| ---: | --- | --- |
+| 945 | `#element-editor-menu li[data-kind="range"]` | the sheet |
+| 1035 | `#build-picker-cards` | the sheet |
+| 1041 | `#build-picker-cards li` | the sheet |
+| 1052 | `#build-picker-cards li[data-entry]` | the sheet |
+| 1058 | `#build-picker-cards li[data-entry="highlands"]` | the sheet |
+| 1059 | `#build-picker-cards li[data-entry="river-basin"]` | the sheet |
+| 1060 | `#build-picker-cards li[data-entry="canyon-country"]` | the sheet |
+| 1061 | `#build-picker-cards li[data-entry="dune-sea"]` | the sheet |
+| 1062 | `#build-picker-cards li[data-entry="lakeside"]` | the sheet |
+| 1063 | `#build-picker-cards li[data-entry="blank-canvas"]` | the sheet |
+| 1068 | `#build-picker-actions` | the sheet |
+| 1077 | `#build-overlay` | the sheet |
+| 1095 | `#build-palette` | the sheet |
+| 1119 | `#build-palette button[data-tool]` | the sheet |
+| 1129 | `#build-palette button img` | the sheet |
+| 1136 | `#build-palette button[data-tool]:hover, #build-palette button[data-tool]:focus-visible` | the sheet |
+| 1143 | `#build-palette button[aria-pressed="true"], #build-palette button[aria-pressed="true"]:hover` | the sheet |
+| 1148 | `#build-palette button[data-tool="accept"]` | the sheet |
+| 1156 | `#build-palette button[data-tool].palette-bar` | the sheet |
+| 1172 | `#build-palette .palette-fold` | the sheet |
+| 1183 | `#build-palette .palette-fold img` | the sheet |
+| 1192 | `#build-palette .palette-fold:hover img, #build-palette .palette-fold:focus-visible img` | the sheet |
+| 1200 | `#build-palette.folded` | the sheet |
+| 1206 | `#build-palette.folded button[data-tool]` | the sheet |
+| 1210 | `#build-palette.folded .palette-fold` | the sheet |
+| 1219 | `#build-palette.folded .palette-fold img` | the sheet |
+| 1228 | `#build-palette .palette-gear` | the sheet |
+| 1241 | `#build-palette .palette-gear:hover, #build-palette .palette-gear:focus-visible` | the sheet |
+| 1247 | `#build-palette.folded .palette-gear` | the sheet |
+| 1256 | `#builder-settings` | the sheet |
+| 1266 | `#builder-settings-card` | the sheet |
+| 1282 | `#builder-settings-card` | `@media (max-width: 420px)` |
+| 1292 | `#build-help` | the sheet |
+| 1321 | `#build-help h3` | the sheet |
+| 1326 | `#build-help-hint` | the sheet |
+| 1339 | `#build-dock` | the sheet |
+| 1357 | `#build-dock h3` | the sheet |
+| 1368 | `#build-dock-bar` | the sheet |
+| 1376 | `.dock-bar-answer` | the sheet |
+| 1388 | `.dock-bar-answer:hover:not(:disabled)` | the sheet |
+| 1392 | `.dock-bar-answer:disabled` | the sheet |
+| 1398 | `.dock-bar-answer[aria-pressed="true"]` | the sheet |
+| 1410 | `.dock-bar-switch::before` | the sheet |
+| 1420 | `.dock-bar-switch[aria-pressed="true"]::before` | the sheet |
+| 1424 | `#build-dock-fields` | the sheet |
+| 1435 | `.dock-outliner-row` | the sheet |
+| 1445 | `.dock-outliner-row.hidden-placement .dock-outliner-name` | the sheet |
+| 1449 | `.dock-outliner-pick, .dock-outliner-box` | the sheet |
+| 1461 | `.dock-outliner-pick:hover:not(:disabled), .dock-outliner-box:hover` | the sheet |
+| 1466 | `.dock-outliner-pick:disabled` | the sheet |
+| 1471 | `.dock-outliner-pick[aria-pressed="true"], .dock-outliner-box[aria-pressed="true"]` | the sheet |
+| 1478 | `.dock-outliner-name` | the sheet |
+| 1489 | `.dock-outliner-name::placeholder` | the sheet |
+| 1493 | `#build-dock-actions` | the sheet |
+| 1537 | `.dock-row` | the sheet |
+| 1545 | `.dock-row.locked, .dock-color.locked` | the sheet |
+| 1555 | `.dock-section` | the sheet |
+| 1571 | `button.dock-section` | the sheet |
+| 1576 | `button.dock-section::before` | the sheet |
+| 1580 | `button.dock-section[aria-expanded="true"]::before` | the sheet |
+| 1584 | `button.dock-section:hover` | the sheet |
+| 1588 | `.dock-step, .dock-action` | the sheet |
+| 1599 | `.dock-step:hover:not(:disabled), .dock-action:hover` | the sheet |
+| 1604 | `.dock-value` | the sheet |
+| 1616 | `span.dock-value` | the sheet |
+| 1626 | `.dock-field` | the sheet |
+| 1632 | `.dock-field .dock-value` | the sheet |
+| 1638 | `.dock-field .dock-value::-webkit-inner-spin-button, .dock-field .dock-value::-webkit-outer-spin-button` | the sheet |
+| 1644 | `.dock-spin` | the sheet |
+| 1656 | `.dock-field:hover .dock-spin, .dock-field:focus-within .dock-spin` | the sheet |
+| 1661 | `.dock-spin button` | the sheet |
+| 1673 | `.dock-spin-up::before` | the sheet |
+| 1677 | `.dock-spin-down::before` | the sheet |
+| 1681 | `.dock-spin button:hover:not(:disabled)` | the sheet |
+| 1685 | `.dock-spin button:disabled` | the sheet |
+| 1692 | `.dock-text-row .dock-text` | the sheet |
+| 1698 | `.dock-text::placeholder` | the sheet |
+| 1704 | `.dock-status` | the sheet |
+| 1714 | `.dock-status.refused` | the sheet |
+| 1721 | `.dock-pick` | the sheet |
+| 1728 | `.dock-pick:hover:not(:disabled)` | the sheet |
+| 1732 | `.dock-pick:disabled` | the sheet |
+| 1736 | `.dock-action` | the sheet |
+| 1743 | `.dock-action[data-action="accept"]` | the sheet |
+| 1749 | `.dock-action[data-action="cancel"]` | the sheet |
+| 1757 | `.dock-action[data-action="extrude-stage"]` | the sheet |
+| 1765 | `.dock-action:disabled` | the sheet |
+| 1785 | `.dock-section-answers` | the sheet |
+| 1795 | `.dock-action[data-action="deselect"]` | the sheet |
+| 1809 | `.dock-shapes` | the sheet |
+| 1817 | `.dock-shape` | the sheet |
+| 1836 | `.dock-shape img` | the sheet |
+| 1843 | `.dock-shape:hover, .dock-shape:focus-visible` | the sheet |
+| 1849 | `.dock-shape[aria-pressed="true"]` | the sheet |
+| 1865 | `.dock-shapes[data-shape-row="starters"] .dock-shape` | the sheet |
+| 1874 | `.dock-shapes[data-shape-row="starters"] .dock-shape img` | the sheet |
+| 1883 | `.dock-shape.dock-card` | the sheet |
+| 1893 | `.dock-row.dock-row-slider` | the sheet |
+| 1897 | `.dock-slider` | the sheet |
+| 1910 | `.dock-color` | the sheet |
+| 1921 | `.dock-swatches` | the sheet |
+| 1929 | `.dock-swatch` | the sheet |
+| 1937 | `.dock-swatch[aria-pressed="true"]` | the sheet |
+| 1941 | `.dock-picker` | the sheet |
+| 1946 | `.dock-picker-band` | the sheet |
+| 1954 | `.dock-color-tools` | the sheet |
+| 1968 | `.dock-dropper` | the sheet |
+| 1976 | `.dock-dropper[aria-pressed="true"]` | the sheet |
+| 1981 | `.dock-color-tools .dock-label` | the sheet |
+| 1988 | `.dock-hex` | the sheet |
+| 2019 | `.dock-spin` | `@media (pointer: coarse)` |
+| 2024 | `.dock-field .dock-value` | `@media (pointer: coarse)` |
+| 2029 | `.dock-spin button` | `@media (pointer: coarse)` |
+| 2045 | `.dock-outliner-row` | `@media (pointer: coarse)` |
+| 2049 | `.dock-outliner-pick, .dock-outliner-box, .dock-outliner-name` | `@media (pointer: coarse)` |
+| 2063 | `.dock-bar-answer, button.dock-section` | `@media (pointer: coarse)` |
+| 2118 | `.dock-row` | `@media (pointer: coarse)` |
+| 2126 | `.dock-row > .dock-label` | `@media (pointer: coarse)` |
+| 2136 | `.dock-row > .dock-field` | `@media (pointer: coarse)` |
+| 2140 | `.dock-step, .dock-pick` | `@media (pointer: coarse)` |
+| 2163 | `.dock-text-row .dock-text, .dock-hex` | `@media (pointer: coarse)` |
+| 2168 | `.dock-text-row > .dock-text` | `@media (pointer: coarse)` |
+| 2180 | `.dock-swatch, .dock-dropper` | `@media (pointer: coarse)` |
+| 2189 | `.dock-slider` | `@media (pointer: coarse)` |
+| 2228 | `#build-popup` | the sheet |
+| 2239 | `#build-popup button` | the sheet |
+| 2253 | `#build-popup button:hover, #build-popup button:focus-visible` | the sheet |
+| 2268 | `#build-flyout` | the sheet |
+| 2280 | `#build-flyout button` | the sheet |
+| 2290 | `#build-flyout button img` | the sheet |
+| 2297 | `#build-flyout button:hover, #build-flyout button:focus-visible` | the sheet |
+| 2303 | `#build-flyout button[aria-pressed="true"], #build-flyout button[aria-pressed="true"]:hover` | the sheet |
+| 2316 | `#build-palette .tool-flyout` | the sheet |
+| 2324 | `#build-palette .tool-flyout img` | the sheet |
+| 2333 | `#build-palette button[data-group]` | the sheet |
+| 2337 | `#build-palette.folded .tool-flyout` | the sheet |
+| 2341 | `#build-confirm` | the sheet |
+| 2351 | `#build-confirm-panel` | the sheet |
+| 2364 | `#build-confirm-heading` | the sheet |
+| 2376 | `#build-confirm-menu` | the sheet |
+| 2386 | `#build-confirm-menu li` | the sheet |
+| 2398 | `#build-confirm-menu li[data-entry="yes"]` | the sheet |
+| 2403 | `#build-confirm-menu li[data-entry="no"]` | the sheet |
+| 2408 | `#build-confirm-menu li[data-entry="stay"]` | the sheet |
+| 2416 | `#build-confirm-menu li.selected` | the sheet |
+| 2442 | `#build-dock` | `@media (max-width: 640px)` |
+| 2516 | `#build-palette` | `@media (max-width: 640px)` |
+| 2523 | `#build-palette button[data-tool]` | `@media (max-width: 640px)` |
+| 2540 | `#build-palette button[data-tool="accept"]` | `@media (max-width: 640px)` |
+| 2555 | `#build-help` | `@media (max-width: 640px)` |
+| 2639 | `#build-dock.dock-answering h3` | `@media (max-width: 640px) and (max-height: 597px)` |
+
+## The modules that draw with `three`
+
+Fourteen modules name `three`. Under D8 the ones that turn an environment into
+a scene are the package's, with `three` supplied by the host as a peer
+dependency; the ones that draw an aircraft, a course or an instrument stay.
+
+| Module | Side | Why |
+| --- | --- | --- |
+| `terrain.js` | Split | Drawing an environment's ground is the package's. Streaming tiles around a moving aircraft is the game's, and it is the one reason this module is not a clean move: `js/terrain.js` draws a world, and the host asks it for the next tile. |
+| `object-mesh.js` | The package's | Turns what a world places into meshes, and nothing else. |
+| `asset-loader.js` | The package's | Reads a model through `three`'s own loaders. The only module that names `three/addons/...`. |
+| `sky.js` | Split | The sky a world's conditions ask for is the package's; the flight's own reading of it stays. |
+| `weather.js` | Split | The rain and the cloud a world's conditions ask for is the package's; the flight's stays. |
+| `aircraft.js` | The game's | Flight. |
+| `camera.js` | The game's | The chase camera. The builder has its own in `build-camera.js`. |
+| `guidance.js` | The game's | An approach. |
+| `marker.js` | The game's | A rescue marker, placed by a game mode rather than by a world. Weighed for the drawing layer and refused: no world file places one. |
+| `rings.js` | The game's | The loops a course is flown through. |
+| `walls.js` | The game's | The posts and the beam a canyon run is flown between. |
+| `api/matter.js` | The game's | The game's own API. |
+| `api/pilot.js` | The game's | The game's own API. |
+| `main.js` | Split | The method table above. |
+
+Four pure modules go with the drawing because nothing else uses them:
+`ground-material.js`, `terrain-normals.js`, `water.js` and
+`world-record.js`. None of them names `three`.
+
+## What the source said that the plan did not
+
+Seven readings changed a row above from what the first pass of this port
+expected. Each is here because the next reader should not have to find it
+again.
+
+1. **`walls.js` is not a built world's walls.** It draws the posts and the
+   beam a canyon run is flown between, which the game's own corridor module
+   lays out. It stays with the game.
+2. **`weather-math.js` and `day-night.js` are split, and were not on the
+   list.** `js/world-conditions.js` reads the precipitation vocabulary from one
+   and the clock from the other, and `js/environment-file.js` reads
+   `isPrecipitationId`. Both get a `js/support/` row.
+3. **`world-tiles.js` goes whole, not as one option.** It was to be a single
+   number the host passes. With the drawing in the package, `js/terrain.js`
+   needs all thirteen of its exports, so the module goes and the game
+   re-exports the one number its own code still reads.
+4. **`units.js` owes the package seven names, not two.**
+   `js/start-point.js` wants `feetToAltitude`, `altitudeToFeet`,
+   `headingToYaw`, `METERS_PER_FOOT` and `altitudeUnit` besides the bearing
+   pair. The speeds, the throttle and the HUD's units stay.
+5. **`menu.js` and `controls-help.js` are split, and were on neither list.**
+   The list every panel draws its rows through is in one, and the builder's
+   own control reference is in the other, which imports six builder modules
+   today.
+6. **`panel-view.js` is the package's.** It is the dock's own renderer and
+   nothing else draws through it. It was on neither list.
+7. **`main.js` gives up more than was expected.** The first reading was about
+   94 methods and about 2,700 lines. Counted against the bindings it is 149
+   methods whole and 3,198 lines, with 41 more methods and 2,374 lines split.
+
+## What this page does not decide
+
+- **How a method is split.** The table says which of them split and which of
+  the game's modules each answers for. Where the seam falls inside the method
+  is the work of the phase that moves it, and that phase amends its row.
+- **What the host supplies.** [The host contract](host.md) holds that, and
+  each phase fills its own row as it meets one.
+- **What becomes of an original.** `port-map.json` at the repository's root
+  holds one row per thing taken, with where it was, where it is, the version
+  it was copied at, and whether the game removes, re-exports, rewires or
+  keeps what it had. The switch is worked from that file.

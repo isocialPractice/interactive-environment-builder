@@ -1,0 +1,77 @@
+{
+  "format": "interactive-environment-builder.port-map",
+  "formatVersion": 1,
+  "startedBy": "Phase 2",
+  "note": "One row for each thing this repository took from the simulator it was lifted out of, and one for each file written new here. The switch is worked from this file and never from memory: it is what says where a thing came from, what version it was taken at, and what the simulator does with its original. docs/boundary.md says which side each module lands on; this says what actually arrived.",
+  "source": {
+    "repository": "pilot-matter",
+    "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
+    "readOn": "12-26-26",
+    "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since."
+  },
+  "kinds": {
+    "module": "A whole file of source.",
+    "method": "One method of a class, for the parts of the simulator's main.js that move.",
+    "markup": "A block of the page's body.",
+    "style": "A rule or a run of rules from the page's stylesheet.",
+    "test": "A test case or a test file.",
+    "art": "A drawn mark, an icon or a card picture.",
+    "schema": "A JSON schema.",
+    "world": "A world file shipped as a starting point.",
+    "tool": "One row of the tool table."
+  },
+  "dispositions": {
+    "remove": "The simulator deletes its original: nothing there reads it any more.",
+    "re-export": "The file stays and only passes the package's names on, so nothing on the simulator's side changes name.",
+    "rewire": "The file stays and imports the package instead of its own copy.",
+    "keep": "The simulator's own, which this package has a copy of rather than the only copy: the worlds it ships as a game, for instance.",
+    "new": "Written new here. There is no original, so `from` is null."
+  },
+  "rowShape": {
+    "from": "Where it was: a path in the simulator, with a method's name or a block's id appended for a part of main.js or index.html. Null for a file written new here.",
+    "to": "Where it is now, as a path in this repository.",
+    "kind": "One of `kinds`.",
+    "phase": "The phase that brought it.",
+    "version": "The version it was copied at: the blob hash `git rev-parse HEAD:<path>` gives, or for a method a hash of its text. Null for a file written new here.",
+    "disposition": "One of `dispositions`: what the simulator does with its original at the switch.",
+    "note": "Optional. Anything the switch needs that the other fields do not say."
+  },
+  "rows": [
+    {
+      "from": null,
+      "to": "js/index.js",
+      "kind": "module",
+      "phase": 1,
+      "version": null,
+      "disposition": "new",
+      "note": "The builder's entry. The simulator has none: it holds the builder as modules its own main.js imports one by one."
+    },
+    {
+      "from": null,
+      "to": "js/environment/index.js",
+      "kind": "module",
+      "phase": 1,
+      "version": null,
+      "disposition": "new",
+      "note": "The environment runtime's entry, which D1 gives the simulator's own API to re-export, so not one published name changes."
+    },
+    {
+      "from": null,
+      "to": "js/support/version.js",
+      "kind": "module",
+      "phase": 2,
+      "version": null,
+      "disposition": "new",
+      "note": "The version both entries report. Written here because the layer rule forbids either entry importing the other."
+    },
+    {
+      "from": null,
+      "to": "js/support/format.js",
+      "kind": "module",
+      "phase": 2,
+      "version": null,
+      "disposition": "new",
+      "note": "The format's name and suffix, and the names a world file may carry and still be read. D3's answer, in the support layer for the same reason as the version."
+    }
+  ]
+}

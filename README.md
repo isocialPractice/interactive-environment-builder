@@ -26,7 +26,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 4` and `fail 0`.
+   It reports `pass 25` and `fail 0`.
 
 4. **Check it works.** Ask the package's entry for its version:
 
@@ -40,6 +40,12 @@ back, with the renderer supplied by the game.
 
 The full documentation is on the
 [site](https://isocialpractice.github.io/interactive-environment-builder/).
+Two pages matter while the builder is being ported into this repository:
+
+| Page | What it answers |
+| --- | --- |
+| [The boundary](docs/boundary.md) | Which code is the package's and which is a game's, and what each of the package's layers may import. |
+| [What a game supplies](docs/host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
 
 ## License
 
