@@ -30,7 +30,7 @@ test('the builder entry carries every name of every module it re-exports', async
   const carried = Object.keys(builder);
   const missing = [];
 
-  const re_exported = ['properties-panel.js', 'typed-value.js', 'element-editor.js'];
+  const re_exported = ['properties-panel.js', 'typed-value.js', 'element-editor.js', 'mode-types.js'];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
     for (const key of Object.keys(module)) {
@@ -88,7 +88,8 @@ test('the runtime entry carries every name of every module it re-exports', async
   const re_exported = [
     'environment/elements.js', 'environment/footprints.js', 'environment/footprinted.js',
     'environment/erase.js', 'environment/sculpt.js', 'environment/presets.js',
-    'environment-file.js',
+    'objects.js', 'templates.js', 'prefabs.js', 'roads.js', 'shapes.js', 'outliner.js',
+    'start-point.js', 'asset-fit.js', 'world-conditions.js', 'environment-file.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -125,4 +126,53 @@ test('the runtime reads its own format name and the one Pilot Matter wrote', () 
   assert.ok(environment.readsFormat('pilot-matter.environment'));
   assert.ok(!environment.readsFormat('something-else'));
   assert.ok(!environment.readsFormat(undefined));
+});
+
+/**
+ * The placements are the runtime's, because a game that only reads worlds draws
+ * them: what stands on the ground, the group a template places, the catalogue
+ * each is assembled from, the region a gesture drew, where the world is entered
+ * from, the models it carries and the conditions it is played in.
+ *
+ * Two of the names this phase brought would have been dropped in silence by a
+ * star export, and both are held here by the check above: `DEFAULT_SEGMENTS`,
+ * which the field and a round part both declared, and `STAND_INS`, which the
+ * document and the asset's own table both did. The first is two names now; the
+ * second is one, the asset's being the module's own and unexported.
+ */
+test('the placements are on the runtime entry, and the mode vocabulary on the builder entry', () => {
+  for (const name of [
+    'standingObjects', 'expandGroups', 'prefabById', 'snapRoad', 'shapeFootprint',
+    'placementLocked', 'cleanStartPoint', 'readAsset', 'cleanWorldConditions',
+  ]) {
+    assert.equal(typeof environment[name], 'function', `the runtime entry does not carry ${name}`);
+  }
+
+  // The field's grid and a round part's sides are two names, so the entry
+  // carries both rather than silently dropping one.
+  assert.equal(environment.DEFAULT_SEGMENTS, 200);
+  assert.equal(environment.DEFAULT_PART_SEGMENTS, 12);
+
+  // What a tool's section does is the builder's vocabulary, and a host writing a
+  // tool of its own says what its section does in it.
+  for (const name of ['mode', 'modeIs', 'modeType', 'parseModeType', 'isModeType']) {
+    assert.equal(typeof builder[name], 'function', `the builder entry does not carry ${name}`);
+    assert.equal(name in environment, false, `the runtime entry carries ${name}, which is the builder's`);
+  }
+  assert.deepEqual([...builder.MODE_VERBS], ['insert', 'load', 'save', 'sculpt']);
+});
+
+/**
+ * The day a world is played on and the weather it is played in are the support
+ * layer's, because the runtime names them and the drawing will draw them. The
+ * runtime entry carries both, so a host reading a world needs nothing else to
+ * know what `stormy` means.
+ */
+test('the clock and the weather vocabulary are on the runtime entry', () => {
+  assert.equal(environment.CYCLE_LENGTH, 900);
+  assert.equal(typeof environment.clockAt, 'function');
+  assert.deepEqual([...environment.PRECIPITATION_IDS], ['clear', 'cloudy', 'stormy']);
+  assert.equal(environment.isPrecipitationId('stormy'), true);
+  assert.equal(environment.isPrecipitationId('drizzle'), false);
+  assert.equal(environment.DEFAULT_PRECIPITATION, 'clear');
 });

@@ -58,96 +58,52 @@ import { SCULPT_TYPE, SCULPT_REGION_GESTURE, sculptRanges, isSculptToolId, sculp
 import { isFootprint } from './environment/footprints.js';
 import { ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS } from './support/format.js';
 import { SHADE_RANGE } from './support/panel-fields.js';
+import { isPrecipitationId } from './support/precipitation.js';
+import { GROUP_TYPE, GROUP_RANGES } from './templates.js';
+import { OBJECT_TYPE, OBJECT_RANGES } from './objects.js';
+import { readRecipe } from './prefabs.js';
+import { cleanPlacementName, PLACEMENT_NAME_LIMIT } from './outliner.js';
+import { cleanStartPoint } from './start-point.js';
+import { readAsset, assetForFile, assetsUsed, refAsset, ASSET_FILE_LIMIT } from './asset-fit.js';
+import { CONDITION_NAMES, cleanWorldConditions, noConditions } from './world-conditions.js';
 
 /**
- * The answers this module does not have of its own yet.
+ * The one answer this module does not have of its own: what a vehicle is.
  *
- * The source it was copied from imports eleven modules besides the runtime:
+ * The source it was copied from imports eleven modules besides the runtime -
  * the element editor's row, the panel's shade bounds, the kinds a group and an
  * object are placed as, a building's recipe, a placement's name, the start
- * point, the models a file carries, the world's conditions and what a vehicle
- * is. The first two are answered now, as the table says. The rest are not here
- * yet, so each is an option on the two entries below, answered by default with
- * what a world with nothing behind it gives. The phase named against each
- * replaces its option with the import, as `docs/boundary.md` records.
+ * point, the models a file carries, the world's conditions, the weather
+ * vocabulary and what a vehicle is - and ten of them are answered. The
+ * eleventh is the host's own `planes.js`, which says whether an id names a
+ * vehicle there is; D2's registry answers it, and it arrives in Phase 8. Until
+ * then it is an option on the two entries below.
  *
  * | Option | Was | Phase |
  * | --- | --- | --- |
  * | ~~`elementRow`~~ | closed in Phase 6: the row a file holds is `fileRow` below, and `elementRow` in `element-editor.js` puts the panel's words on it | - |
  * | ~~`shadeRange`~~ | closed in Phase 6: `SHADE_RANGE` in `js/support/panel-fields.js`, which the panel reads too | - |
- * | `groupType`, `groupRanges` | `GROUP_TYPE`, `GROUP_RANGES` in `templates.js` | 7 |
- * | `objectType`, `objectRanges` | `OBJECT_TYPE`, `OBJECT_RANGES` in `objects.js` | 7 |
- * | `readRecipe` | `readRecipe` in `prefabs.js` | 7 |
- * | `cleanPlacementName`, `placementNameLimit` | `outliner.js`'s pair | 7 |
- * | `cleanStartPoint` | `cleanStartPoint` in `start-point.js` | 7 |
- * | `readAsset`, `assetForFile`, `assetsUsed`, `assetFileLimit` | `asset-fit.js` | 7 |
- * | `conditionNames`, `cleanWorldConditions`, `noConditions` | `world-conditions.js` | 7 |
- * | `isWeatherId` | `isPrecipitationId` in `weather-math.js` | 7 |
+ * | ~~`groupType`, `groupRanges`~~ | closed in Phase 7: `GROUP_TYPE`, `GROUP_RANGES` in `templates.js` | - |
+ * | ~~`objectType`, `objectRanges`~~ | closed in Phase 7: `OBJECT_TYPE`, `OBJECT_RANGES` in `objects.js` | - |
+ * | ~~`readRecipe`~~ | closed in Phase 7: `prefabs.js` | - |
+ * | ~~`cleanPlacementName`, `placementNameLimit`~~ | closed in Phase 7: `outliner.js`'s pair | - |
+ * | ~~`cleanStartPoint`~~ | closed in Phase 7: `start-point.js` | - |
+ * | ~~`readAsset`, `assetForFile`, `assetsUsed`, `assetFileLimit`~~ | closed in Phase 7: `asset-fit.js` | - |
+ * | ~~`conditionNames`, `cleanWorldConditions`, `noConditions`~~ | closed in Phase 7: `world-conditions.js`, the first as `CONDITION_FIELDS` below | - |
+ * | ~~`isWeatherId`~~ | closed in Phase 7: `isPrecipitationId` in `js/support/precipitation.js` | - |
  * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | 8 |
  *
- * The rule every stand-in follows is the one the passes over the base follow:
- * **it gives the answer a world with nothing behind it gives**. Nothing is
- * invented and nothing is refused that a module arriving later would accept, so
- * a world written by this phase is a world the finished reader reads. Where
- * that means a value is carried rather than held to bounds nothing here
- * declares, the stand-in says so where it stands.
+ * The rule it follows is the one the passes over the base follow: **it gives
+ * the answer a world with nothing behind it gives**. A host that registered no
+ * vehicle has no id to refuse, so an id is carried through as it was written,
+ * and a world written by this phase is a world the finished reader reads.
+ *
+ * The other half of the question - whether a world's vehicle is a model the
+ * file carries - is the asset's own, and it is answered now: a world naming a
+ * model that is not in its `assets`, or one not offered as a vehicle, is
+ * refused here whatever the registry says.
  */
 export const STAND_INS = Object.freeze({
-    /**
-     * The two kinds the format has always written beside the elements. They
-     * are the words a world file carries, so they are the words here: the plan
-     * keeps the list of types a placement may be closed, exactly as the source
-     * had it. What arrives with the modules is the bounds each kind's figures
-     * are held to, not the kind's name.
-     */
-    groupType: 'group',
-    objectType: 'object',
-
-    /** No bounds declared, so a figure is carried as the file wrote it - see `clampConfig`. */
-    groupRanges: Object.freeze({}),
-    objectRanges: Object.freeze({}),
-
-    /** A recipe carried whole. What a part may be, and the bounds it is read to, are the prefabs'. */
-    readRecipe: (value, where) => (isObject(value)
-        ? { recipe: value, problems: [] }
-        : { recipe: null, problems: [`${where}: not a recipe`] }),
-
-    /** A name trimmed, which is all it takes to tell a name from no name at all. */
-    cleanPlacementName: (name) => (typeof name === 'string' ? name.trim() : ''),
-    placementNameLimit: Infinity,
-
-    /**
-     * A start point carried, its point read as a point. Where a world may be
-     * entered from, and the height band it is entered at, are the start
-     * point's own, so nothing here is clamped or filled in.
-     */
-    cleanStartPoint: (value) => {
-        if (!isObject(value)) return null;
-        const at = resolvePoint(value.at);
-        return at ? { ...value, at } : null;
-    },
-
-    /** A model carried as the file wrote it. Decoding its bytes is the asset's own work. */
-    readAsset: (value, where) => (isObject(value)
-        ? { asset: value, problems: [] }
-        : { asset: null, problems: [`${where}: not an asset`] }),
-    assetForFile: (asset) => asset,
-
-    /** Nothing refers to a model, because what a reference looks like is the asset's. */
-    assetsUsed: () => [],
-    assetFileLimit: Infinity,
-
-    /** No condition declared, so a set is carried and no name in it is reported. */
-    conditionNames: null,
-    cleanWorldConditions: (conditions) => (isObject(conditions) ? { ...conditions } : {}),
-    noConditions: (conditions) => !isObject(conditions) || Object.keys(conditions).length === 0,
-    isWeatherId: () => true,
-
-    /**
-     * Any id at all. The vehicle a world names is the host's own, carried
-     * through as it was written, and it is the host that says whether it has
-     * one by that name - which is the registry D2 gives it.
-     */
     isVehicleId: () => true
 });
 
@@ -170,6 +126,12 @@ export const DOCUMENT_FIELDS = Object.freeze([
     'start', 'plane', 'conditions', 'assets'
 ]);
 export const DOCUMENT_REQUIRED = Object.freeze(['format', 'version', 'base']);
+
+/**
+ * The conditions a file may hold, which is `js/world-conditions.js`'s own list
+ * read under the name this module has always published it as.
+ */
+export const CONDITION_FIELDS = CONDITION_NAMES;
 
 /** The fields a start point carries in a file. */
 export const START_FIELDS = Object.freeze(['at', 'heading', 'heightFeet']);
@@ -206,12 +168,11 @@ export function fileRow(type, at, config, { base = config, shades = null, id = n
  * The types a placement may be: an element, an erase batch, a sculpt stroke, a
  * template's group, or an object standing on the ground.
  *
- * The list is closed, as the source had it. The two kinds whose modules are not
- * here yet are named by `STAND_INS`, because what they are called is what a
- * world file carries rather than what a module decides.
+ * The list is closed, as the source had it: a host's own tool keeps what it
+ * makes in the part of the file D10 gives it, which arrives in Phase 17.
  */
-export function placementTypes({ groupType = STAND_INS.groupType, objectType = STAND_INS.objectType } = {}) {
-    return [...ELEMENTS_BY_ID.keys(), ERASE_TYPE, SCULPT_TYPE, groupType, objectType];
+export function placementTypes() {
+    return [...ELEMENTS_BY_ID.keys(), ERASE_TYPE, SCULPT_TYPE, GROUP_TYPE, OBJECT_TYPE];
 }
 
 /** The longest a prefab's name may be. */
@@ -254,11 +215,6 @@ export function defaultEnvironmentName(base) {
 export function environmentDocument(world, {
     name = '', savedAt = new Date().toISOString(), library = [],
     format = ENVIRONMENT_FORMAT,
-    cleanStartPoint = STAND_INS.cleanStartPoint,
-    assetsUsed = STAND_INS.assetsUsed,
-    assetForFile = STAND_INS.assetForFile,
-    noConditions = STAND_INS.noConditions,
-    cleanWorldConditions = STAND_INS.cleanWorldConditions,
     isVehicleId = STAND_INS.isVehicleId
 } = {}) {
     const base = getEnvironment(world?.environment).id;
@@ -280,7 +236,7 @@ export function environmentDocument(world, {
         })),
         placements: (world?.placements ?? []).map(placement => withoutDrawnDeep(structuredClone(placement))),
         ...(start ? { start } : {}),
-        ...(world?.plane != null && isVehicleId(world.plane) ? { plane: world.plane } : {}),
+        ...(world?.plane != null && isVehicle(world.plane, assets, isVehicleId) ? { plane: world.plane } : {}),
         ...(noConditions(world?.conditions) ? {} : { conditions: cleanWorldConditions(world.conditions) }),
         ...(assets.length > 0 ? { assets } : {})
     };
@@ -320,9 +276,7 @@ export function environmentFileName(name, { suffix = ENVIRONMENT_FILE_SUFFIX } =
 export function readEnvironmentDocument(text, options = {}) {
     const problems = [];
     const refused = () => ({ ok: false, world: null, name: '', savedAt: '', problems });
-    const parts = { ...STAND_INS, ...options };
-    const { formats = READABLE_FORMATS } = options;
-    const { noConditions, assetsUsed, isVehicleId } = parts;
+    const { formats = READABLE_FORMATS, isVehicleId = STAND_INS.isVehicleId } = options;
 
     try {
         if (typeof text !== 'string') {
@@ -375,13 +329,13 @@ export function readEnvironmentDocument(text, options = {}) {
             problems.push(`base: no environment the builder offers is called ${JSON.stringify(document.base ?? null)}`);
         }
 
-        const rows = readRows(document.elements, problems, parts);
-        const placements = readPlacements(document.placements, 'placements', problems, true, parts);
-        const start = readStart(document.start, problems, parts);
-        const conditions = readConditions(document.conditions, problems, parts);
-        const assets = readAssets(document.assets, problems, parts);
+        const rows = readRows(document.elements, problems);
+        const placements = readPlacements(document.placements, 'placements', problems, true);
+        const start = readStart(document.start, problems);
+        const conditions = readConditions(document.conditions, problems);
+        const assets = readAssets(document.assets, problems, isVehicleId);
         const carried = new Set(assets.map(asset => asset.id));
-        if (document.plane != null && !isVehicleId(document.plane, assets)) {
+        if (document.plane != null && !isVehicle(document.plane, assets, isVehicleId, true)) {
             problems.push(`plane: no vehicle is called ${JSON.stringify(document.plane)}`);
         }
         for (const id of assetsUsed({ placements })) {
@@ -409,11 +363,32 @@ export function readEnvironmentDocument(text, options = {}) {
 }
 
 /**
+ * Whether a world's vehicle is one: a reference to a model the file carries, or
+ * an id the host registered.
+ *
+ * The two halves are answered by two different things, and only one of them is
+ * a stand-in. **A reference to a model is the asset's own question** - it has
+ * to name a model this file carries, and on the way in it has to be one offered
+ * as a vehicle - and `js/asset-fit.js` is here, so that half is in force now. An
+ * id that is no reference is the registry's, which arrives in Phase 8; until
+ * then `isVehicleId` carries it through, as `STAND_INS` says.
+ *
+ * Written once because the writer and the reader both ask it, and the source
+ * they were copied from asked it twice - the writer without the `uses` check
+ * the reader makes, which is the one difference `kept` carries here.
+ */
+function isVehicle(plane, assets, isVehicleId, kept = false) {
+    const model = refAsset(plane);
+    if (model == null) return isVehicleId(plane);
+    return assets.some(asset => asset.id === model && (!kept || asset.uses.plane === true));
+}
+
+/**
  * The world's start point, held to where a start point may be, or null for a
  * file with none. Refused for one that is not a point with a heading and a
  * height - a start somewhere nobody said is no start at all.
  */
-function readStart(start, problems, { cleanStartPoint }) {
+function readStart(start, problems) {
     if (start == null) return null;
     if (!isObject(start)) {
         problems.push('start: not a start point');
@@ -442,19 +417,15 @@ function readStart(start, problems, { cleanStartPoint }) {
  * quietly drawing it clear is worse than saying so. A figure outside its
  * bounds is clamped, as every range a file sets is.
  *
- * `conditionNames` is null while nothing here declares what a condition is, and
- * a set is then carried whole with no name in it reported - see `STAND_INS`.
  */
-function readConditions(conditions, problems, { conditionNames, cleanWorldConditions, isWeatherId }) {
+function readConditions(conditions, problems) {
     if (conditions == null) return {};
     if (!isObject(conditions)) {
         problems.push('conditions: not a set of conditions');
         return {};
     }
-    if (conditionNames) {
-        for (const key of Object.keys(conditions)) {
-            if (!conditionNames.includes(key)) problems.push(`conditions: ${key} is not a condition a world has`);
-        }
+    for (const key of Object.keys(conditions)) {
+        if (!CONDITION_FIELDS.includes(key)) problems.push(`conditions: ${key} is not a condition a world has`);
     }
     for (const key of ['hour', 'fog', 'seaLevel']) {
         if (conditions[key] != null && !Number.isFinite(conditions[key])) problems.push(`conditions: ${key} is not a number`);
@@ -462,7 +433,7 @@ function readConditions(conditions, problems, { conditionNames, cleanWorldCondit
     if (conditions.dayTurns != null && typeof conditions.dayTurns !== 'boolean') {
         problems.push('conditions: dayTurns is not true or false');
     }
-    if (conditions.weather != null && !isWeatherId(conditions.weather)) {
+    if (conditions.weather != null && !isPrecipitationId(conditions.weather)) {
         problems.push(`conditions: no weather is called ${JSON.stringify(conditions.weather)}`);
     }
     return cleanWorldConditions(conditions);
@@ -475,10 +446,11 @@ export const ASSET_COUNT_LIMIT = 64;
  * The models a file carries, each read as an asset - bytes decoded, size worked
  * out - or [] for none.
  *
- * The bytes are read with `?.` rather than plainly because the stand-in that
- * carries a model whole has none to count until the asset arrives.
+ * `isVehicleId` is handed down rather than left to the asset's own stand-in, so
+ * a host that tells the reader what a vehicle is tells it about a world's own
+ * vehicle and about a model offered as one with the one answer.
  */
-function readAssets(assets, problems, { readAsset, assetFileLimit }) {
+function readAssets(assets, problems, isVehicleId) {
     if (assets == null) return [];
     if (!Array.isArray(assets) || assets.length > ASSET_COUNT_LIMIT) {
         problems.push(`assets: not a list of up to ${ASSET_COUNT_LIMIT} assets`);
@@ -486,17 +458,17 @@ function readAssets(assets, problems, { readAsset, assetFileLimit }) {
     }
     const read = [];
     assets.forEach((value, at) => {
-        const { asset, problems: wrong } = readAsset(value, `assets[${at}]`);
+        const { asset, problems: wrong } = readAsset(value, `assets[${at}]`, { isVehicleId });
         problems.push(...wrong);
         if (asset) read.push(asset);
     });
     const total = read.reduce((sum, asset) => sum + (asset.bytes?.length ?? 0), 0);
-    if (total > assetFileLimit * 2) problems.push('assets: more model than one file may carry');
+    if (total > ASSET_FILE_LIMIT * 2) problems.push('assets: more model than one file may carry');
     return read;
 }
 
 /** The environment's own rows, each rebuilt as the editor builds one, or [] for none. */
-function readRows(rows, problems, parts) {
+function readRows(rows, problems) {
     if (rows == null) return [];
     if (!Array.isArray(rows)) {
         problems.push('elements: not a list');
@@ -556,30 +528,26 @@ function readShades(shades, where, problems) {
  * group's members placements of their own. `groups` is whether a group may be
  * here - a group's members are elements, never another group.
  */
-function readPlacements(placements, where, problems, groups, parts) {
+function readPlacements(placements, where, problems, groups) {
     if (placements == null) return [];
     if (!Array.isArray(placements)) {
         problems.push(`${where}: not a list`);
         return [];
     }
-    return placements.map((placement, at) => readPlacement(placement, `${where}[${at}]`, problems, groups, parts)).filter(Boolean);
+    return placements.map((placement, at) => readPlacement(placement, `${where}[${at}]`, problems, groups)).filter(Boolean);
 }
 
-function readPlacement(placement, where, problems, groups, parts) {
-    const {
-        groupType, groupRanges, objectType, objectRanges,
-        readRecipe, cleanPlacementName, placementNameLimit
-    } = parts;
+function readPlacement(placement, where, problems, groups) {
     if (!isObject(placement)) {
         problems.push(`${where}: not a placement`);
         return null;
     }
 
     const type = placement.type;
-    const kinds = placementTypes(parts);
-    const allowed = groups ? kinds : kinds.filter(each => each !== groupType);
+    const kinds = placementTypes();
+    const allowed = groups ? kinds : kinds.filter(each => each !== GROUP_TYPE);
     if (!allowed.includes(type)) {
-        problems.push(`${where}: ${type === groupType ? 'a group may not stand inside a group' : `nothing the builder places is called ${JSON.stringify(type ?? null)}`}`);
+        problems.push(`${where}: ${type === GROUP_TYPE ? 'a group may not stand inside a group' : `nothing the builder places is called ${JSON.stringify(type ?? null)}`}`);
         return null;
     }
     if (placement.config != null && !isObject(placement.config)) {
@@ -599,7 +567,7 @@ function readPlacement(placement, where, problems, groups, parts) {
     // field out, so it is refused rather than read as off.
     if (read.name != null) {
         if (typeof read.name !== 'string') problems.push(`${where}: name is not text`);
-        else if (read.name.trim().length > placementNameLimit) problems.push(`${where}: name is longer than ${placementNameLimit} characters`);
+        else if (read.name.trim().length > PLACEMENT_NAME_LIMIT) problems.push(`${where}: name is longer than ${PLACEMENT_NAME_LIMIT} characters`);
         else if (cleanPlacementName(read.name) === '') delete read.name;
         else read.name = cleanPlacementName(read.name);
     }
@@ -615,7 +583,7 @@ function readPlacement(placement, where, problems, groups, parts) {
     // as strictly as the rest of the file - a part out of its bounds refuses
     // the file rather than being guessed at - and its point, heading and scale
     // are held to what they may be.
-    if (type === objectType) {
+    if (type === OBJECT_TYPE) {
         if (typeof read.prefab !== 'string' || read.prefab === '' || read.prefab.length > PREFAB_NAME_LIMIT) {
             problems.push(`${where}: prefab is not named`);
         }
@@ -626,23 +594,21 @@ function readPlacement(placement, where, problems, groups, parts) {
         for (const key of ['heading', 'scale']) {
             if (config[key] != null && !Number.isFinite(config[key])) problems.push(`${where}: ${key} is not a number`);
         }
-        read.config = clampConfig({ ranges: objectRanges }, config);
+        read.config = clampConfig({ ranges: OBJECT_RANGES }, config);
         return read;
     }
 
-    if (type === groupType) {
+    if (type === GROUP_TYPE) {
         if (typeof read.template !== 'string' || read.template === '') problems.push(`${where}: template is not named`);
         for (const key of ['heading', 'length', 'width']) {
             if (config[key] != null && !Number.isFinite(config[key])) problems.push(`${where}: ${key} is not a number`);
         }
-        read.members = readPlacements(read.members ?? [], `${where}.members`, problems, false, parts);
+        read.members = readPlacements(read.members ?? [], `${where}.members`, problems, false);
         // Held to the strip's own bounds, as an object's and an element's are.
         // `groupConfig` holds them again when the ground is drawn, so a file
         // left unclamped here drew a clamped strip under a panel and a saved
-        // file that both still said the figure the file came with. The bounds
-        // are the template's, so until it is here the stand-in declares none
-        // and a figure is carried as the file wrote it - see `clampConfig`.
-        if (read.config != null) read.config = clampConfig({ ranges: groupRanges }, config);
+        // file that both still said the figure the file came with.
+        if (read.config != null) read.config = clampConfig({ ranges: GROUP_RANGES }, config);
         return read;
     }
 

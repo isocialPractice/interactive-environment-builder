@@ -18,24 +18,10 @@ import {
     DEFAULT_SIZE, DEFAULT_SEGMENTS
 } from './elements.js';
 import { applyFootprintedElement } from './footprinted.js';
-import { resolveErasures, NOTHING_LOCKED } from './erase.js';
+import { resolveErasures } from './erase.js';
 import { isSculpt, applySculpt } from './sculpt.js';
-
-/**
- * What a placed group stands for, which the templates answer, and what an
- * object is, which the placements answer.
- *
- * `js/templates.js` and `js/objects.js` are not here yet - they arrive with the
- * placements - so both are parameters of `buildEnvironment` until they are, and
- * these are the answers a world with neither in front of it gives: nothing is a
- * group, so the list is already the placements it stands for, and nothing is an
- * object, so nothing is held back from the ground. Every preset below is
- * exactly that world, which is why the presets build the same ground with the
- * stand-ins as with the real pair. The phase that brings the placements passes
- * the real ones and deletes these.
- */
-export const NO_GROUPS  = (placements = []) => placements;
-export const NO_OBJECTS = () => false;
+import { expandGroups } from '../templates.js';
+import { isObject } from '../objects.js';
 
 /**
  * The first world, and the one a fresh install starts on: fBm ground, peaks
@@ -380,20 +366,9 @@ export function environmentElements(environment, strip = false) {
  *
  * An object changes no ground, so it is left out here: it stands on the field
  * this draws, laid out by `js/objects.js`.
- *
- * `expandGroups`, `isObject` and `placementLocked` are the three answers this
- * does not have of its own: what a placed group stands for, what an object is,
- * and whether a placement is locked against Erase. They are parameters until
- * the modules that answer them are here - see `NO_GROUPS` and `NO_OBJECTS`
- * above and `NOTHING_LOCKED` in `erase.js` - and every preset below builds the
- * same ground either way, because no preset holds a group, an object or a lock.
  */
 export function buildEnvironment(environment = getEnvironment(), options = {}) {
-    const {
-        strip = false, base, elements, seed,
-        expandGroups = NO_GROUPS, isObject = NO_OBJECTS, placementLocked = NOTHING_LOCKED,
-        ...size
-    } = options;
+    const { strip = false, base, elements, seed, ...size } = options;
     const field  = createField({ size: DEFAULT_SIZE, segments: DEFAULT_SEGMENTS, ...size });
     const random = createRandom(seed ?? environment.seed);
 
@@ -403,8 +378,7 @@ export function buildEnvironment(environment = getEnvironment(), options = {}) {
     // pipeline's order with everything else: its strip last with the other
     // strips, its buildings where extrusions go.
     const placements = resolveErasures(
-        expandGroups(elements ?? environmentElements(environment, strip), field.size).filter(placement => !isObject(placement)),
-        { placementLocked }
+        expandGroups(elements ?? environmentElements(environment, strip), field.size).filter(placement => !isObject(placement))
     );
     for (const placement of orderPlacements(placements.filter(placement => !isSculpt(placement)))) {
         applyFootprintedElement(field, placement, random);

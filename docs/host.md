@@ -36,6 +36,9 @@ import { mountBuilder } from '@isocialpractice/interactive-environment-builder';
 | --- | --- | --- |
 | The vehicle registry | Every kind the game's players use, each with an id, a name, a picture, the footprint it needs and the panel fields it shows. The builder asks the registry and never knows what a plane, a car or a horse is. A game that registers nothing still builds a world; it is the vehicle tools that go quiet. | Not yet - Phase 8 |
 | The file's vehicle field | The world file keeps its field and carries whichever id the game registered. A game reading a world built by another game sees an id it does not know, keeps it, and writes it back untouched. | Not yet - Phase 8 |
+| Whether a loaded model is one | A model a player loads may be offered as a vehicle, and it names the registered kind it travels like, in the file's `fliesLike`. Until the registry arrives, any id is carried as it was written. | Part done - `readAsset({ isVehicleId })`, `offeredVehicles({ vehicleIds })` |
+| The kind a loaded model is offered as | Which registered kind a model loaded as a vehicle is first offered as travelling like. A game that registered none offers it as none. | Part done - `assetDraft(fields, { defaultVehicleId })` |
+| How much room one needs over the ground | A vehicle's own clearance, which is what says whether a roof is something it can rest on. The footprint and the clearance are two of the things a registered kind carries. | Not yet - Phase 8 |
 
 By D2 this is the one change that makes a driving, RPG, adventure or first
 person game possible at all: the simulator's "Insert Plane" becomes "insert
@@ -57,7 +60,9 @@ whatever this game's players travel in".
 | Row | What the game supplies | State |
 | --- | --- | --- |
 | The tile reach | How far from the player the world is drawn. The package holds the tile grid; the reach is the game's, because it is a view distance rather than a fact about the world. | Not yet - Phase 10 |
-| The sea level and the clearance | What a game treats as water, and how much room a vehicle needs over the ground. | Not yet - Phase 7 |
+| Nothing for the sea level | Where the sea rests is the world's own, named as one of its five conditions and applied to the water drawn over the whole world. A game that sets one of its own sets it on the world. The clearance a vehicle needs over the ground is the registry's, and is in **Vehicles** above. | Done - `SEA_RANGE`, `withSeaLevel` |
+| The settings a world outranks | Five conditions - the hour, whether the day turns, the weather, the fog and the sea - each named by a world or left to the game. The package says what each may be and reads them back; which of the game's own settings each outranks, and how a row of its own is locked while it does, is the game's. | Done - `WORLD_CONDITIONS`, `playedDay`, `playedFog`, `playedWeather` |
+| The two rows a start point holds | A world with a start point sets the heading and the height a game opens at. The package names the two rows it holds and the note they are held under; the game's own screen is what holds them. | Done - `HELD_START_FIELDS`, `HELD_START_NOTE`, `startAltitudeFeet` |
 | Whether the builder may open | The game's own answer. A game with a run in progress says no, and the builder's entry is not offered. | Not yet - Phase 11 |
 
 ### The screen
@@ -70,6 +75,7 @@ whatever this game's players travel in".
 | Nothing for the element editor | The panel that lists a world's elements and moves their declared ranges is the package's whole. A game draws the rows it is handed and reads the keys; what a row is, what it reads, what one press moves it by and what a typed figure means at it are all the package's. | Done - `createEditorState`, `editorEntries`, `adjustEditorRange`, `applyTypedEditorKey` |
 | The panel field kinds | The package carries its own two: a toggle, and a choice. They are the words the element registry declares a range's kind with, and so the words a world file carries, which is why a game may not change them. They were the game's and are `js/support/panel-fields.js` now; the game re-exports them so its own panels are unchanged. | Done - `TOGGLE_FIELD`, `CHOICE_FIELD` |
 | The marks a stepped reading sits between | The two characters drawn either side of a value a press moves, which say the row is stepped rather than chosen. The package draws every panel in one pair; a game whose own panels are written in different characters passes its own at the mount, so the two read alike. | Part done - `OPTION_LEFT_MARK`, `OPTION_RIGHT_MARK`; the mount takes them in Phase 14 |
+| The scale a height is read on | Whether the start point's height row is drawn in feet or in metres. Both are the package's, and either reads the one figure the file carries, which is feet: a height set in metres is kept in fractional feet underneath, so reading it back in metres does not drift a rounding at a time. | Done - `startRanges(unit)`, `startRowValues`, `startFromRows` |
 | How far a gradient end may be drawn | How light or dark either end of a gradient may be taken, as a multiple of the colour a preset laid it down in. The package declares the one pair, which the panel steps a row between and the file reader holds a saved shade to. A game supplies nothing: a second pair would be a shade the panel refuses and the reader takes. | Done - `SHADE_RANGE` |
 | The control reference | The builder writes its own rows. A game that shows one help list for everything may ask the package for its rows and place them in that list. | Not yet - Phase 12 |
 | Where the builder's markup goes | By default the package appends its ten blocks to the document's body. A game that wants them inside one element passes it. | Not yet - Phase 14 |
@@ -87,6 +93,7 @@ whatever this game's players travel in".
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
+| What a tool's section does | A tool says what each of its sections does as a verb, a kind and a subject - `Insert asset<runway>`, `Insert config<flight:start-point>`. A subject may carry a game's own name before a colon, which is how a tool a game adds is named in the same vocabulary as the builder's own. The package supplies the vocabulary; a game supplies the names it puts in it. | Done - `mode`, `modeIs`, `modeType`, `MODE_VERBS`, `MODE_KINDS` |
 | The game's own tools | By D10 and Phase 17, a game registers a tool of its own the way the simulator has "Insert Plane": its id, its mark, its key, the dock it shows, and what a press on the ground does. The tool list stops being closed. | Not yet - Phase 17 |
 | Navigation | How a canvas is flown around. The package ships the simulator's table unchanged as its default, and offers the ones a 3D program uses and the ones a game's own camera control uses. A game picks, or passes its own. | Not yet - Phase 16 |
 

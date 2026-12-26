@@ -50,3 +50,25 @@ file. The format is based on
   the panel again is the world it was: the document owns the half of a row a
   file carries and the panel puts its label, its note and its shut mark on top,
   so neither side has to import the other.
+- The placements a built world has standing on it: what an object is and how it
+  stands on the highest ground under its footprint, the group a template places
+  and what it expands into, the catalogue of buildings, roads and parks each is
+  assembled from, how a road piece joins the next end to end, the region a
+  pointer gesture draws, where a world is entered from, the models a page loads
+  and which role each may be put to, the conditions a world is played in, and
+  the three fields - a name, hidden and locked - the outliner writes on a
+  placement.
+- The vocabulary a tool's section says what it does in, as a verb, a kind and a
+  subject, which is how a game that adds a tool of its own names what it does in
+  the same words as the builder's own tools.
+- Two more cuts into the support layer: the clock a world's hour is read against
+  and the three conditions its weather may be, both of which the runtime names
+  and the drawing will draw; and the two scales a height is read on, with the
+  factor between them, which the start point's own rows are drawn in.
+- Every answer the runtime took as a parameter while the module that gives it
+  was still to come is closed: the presets expand a group and hold an object
+  back from the ground for real, an erase reads a lock, a sculpt gesture lays
+  the figure its shape describes, and the file reader holds a group's figures, a
+  placement's name, a start point, a model and a condition to what each may be
+  rather than carrying it through. What a vehicle is, is the one answer still
+  outstanding.

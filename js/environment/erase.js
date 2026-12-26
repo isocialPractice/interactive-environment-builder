@@ -22,17 +22,7 @@
 
 import { ELEMENTS, choice, scalar, isElementId, getElement } from './elements.js';
 import { combineFootprints, isFootprint } from './footprints.js';
-
-/**
- * Whether a placement is locked against Erase, which the outliner answers.
- *
- * `js/outliner.js` is not here yet - it arrives with the placements - so the
- * answer is a parameter of `resolveErasures` until it is, and this is the
- * answer a world with no outliner in front of it gives: nothing is locked,
- * so every placement is erasable, which is what the lock exists to change.
- * The phase that brings the outliner passes the real one and deletes this.
- */
-export const NOTHING_LOCKED = () => false;
+import { placementLocked } from '../outliner.js';
 
 /** The type an erase batch is placed as. Not in the registry, and never applied. */
 export const ERASE_TYPE = 'erase';
@@ -131,10 +121,12 @@ export function eraseRegion(batch) {
  * list is the caller's, untouched; a placement with nothing cut is the same
  * object it was.
  *
- * `placementLocked` is the outliner's answer about a lock, which is a parameter
- * until the outliner is here - see `NOTHING_LOCKED`.
+ * A locked placement is read through `js/outliner.js`, which is the one module
+ * outside this folder the passes over the base reach: the lock lives apart from
+ * everything that reads it because everything that reads it lives apart, and
+ * holding it in the dock would have this file importing the dock.
  */
-export function resolveErasures(placements = [], { placementLocked = NOTHING_LOCKED } = {}) {
+export function resolveErasures(placements = []) {
     const list = Array.isArray(placements) ? placements : [];
     const resolved = [];
 

@@ -69,7 +69,7 @@ table and `npm test` runs it.
 
 | Layer | May import | What is in it |
 | --- | --- | --- |
-| `support` | `support` | The primitives copied out of the host's shared modules: the terrain noise, the bearings, the tile grid, the day cycle, the precipitation vocabulary, the panel field vocabulary, the format's name and the version. |
+| `support` | `support` | The primitives copied out of the host's shared modules: the terrain noise, the bearings, the two scales a height is read on, the tile grid, the day cycle, the precipitation vocabulary, the panel field vocabulary, the format's name and the version. |
 | `environment` | `support`, `environment` | The runtime: the elements, the presets, the footprints, the placements, and the file the builder writes and a game reads. |
 | `build` | `support`, `environment`, `build` | The builder itself, with no pointer, no key event and no document in it. |
 | `draw` | `support`, `environment`, `draw` | What turns an environment into a scene. One of the two layers that may name `three`, which the host supplies. |
@@ -152,14 +152,14 @@ package's**, **13 split**, and **36 are the game's**.
 | `objects.js` | The package's | `js/objects.js` | What stands on the ground. |
 | `outliner.js` | The package's | `js/outliner.js` | A placement's name, and whether it is hidden or locked. |
 | `panel-view.js` | The package's | `js/view/panel-view.js` | D8. The dock's own renderer, and nothing else draws through it. 44 references to the document, so it is the view layer. |
-| `prefabs.js` | The package's | `js/prefabs.js` | The shapes a city is assembled from. |
+| `prefabs.js` | The package's | `js/prefabs.js` | The shapes a city is assembled from. Its three segment counts carry `PART` here, because the field a world is drawn on declares a `DEFAULT_SEGMENTS` of its own and one entry re-exports both. |
 | `properties-panel.js` | The package's | `js/properties-panel.js` | The rows a panel is built from. Cut 1 freed it of the host's settings. Its `SHADE_RANGE` is `js/support/panel-fields.js`'s, because the file reader holds a saved shade to the same bounds, and is re-exported from here. |
 | `roads.js` | The package's | `js/roads.js` | Roads. |
 | `sculpt.js` | The package's | `js/sculpt-tools.js` | The sculpt tools' own vocabulary. Renamed, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. |
 | `shapes.js` | The package's | `js/shapes.js` | The region shapes a tool draws. |
-| `start-point.js` | The package's | `js/start-point.js` | Where a world is entered from. |
+| `start-point.js` | The package's | `js/start-point.js` | Where a world is entered from. It does not import `planes.js`, whatever cut 3 said: see note 15. |
 | `starter-worlds.js` | The package's | `js/starter-worlds.js` | The worlds shipped as a starting point. |
-| `templates.js` | The package's | `js/templates.js` | The runway and airport templates. |
+| `templates.js` | The package's | `js/templates.js` | The strip and station templates. Every template id and every member `role` is untouched: a placed group carries both into a world file. |
 | `terrain-math.js` | The package's | `js/support/terrain-math.js` | The noise the ground is drawn from. Four package modules read it; pilot-matter's own copy re-exports it afterwards. |
 | `terrain-normals.js` | The package's | `js/terrain-normals.js` | D8. Normals over part of a mesh. Pure. |
 | `typed-value.js` | The package's | `js/typed-value.js` | A figure being typed into a field. |
@@ -252,12 +252,28 @@ than an edit to the game:
 | --- | --- | --- |
 | **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The option and entry primitives and the two field kinds become `js/support/panel-fields.js`. | Phase 6 for the panel's share, Phase 12 for the settings' |
 | **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 12, with `js/builder-settings.js` |
-| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | Phase 8 |
+| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | Phase 8. Four of the five arrived in Phases 5 to 7 with the answer as a stand-in, and `js/start-point.js` turned out not to be one of the five at all - see note 15 |
 
 Six more crossings are not cycles but still have to go, and the support layer
-is where they land: `terrain-math.js` (read by 4 package modules),
-`units.js` (7), `mountains.js` (1), `world-tiles.js` (2),
-`weather-math.js` (2) and `day-night.js` (1).
+is where they land. Five of the six are cut:
+
+| Crossing | Package modules reading it | Where it lands | Cut in |
+| --- | ---: | --- | --- |
+| `terrain-math.js` | 4 | `js/support/terrain-math.js` | Phase 3, whole |
+| `mountains.js` | 1 | `js/support/mountains.js` | Phase 3, whole |
+| `units.js` | 7 | `js/support/units.js` | Phase 3 for the compass frame and `headingToYaw`, Phase 7 for the four altitude scales |
+| `weather-math.js` | 2 | `js/support/precipitation.js` | Phase 7 for the vocabulary; the rain, the cloud deck and the strikes come with the drawing |
+| `day-night.js` | 1 | `js/support/day-cycle.js` | Phase 7 for the clock; the sun and the day's colours come with the sky |
+| `world-tiles.js` | 2 | `js/support/tiles.js` | with the drawing |
+
+`units.js` owes the package nine names rather than the seven read off the
+import graph, because four of them read a fifth and a sixth: the two scales a
+height is read on, and the factor between them. What it does not owe is
+`rateLabel`, the label a climb rate is written under beside each scale - read
+by the host's own HUD and by nothing else - which is the reading [the fourth
+note below](#what-the-source-said-that-the-plan-did-not) deferred to the
+phase that brought the start point. The host's own copy puts it back on its
+own table.
 
 What the game does in the other direction is the game's own edit, which
 reaches it as an inbox item in Phase 22 and never as a change made from here.
@@ -812,7 +828,7 @@ Four pure modules go with the drawing because nothing else uses them:
 
 ## What the source said that the plan did not
 
-Fourteen readings changed a row above from what the first pass of this port
+Seventeen readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again.
 
@@ -835,9 +851,11 @@ again.
    Phase 3 is the compass frame, the two bearing functions and the rotation
    `headingToYaw` turns a thing by, which carry one sign between them and drift
    apart if they are written in two places. The four altitude names are unit
-   scales rather than a frame, and arrive with the start point in Phase 7,
-   where what to do with the climb-rate labels they carry can be read off the
-   panel that shows them.
+   scales rather than a frame, and **came with the start point in Phase 7**,
+   with the two scales and the factor between them that they read, which makes
+   nine names in all. The climb-rate label each scale carries stayed: the only
+   surface that shows one is the host's own HUD, which is where that reading
+   said to look.
 5. **`menu.js` and `controls-help.js` are split, and were on neither list.**
    The list every panel draws its rows through is in one, and the builder's
    own control reference is in the other, which imports six builder modules
@@ -885,10 +903,10 @@ again.
     conditions (`js/world-conditions.js`, three names, with the precipitation
     predicate `js/weather-math.js` splits out). All nineteen are options on the
     two entries, gathered in `STAND_INS` in the module with the phase that
-    closes each, and each answers what a world with nothing behind it answers. Two
-    whole-file checks go quiet until Phase 7 closes them, and say so where
-    they stand: a condition the world has no name for is carried rather than
-    reported, and a model carried in a file is carried rather than decoded.
+    closes each, and each answers what a world with nothing behind it answers.
+    **Eighteen of the nineteen closed in Phase 7**, with the two whole-file
+    checks that had gone quiet; the nineteenth is what a vehicle is, which is
+    cut 3's and waits for the registry.
 12. **The two kinds a group and an object are placed as are the format's own
     words, not the modules'.** The plan keeps the list of types a placement
     may be closed, exactly as the source has it, which means `group` and
@@ -924,6 +942,40 @@ again.
     be a world that opens holding a colour no press could have reached. It sits
     in `js/support/panel-fields.js` with the field vocabulary, and the panel
     re-exports it under the name it always had.
+
+15. **`js/start-point.js` imports no plane, so cut 3 is four modules and not
+    five.** Read when the placements were copied. Cut 3 and the row above both
+    say five package modules import `planes.js`; the source imports it in four -
+    `js/environment-file.js`, `js/element-editor.js`, `js/build-mode.js` and
+    `js/asset-fit.js`. What `js/start-point.js` imports from the host is the
+    four altitude scales, which are `js/support/units.js`'s. The fifth name on
+    the list is `js/build-panel.js`, which reads a plane's card rather than the
+    module: it arrives in Phase 12 and the registry answers it then.
+16. **A star export over a flat layer drops a name two modules declare, and the
+    placements brought two such names.** Read when the placements were copied.
+    The runtime entry re-exports its modules whole, and two of them declared
+    `DEFAULT_SEGMENTS`: the field's sampling grid, 200 of them, and a round
+    part's sides, 12. Two more declared `STAND_INS`: the document's table and
+    the asset's own. Both would have been dropped in silence, and
+    `test/entry.test.js` - written in Phase 6 for exactly this - caught both.
+    The first is two names now, the prefabs' carrying `PART`; the second is one,
+    the asset's table being the module's own and unexported, with the document
+    handing its answer down to `readAsset`. **The lesson for Phase 14 is the
+    bigger one**: 149 of the host's `main.js` methods land in `js/view/`, and
+    whatever that folder's entry re-exports is subject to the same silent drop.
+17. **Three of the host's own words stay in the package because a world file
+    carries them, and they are not the strip's id.** Read when the placements
+    were copied. The strip element's `runway` was already exempt; so are the
+    three roles a loaded model may be put to (`plane`, `city`, `runway`, the
+    keys of an asset's `uses`), the field a model's own vehicle is named under
+    (`fliesLike`), the four template ids (`basic-runway`, `commercial`,
+    `basic-airport`, `commercial-airport`) and the five member roles a template
+    carries (`strip`, `apron`, `hangar`, `terminal`, `tower`). Every one of them
+    is written into a world file by a placed group or a loaded model, so
+    renaming any would refuse a world already saved. What was renamed is what a
+    reader sees: the templates' own names and three of their card labels, the
+    strip asset's limit and the call that places one, and the three `flown`
+    readings of a world's conditions.
 
 ## What this page does not decide
 

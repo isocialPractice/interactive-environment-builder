@@ -7,9 +7,14 @@
 // the regions an element is drawn through, and the seams and water surfaces
 // that let one world be laid beside another - the passes over that base: what
 // an erasure takes out of the placements laid before it, what the sculpt tools
-// do to the ground, and the assembled worlds a canvas starts from - and the
-// file: the document a built world is written as, and the reading that refuses
-// a file which is not a world and holds the rest to what the builder allows.
+// do to the ground, and the assembled worlds a canvas starts from - the
+// placements that stand on a built world: what a group of them is, the
+// buildings and roads they are assembled from, how a road joins another, where
+// a world is entered from, the region a gesture draws, the models a page loads,
+// the conditions a world is played in and the three fields the outliner writes
+// - and the file: the document a built world is written as, and the reading
+// that refuses a file which is not a world and holds the rest to what the
+// builder allows.
 //
 // What is not here, and must not be, is the file dialogue.
 // `js/environment-io.js` opens the browser's own pickers, so it is the view
@@ -37,10 +42,27 @@ export {
   readsFormat,
 } from '../support/format.js';
 
+export { CYCLE_LENGTH, CYCLE_START, wrapPhase, clockAt } from '../support/day-cycle.js';
+export {
+  PRECIPITATION,
+  PRECIPITATION_IDS,
+  DEFAULT_PRECIPITATION,
+  isPrecipitationId,
+} from '../support/precipitation.js';
+
 export * from './elements.js';
 export * from './footprints.js';
 export * from './footprinted.js';
 export * from './erase.js';
 export * from './sculpt.js';
 export * from './presets.js';
+export * from '../objects.js';
+export * from '../templates.js';
+export * from '../prefabs.js';
+export * from '../roads.js';
+export * from '../shapes.js';
+export * from '../outliner.js';
+export * from '../start-point.js';
+export * from '../asset-fit.js';
+export * from '../world-conditions.js';
 export * from '../environment-file.js';

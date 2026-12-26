@@ -4,11 +4,10 @@
  *
  * Every case of the source's own version of this file is here. What changed is
  * how the world under test is built. The source builds it through the element
- * editor and a placed template (`createEditorState`, `canvasWorld`,
- * `placeTemplate`); the template is not here, so the group is written out by
- * hand in the shape a template places one in - which is the shape the world
- * fixture below actually holds - and the rows are built through `fileRow`,
- * which is the row this module itself rebuilds one as.
+ * editor (`createEditorState`, `canvasWorld`), which is the panel's; the rows
+ * are built through `fileRow` here, which is the row this module itself
+ * rebuilds one as. The group is a real `placeTemplate` again, since Phase 7
+ * brought the templates.
  *
  * The rows are deliberately not the panel's. The panel puts a label, a note
  * and a shut mark on top of what a file carries, and this file is about what a
@@ -20,22 +19,18 @@
  * Four more cases arrive with the format and live in `test/sculpt.test.js`
  * beside the group they are about, as they do in the source.
  *
- * Written here, and not in the source, because the answers this phase stands
- * in for have to be held as parameters until the modules that give them are
- * here - see `STAND_INS` in the module:
+ * Four cases are written here and not in the source, and each is about a
+ * promise this package made that the simulator did not have to:
  *
- * - the three cases under `D3: the format's own name, and the old one read`;
- * - `a placement's name is held to the length the outliner declares`;
- * - `a start point is carried, and clamped by whatever clamps it`;
+ * - the three under `D3: the format's own name, and the old one read`;
  * - `a world written under an older format name is read back whole`, which is
  *   D3's promise held against a world the format's first writer actually
  *   wrote.
  *
- * And `a group's figures are held to its bounds too` is the source's case with
- * the bounds handed in, in the pattern `test/sculpt.test.js` set for a drag
- * becoming a figure: what it is about - that a group's figures go through the
- * same clamp as everything else - is held now, and the bounds themselves are
- * the template's and arrive with it.
+ * Three more were written here while the modules that answer them were not,
+ * and in Phase 7 they became the source's own: a group's figures held to the
+ * template's bounds, a placement's name held to the outliner's length, and a
+ * start point clamped by the start point's own reach.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,10 +38,14 @@ import { readFileSync } from 'node:fs';
 
 import {
     ENVIRONMENT_VERSION, ENVIRONMENT_FILE_LIMIT, ENVIRONMENT_NAME_LIMIT,
-    DOCUMENT_FIELDS, DOCUMENT_REQUIRED, ROW_FIELDS, STAND_INS, fileRow,
+    DOCUMENT_FIELDS, DOCUMENT_REQUIRED, ROW_FIELDS, fileRow,
     placementTypes, baseIds, cleanName, defaultEnvironmentName,
     environmentDocument, environmentText, environmentFileName, readEnvironmentDocument
 } from '../js/environment-file.js';
+import { GROUP_TYPE, GROUP_RANGES, groupConfig, placeTemplate } from '../js/templates.js';
+import { OBJECT_TYPE } from '../js/objects.js';
+import { PLACEMENT_NAME_LIMIT } from '../js/outliner.js';
+import { START_REACH } from '../js/start-point.js';
 import {
     ENVIRONMENT_FORMAT, ENVIRONMENT_FILE_SUFFIX, READABLE_FORMATS
 } from '../js/support/format.js';
@@ -57,10 +56,6 @@ import { ERASE_TYPE } from '../js/environment/erase.js';
 import { SCULPT_TOOL_IDS } from '../js/environment/sculpt.js';
 
 const schema = JSON.parse(readFileSync(new URL('../schemas/environment.schema.json', import.meta.url), 'utf8'));
-
-/** The kinds a group and an object are placed as, which the format carries by name. */
-const GROUP_TYPE = STAND_INS.groupType;
-const OBJECT_TYPE = STAND_INS.objectType;
 
 /**
  * The rows an environment's own elements are kept as: every element the preset
@@ -75,20 +70,12 @@ function canvasRows(base) {
 }
 
 /**
- * A strip's group, in the shape a template places one: the group's own figures
- * as scalars, and the strip itself as a member with the element's own spans.
- * `role` is one of the fields a placement may carry beyond those the format
- * names, and is here because a placed template carries it.
+ * A strip's group, as the templates place one. `role` is one of the fields a
+ * placement may carry beyond those the format names, and it is in the file
+ * because a placed template carries it.
  */
 function stripGroup(at = [3000, 3000], heading = 90) {
-    return {
-        type: GROUP_TYPE,
-        template: 'basic-runway',
-        config: { at, heading, length: 2400, width: 240 },
-        members: [
-            { type: 'runway', role: 'strip', config: { at: [0, 0], heading: [heading, heading] } }
-        ]
-    };
+    return placeTemplate('basic-runway', at, heading);
 }
 
 /** A world as the builder keeps one: every kind of placement it commits, over the rows of an environment. */
@@ -279,35 +266,33 @@ test('every range a file sets is held to its bounds, and nothing it leaves out i
  * file saved next both still said the figure the file came with, and a world
  * loaded and saved carried it forward every time.
  *
- * `js/templates.js` is not here yet, so the bounds are handed in: what this
- * holds is that a group's figures go through the same clamp as an element's,
- * which is the bug the case was written for. The phase that brings the
- * templates declares them for real.
+ * The bounds were handed in while `js/templates.js` was not here; Phase 7
+ * brought it, so the case is the source's again - the bounds the group declares
+ * and the figures `groupConfig` builds the strip at, held equal.
  */
 test('a group\'s figures are held to its bounds too, so the figure kept is the strip drawn', () => {
     const strip = getElement('runway').ranges;
-    const groupRanges = Object.freeze({
-        heading: { kind: 'scalar', low: 0, high: 359, default: 0, step: 1 },
-        length: { kind: 'scalar', low: strip.length.low, high: strip.length.high, default: 2400 },
-        width: { kind: 'scalar', low: strip.width.low, high: strip.width.high, default: 240 }
-    });
+    assert.deepEqual(
+        [GROUP_RANGES.length.low, GROUP_RANGES.length.high, GROUP_RANGES.width.low, GROUP_RANGES.width.high],
+        [strip.length.low, strip.length.high, strip.width.low, strip.width.high],
+        'and the bounds a group declares are the strip element\'s own',
+    );
 
     const document = environmentDocument(builtWorld(), { savedAt: SAVED });
     const group = document.placements.find(placement => placement.type === GROUP_TYPE);
     Object.assign(group.config, { heading: 123456, length: 1e9, width: -5000 });
 
-    const read = readEnvironmentDocument(JSON.stringify(document), { groupRanges });
+    const read = readEnvironmentDocument(JSON.stringify(document));
     assert.equal(read.ok, true, read.problems.join('; '));
 
     const kept = read.world.placements.find(placement => placement.type === GROUP_TYPE);
-    assert.equal(kept.config.length, groupRanges.length.high, 'a length past the longest strip');
-    assert.equal(kept.config.width, groupRanges.width.low, 'and a width under the narrowest');
-    assert.equal(kept.config.heading, groupRanges.heading.high, 'and a heading past the compass');
-
-    // And with nothing declaring the bounds, the figure is carried as the file
-    // wrote it rather than guessed at - which is what every stand-in does.
-    const carried = readEnvironmentDocument(JSON.stringify(document));
-    assert.equal(carried.world.placements.find(placement => placement.type === GROUP_TYPE).config.width, -5000);
+    assert.equal(kept.config.length, GROUP_RANGES.length.high, 'a length past the longest strip');
+    assert.equal(kept.config.width, GROUP_RANGES.width.low, 'and a width under the narrowest');
+    assert.deepEqual(
+        [kept.config.heading, kept.config.length, kept.config.width],
+        [groupConfig(kept).heading, groupConfig(kept).length, groupConfig(kept).width],
+        'the figures kept are the ones the strip is built at',
+    );
 });
 
 /**
@@ -330,6 +315,11 @@ test('a row\'s shades are held to what a shade may be', () => {
         'and the pair is the one the panel draws a gradient end between');
 });
 
+/**
+ * The length and the trimming were handed in while `js/outliner.js` was not
+ * here; Phase 7 brought it, so what the reader holds a name to is the
+ * outliner's own declaration.
+ */
 test('a placement\'s name is held to the length the outliner declares', () => {
     const named = (name) => {
         const document = environmentDocument(builtWorld(), { savedAt: SAVED });
@@ -337,14 +327,12 @@ test('a placement\'s name is held to the length the outliner declares', () => {
         return document;
     };
 
-    const long = readEnvironmentDocument(JSON.stringify(named('x'.repeat(41))), { placementNameLimit: 40 });
+    const long = readEnvironmentDocument(JSON.stringify(named('x'.repeat(PLACEMENT_NAME_LIMIT + 1))));
     assert.equal(long.ok, false);
-    assert.match(long.problems[0], /placements\[0\]: name is longer than 40 characters/);
+    assert.match(long.problems[0],
+        new RegExp(`placements\\[0\\]: name is longer than ${PLACEMENT_NAME_LIMIT} characters`));
 
-    const held = readEnvironmentDocument(JSON.stringify(named('  North   Peak  ')), {
-        placementNameLimit: 40,
-        cleanPlacementName: (name) => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : '')
-    });
+    const held = readEnvironmentDocument(JSON.stringify(named('  North   Peak  ')));
     assert.equal(held.ok, true, held.problems.join('; '));
     assert.equal(held.world.placements[0].name, 'North Peak');
 
@@ -353,22 +341,52 @@ test('a placement\'s name is held to the length the outliner declares', () => {
     assert.equal('name' in blank.world.placements[0], false, 'a name of nothing but space is no name at all');
 });
 
-test('a start point is carried, and clamped by whatever clamps it', () => {
+/**
+ * The clamp was handed in while `js/start-point.js` was not here; Phase 7
+ * brought it, so a point past the reach is held to the reach the start point
+ * itself declares.
+ */
+/**
+ * The world's vehicle is two questions, and only one of them waits.
+ *
+ * A reference to a model is the asset's own: it has to name a model the file
+ * carries, and one offered as a vehicle. `js/asset-fit.js` arrived in Phase 7,
+ * so that half is in force. An id that is no reference is the registry's, which
+ * arrives in Phase 8; until then it is carried through as it was written, which
+ * is what a host with no vehicles registered answers.
+ */
+test('a world naming a model as its vehicle has to carry that model, whatever the registry says', () => {
+    const named = (plane, assets) => {
+        const document = environmentDocument(builtWorld(), { savedAt: SAVED });
+        return JSON.stringify({ ...document, plane, ...(assets ? { assets } : {}) });
+    };
+
+    const missing = readEnvironmentDocument(named('asset:a-0123456789abcdef'));
+    assert.equal(missing.ok, false);
+    assert.deepEqual(missing.problems, ['plane: no vehicle is called "asset:a-0123456789abcdef"']);
+
+    const carried = readEnvironmentDocument(named('any-id-a-host-registered'));
+    assert.equal(carried.ok, true, carried.problems.join('; '));
+    assert.equal(carried.world.plane, 'any-id-a-host-registered',
+        'and an id that is no reference is carried, while nothing says what a vehicle is');
+
+    const none = readEnvironmentDocument(named(null));
+    assert.equal(none.ok, true, none.problems.join('; '));
+    assert.equal('plane' in none.world, false, 'a world naming none carries no field');
+});
+
+test('a start point is carried, and clamped by what the start point declares', () => {
     const world = { ...builtWorld(), start: { at: [1200, -800], heading: 90, heightFeet: 1000 } };
     const read = readEnvironmentDocument(environmentText(environmentDocument(world, { savedAt: SAVED })));
     assert.equal(read.ok, true, read.problems.join('; '));
-    assert.deepEqual(read.world.start, world.start, 'carried, while nothing declares where a world may be entered from');
+    assert.deepEqual(read.world.start, world.start, 'a point inside the reach, carried as it was written');
 
-    // Handed something that clamps, the reader uses it: the reach and the
-    // height band are the start point's own, and arrive with it.
-    const cleanStartPoint = (value) => (value == null ? null : {
-        at: value.at.map(each => Math.min(Math.max(each, -1000), 1000)),
-        heading: value.heading, heightFeet: value.heightFeet
-    });
-    const far = readEnvironmentDocument(
-        environmentText(environmentDocument(world, { savedAt: SAVED })), { cleanStartPoint }
-    );
-    assert.deepEqual(far.world.start.at, [1000, -800]);
+    const far = { ...builtWorld(), start: { at: [START_REACH * 3, -800], heading: 450, heightFeet: 1e9 } };
+    const held = readEnvironmentDocument(environmentText(environmentDocument(far, { savedAt: SAVED })));
+    assert.equal(held.ok, true, held.problems.join('; '));
+    assert.deepEqual(held.world.start.at, [START_REACH, -800], 'and one past it held to the reach');
+    assert.equal(held.world.start.heading, 90, 'the heading wrapped onto the compass');
+    assert.ok(held.world.start.heightFeet < 1e9, 'and the height held inside the band it may be set in');
 });
 
 // --- Refused whole ----------------------------------------------------------------------

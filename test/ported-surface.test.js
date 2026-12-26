@@ -13,6 +13,16 @@ import * as io from '../js/environment-io.js';
 import * as panel from '../js/properties-panel.js';
 import * as typed from '../js/typed-value.js';
 import * as editor from '../js/element-editor.js';
+import * as objects from '../js/objects.js';
+import * as templates from '../js/templates.js';
+import * as prefabs from '../js/prefabs.js';
+import * as roads from '../js/roads.js';
+import * as shapes from '../js/shapes.js';
+import * as outliner from '../js/outliner.js';
+import * as startPoint from '../js/start-point.js';
+import * as assetFit from '../js/asset-fit.js';
+import * as conditions from '../js/world-conditions.js';
+import * as modeTypes from '../js/mode-types.js';
 
 /**
  * What arrived, counted rather than trusted.
@@ -32,6 +42,8 @@ import * as editor from '../js/element-editor.js';
 const COUNTED = {
     elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15,
     file: 20, io: 5, panel: 38, typed: 11, editor: 69,
+    objects: 19, templates: 16, prefabs: 31, roads: 11, shapes: 9, outliner: 8,
+    startPoint: 20, assetFit: 54, conditions: 18, modeTypes: 7,
 };
 
 /**
@@ -42,9 +54,11 @@ const COUNTED = {
  * rather than a count that silently fits.
  */
 const STANDING_IN = {
-    erase: ['NOTHING_LOCKED'],
-    sculpt: ['NO_SHAPES'],
-    presets: ['NO_GROUPS', 'NO_OBJECTS'],
+    // Phase 7 closed the four this held before it - the erase's lock, the
+    // sculpt's reading of a drag, and the presets' group and object - so three
+    // modules have no stand-in left at all and are exactly the surface the host
+    // module had.
+    //
     // `fileRow` is the half of a row a file carries. The source builds the
     // whole row in the element editor and imports it here; the layers forbid
     // that, so the document builds its own half and the panel decorates it -
@@ -53,6 +67,11 @@ const STANDING_IN = {
     file: ['STAND_INS', 'fileRow'],
     io: ['ENVIRONMENT_FILE_DESCRIPTION', 'environmentFileTypes'],
     editor: ['STAND_INS'],
+    // `js/asset-fit.js` has a stand-in table of its own and does not export it,
+    // which is why it is absent here: the runtime entry re-exports it and the
+    // document whole, and two tables called `STAND_INS` would leave one of them
+    // unreachable in silence. A host reads the document's, and the reader hands
+    // its answer down - see `readAssets` there.
 };
 
 /**
@@ -64,15 +83,16 @@ const STANDING_IN = {
 const MOVED = {
     // D3 puts the format's name and suffix in the support layer, because both
     // entries want them and neither may import the other - see
-    // `js/support/format.js`. `CONDITION_FIELDS` was `CONDITION_NAMES` read
-    // off `js/world-conditions.js`, which is not here: it is a part the reader
-    // takes until that module arrives.
-    file: ['ENVIRONMENT_FORMAT', 'ENVIRONMENT_FILE_SUFFIX', 'CONDITION_FIELDS'],
+    // `js/support/format.js`. `CONDITION_FIELDS` was a reader option while
+    // `js/world-conditions.js` was not here; Phase 7 brought it, so the name is
+    // back on this module reading that module's own list.
+    file: ['ENVIRONMENT_FORMAT', 'ENVIRONMENT_FILE_SUFFIX'],
 };
 
 test('every export the host module had came across', () => {
     const brought = {
         elements, footprints, footprinted, erase, sculpt, presets, file, io, panel, typed, editor,
+        objects, templates, prefabs, roads, shapes, outliner, startPoint, assetFit, conditions, modeTypes,
     };
     for (const [name, module] of Object.entries(brought)) {
         const standing = STANDING_IN[name] ?? [];
@@ -160,12 +180,18 @@ test('every module this phase brought is recorded with where it came from', () =
         'and the format: two modules, the schema, its test file and the older world it is held against');
     assert.equal(map.rows.filter((row) => row.phase === 6).length, 9,
         'and the panel: three modules, three test files and the three primitives gathered into the support layer');
+    assert.equal(map.rows.filter((row) => row.phase === 7).length, 21,
+        'and the placements: ten modules, three cuts into the support layer and eight test files');
     for (const row of brought) {
         assert.notEqual(row.from, null, `${row.to} says nothing about where it came from`);
         assert.match(row.version, /^[0-9a-f]{40}$/);
     }
 
-    for (const [path, module] of [['js/environment/elements.js', elements], ['js/element-editor.js', editor]]) {
+    for (const [path, module] of [
+        ['js/environment/elements.js', elements], ['js/element-editor.js', editor],
+        ['js/templates.js', templates], ['js/prefabs.js', prefabs],
+        ['js/asset-fit.js', assetFit], ['js/world-conditions.js', conditions],
+    ]) {
         const renamed = map.renames[path];
         assert.ok(renamed, `the renames for ${path} are written down`);
         for (const [was, now] of Object.entries(renamed)) {
@@ -216,4 +242,79 @@ test('the vehicle is held under the word the file writes it under', () => {
     assert.equal(editor.playedVehicle(state, 'highlands'), 'anything-at-all');
     assert.deepEqual(editor.keptPlay(state, 'highlands'), { plane: 'anything-at-all' },
         'and handed back under the word the file writes');
+});
+
+/**
+ * And nothing the placements export is named for flight either. Of the ten
+ * modules this phase brought, six were renamed in nothing at all; the four
+ * names below are the whole of what changed, and each is a name a reader sees
+ * rather than a word a world file carries.
+ */
+test('nothing the placements export is named for flight any more', () => {
+    for (const [module, name, kind] of [
+        [templates, 'STRIP_TEMPLATES', 'object'], [templates, 'stripTemplate', 'function'],
+        [assetFit, 'STRIP_LENGTH_LIMIT', 'number'], [assetFit, 'placeAssetStrip', 'function'],
+        [assetFit, 'offeredVehicles', 'function'],
+        [conditions, 'playedDay', 'function'], [conditions, 'playedFog', 'function'],
+        [conditions, 'playedWeather', 'function'],
+    ]) {
+        assert.equal(typeof module[name], kind, `${name} should be exported`);
+    }
+    for (const [module, name] of [
+        [templates, 'RUNWAY_TEMPLATES'], [templates, 'runwayTemplate'],
+        [assetFit, 'RUNWAY_LENGTH_LIMIT'], [assetFit, 'placeAssetRunway'], [assetFit, 'flyablePlanes'],
+        [conditions, 'flownDay'], [conditions, 'flownFog'], [conditions, 'flownWeather'],
+    ]) {
+        assert.equal(name in module, false, `${name} is the name this package left behind`);
+    }
+
+    // And the six that were renamed in nothing: their surface is the host
+    // module's, name for name, which the count above holds and this says out
+    // loud for the words a search would find.
+    for (const module of [objects, roads, shapes, outliner, startPoint, modeTypes]) {
+        for (const name of Object.keys(module)) {
+            assert.ok(!/plane|aircraft|flight|flown|runway|airport|pilot/i.test(name),
+                `${name} is named for flight`);
+        }
+    }
+});
+
+/**
+ * The words that are still flight's, on purpose, because a world file carries
+ * every one of them: the element a strip is placed as, the three roles a loaded
+ * model may be put to, the field a model's vehicle is named under, and the four
+ * template ids. Renaming any of them would refuse a world already saved.
+ */
+test('the words a world file carries are untouched, flight and all', () => {
+    assert.deepEqual([...assetFit.ASSET_USES], ['plane', 'city', 'runway']);
+    for (const format of Object.values(assetFit.ASSET_FORMATS)) {
+        for (const use of format.uses) assert.ok(assetFit.ASSET_USES.includes(use), use);
+    }
+    assert.ok(assetFit.ASSET_FIELDS.includes('fliesLike'));
+    assert.deepEqual(templates.STRIP_TEMPLATES.map((each) => each.id),
+        ['basic-runway', 'commercial', 'basic-airport', 'commercial-airport']);
+    assert.deepEqual([...new Set(templates.STRIP_TEMPLATES.flatMap((each) => each.members.map((m) => m.role)))],
+        ['strip', 'apron', 'hangar', 'terminal', 'tower']);
+    assert.ok(templates.STRIP_TEMPLATES.every((each) => each.members[0].type === 'runway'));
+    assert.deepEqual(file.START_FIELDS, ['at', 'heading', 'heightFeet']);
+});
+
+/**
+ * The three segment counts the prefabs renamed are not about flight: the field a
+ * world is drawn on declares a `DEFAULT_SEGMENTS` of its own - the grid it is
+ * sampled at - and the runtime entry re-exports both modules whole, where a
+ * star export drops a name two of them declare and drops it in silence. The
+ * entry's own check holds that nothing is dropped; this says which collision it
+ * was, and that a part's own field is untouched.
+ */
+test('a part\'s segments and a field\'s are two names, since one entry carries both', () => {
+    assert.equal(prefabs.DEFAULT_PART_SEGMENTS, 12);
+    assert.equal(elements.DEFAULT_SEGMENTS, 200);
+    for (const name of ['DEFAULT_SEGMENTS', 'MIN_SEGMENTS', 'MAX_SEGMENTS']) {
+        assert.equal(name in prefabs, name === 'DEFAULT_SEGMENTS' ? false : false,
+            `${name} is the name this package left behind on the prefabs`);
+    }
+    assert.ok(prefabs.PART_FIELDS.includes('segments'), 'and a part is still written with `segments` on it');
+    assert.deepEqual(prefabs.readRecipe({ parts: [{ shape: 'cylinder', at: [0, 0, 0], color: 0, radius: 2, height: 2, segments: 2 }] }).problems,
+        [`recipe.parts[0]: segments is not ${prefabs.MIN_PART_SEGMENTS} to ${prefabs.MAX_PART_SEGMENTS} sides`]);
 });

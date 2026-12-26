@@ -23,6 +23,9 @@ import {
 } from './environment/elements.js';
 import { getEnvironment, environmentElements } from './environment/presets.js';
 import { fileRow, STAND_INS as DOCUMENT_STAND_INS } from './environment-file.js';
+import { cleanStartPoint } from './start-point.js';
+import { refAsset } from './asset-fit.js';
+import { cleanWorldConditions, noConditions } from './world-conditions.js';
 import {
     rangePlaces, label, rowValue, rangeEntryText,
     writeRowValue, stepRow, isTypedRow, typedRowValue, rangeNotice, panelRows, coarseStep
@@ -32,33 +35,31 @@ import {
 } from './typed-value.js';
 
 /**
- * The answers this module does not have of its own yet.
+ * The one answer this module does not have of its own: what a vehicle is.
  *
  * The source it was copied from imports four modules besides the runtime and
- * the two panel modules: the start point, the world's conditions, what a
- * vehicle is and what a loaded model is. None of them is here yet, so each is
- * an option on the functions that keep a built world, answered by default with
- * what a world with nothing behind it gives. The phase named against each
- * replaces its option with the import.
+ * the two panel modules - the start point, the world's conditions, what a
+ * vehicle is and what a loaded model is - and three of them are here. What a
+ * vehicle is, is the host's own `planes.js`; D2's registry answers it, and it
+ * arrives in Phase 8. Until then it is an option on the function that keeps a
+ * built world.
  *
  * | Option | Was | Phase |
  * | --- | --- | --- |
- * | `cleanStartPoint` | `cleanStartPoint` in `start-point.js` | 7 |
- * | `cleanWorldConditions`, `noConditions` | `world-conditions.js` | 7 |
- * | `isVehicleId` | `isPlaneId` in the host's own `planes.js`, with the three readings of a loaded model beside it in `asset-fit.js` | 8 |
+ * | ~~`cleanStartPoint`~~ | closed in Phase 7: `start-point.js` | - |
+ * | ~~`cleanWorldConditions`, `noConditions`~~ | closed in Phase 7: `world-conditions.js` | - |
+ * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | 8 |
  *
- * They are the same four `js/environment-file.js` takes under the same names,
- * and for the same reason: a host that answered the reader and not the panel
- * would have two answers about one world. A host passes one table to both.
+ * It is the one `js/environment-file.js` takes under the same name, and it
+ * points at the document's own rather than being written twice, for the reason
+ * it always did: a host that answered the reader and not the panel would have
+ * two answers about one world. A host passes one table to both.
  *
- * The rule every stand-in follows is the one the runtime's own follow: **it
- * gives the answer a world with nothing behind it gives**. Nothing is invented
- * and nothing is refused that a module arriving later would accept.
+ * The other half of what a world's vehicle may be - a model the page loaded -
+ * is `refAsset`'s, and it is answered now, as it is in the document: a world
+ * naming a reference to a model keeps it whatever the registry says.
  */
 export const STAND_INS = Object.freeze({
-    cleanStartPoint: DOCUMENT_STAND_INS.cleanStartPoint,
-    cleanWorldConditions: DOCUMENT_STAND_INS.cleanWorldConditions,
-    noConditions: DOCUMENT_STAND_INS.noConditions,
     isVehicleId: DOCUMENT_STAND_INS.isVehicleId
 });
 
@@ -356,12 +357,13 @@ export function setEditorWorld(state, environmentId, strip = false) {
  * `play` is the world's own play as the canvas left it - `{ start, plane }`,
  * either missing for none - kept with the build and replaced with it.
  *
- * `parts` is what this module does not answer of its own yet: see `STAND_INS`.
- * A host that passes its own to the file reader passes the same table here.
+ * The last argument is the one answer this module does not have of its own:
+ * see `STAND_INS`. A host that passes its own to the file reader passes the
+ * same table here.
  */
 export function keepBuiltWorld(
     state, environmentId, strip = false, placements = [], chosen = environmentId, world = null, play = null,
-    { cleanStartPoint, cleanWorldConditions, isVehicleId } = STAND_INS
+    { isVehicleId } = STAND_INS
 ) {
     const wanted = getEnvironment(environmentId).id;
 
@@ -381,7 +383,7 @@ export function keepBuiltWorld(
         : editorElements(getEnvironment(wanted), state.strip);
     state.built = (Array.isArray(placements) ? placements : []).map(placement => structuredClone(placement));
     state.start = cleanStartPoint(play?.start);
-    state.plane = isVehicleId(play?.plane) ? (play?.plane ?? null) : null;
+    state.plane = isVehicleId(play?.plane) || refAsset(play?.plane) ? (play?.plane ?? null) : null;
     state.conditions = cleanWorldConditions(play?.conditions);
     state.typing = null;
     syncEditorEntries(state);
@@ -419,7 +421,7 @@ export function keptPlacements(state, environmentId) {
  * out for none - and nothing for any other world, as `keptPlacements` hands
  * nothing back for one.
  */
-export function keptPlay(state, environmentId, { noConditions, cleanWorldConditions } = STAND_INS) {
+export function keptPlay(state, environmentId) {
     if (state?.environmentId == null || state.environmentId !== getEnvironment(environmentId).id) return {};
     return {
         ...(state.start ? { start: structuredClone(state.start) } : {}),
@@ -435,15 +437,15 @@ export function keptPlay(state, environmentId, { noConditions, cleanWorldConditi
  * opens on its picker instead. A start point or a vehicle chosen is something
  * built, as a placement is.
  */
-export function builtWorld(state, parts = STAND_INS) {
+export function builtWorld(state) {
     if (state?.environmentId == null) return null;
     if (!(state.built?.length > 0) && state.start == null && state.plane == null
-        && parts.noConditions(state.conditions)) return null;
+        && noConditions(state.conditions)) return null;
     return {
         environment: state.environmentId,
         placements: keptPlacements(state, state.environmentId),
         world: canvasWorld(state, state.environmentId),
-        ...keptPlay(state, state.environmentId, parts)
+        ...keptPlay(state, state.environmentId)
     };
 }
 
@@ -475,7 +477,7 @@ export function playedVehicle(state, chosen) {
  * Read off the settings' choice the way the start point and the vehicle are, so
  * a condition set on one world says nothing about the next world chosen there.
  */
-export function playedConditions(state, chosen, { cleanWorldConditions } = STAND_INS) {
+export function playedConditions(state, chosen) {
     if (state?.chosen !== getEnvironment(chosen).id) return {};
     return cleanWorldConditions(state.conditions);
 }

@@ -4,9 +4,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-    BUILDER_ENVIRONMENTS, MODE_ENVIRONMENTS, buildEnvironment, NO_GROUPS, NO_OBJECTS,
+    BUILDER_ENVIRONMENTS, MODE_ENVIRONMENTS, buildEnvironment, environmentElements,
 } from '../js/environment/presets.js';
-import { NOTHING_LOCKED } from '../js/environment/erase.js';
+import { expandGroups, isGroup } from '../js/templates.js';
+import { isObject } from '../js/objects.js';
+import { placementLocked } from '../js/outliner.js';
 
 /**
  * The ground, held to the ground the source builds.
@@ -81,32 +83,35 @@ test('every preset builds the field the source built, down to the last vertex', 
 });
 
 /**
- * The three parameters this phase left open, held against the fixture.
+ * Why the fixture could be recorded before the three answers it rests on were
+ * here, held against the real three now that they are.
  *
- * `buildEnvironment` takes what a group stands for, what an object is and
- * whether a placement is locked, because the modules that answer them are not
- * here yet. No preset holds a group, an object or a lock, so the stand-ins and
- * the real answers build the same ground - and that is what makes it safe to
- * record the fixture now and close the parameters later. This says it out loud,
- * by building every preset again with answers that say the opposite of the
- * stand-ins wherever they are reached.
+ * `buildEnvironment` took what a group stands for, what an object is and
+ * whether a placement is locked as parameters in Phases 4 to 6, because the
+ * modules that answer them arrived in Phase 7. The fixture was recorded all the
+ * same, because no preset holds a group, an object or a lock - so the stand-ins
+ * and the real answers build the same ground. The case above is what proves it
+ * held: every preset still records exactly what the source recorded, with the
+ * real three in place of the stand-ins. This one says why, which is the part a
+ * digest cannot say: the real readings answer about a preset's own placements
+ * exactly as the stand-ins did.
  */
-test('the three answers a later phase closes reach nothing a preset holds', () => {
-    let groups = 0;
-    let objects = 0;
-    let locks = 0;
+test('the three answers Phase 7 closed reach nothing a preset holds', () => {
+    let asked = 0;
 
     for (const environment of ALL) {
-        const field = build(environment, {
-            expandGroups: (placements, size) => { groups++; return NO_GROUPS(placements, size); },
-            isObject: (placement) => { objects++; return NO_OBJECTS(placement); },
-            placementLocked: (placement) => { locks++; return NOTHING_LOCKED(placement); },
-        });
-        assert.deepEqual(record(field), FIXTURE.fields[environment.id].plain,
-            `${environment.id} answered differently with the parameters handed in`);
+        for (const strip of [false, true]) {
+            const placements = environmentElements(environment, strip);
+            assert.deepEqual(expandGroups(placements, 4000), placements,
+                `${environment.id} holds a group, so expanding changed its list`);
+            for (const placement of placements) {
+                assert.equal(isGroup(placement), false, `${environment.id}: ${placement.type} is a group`);
+                assert.equal(isObject(placement), false, `${environment.id}: ${placement.type} is an object`);
+                assert.equal(placementLocked(placement), false, `${environment.id}: ${placement.type} is locked`);
+                asked++;
+            }
+        }
     }
 
-    assert.equal(groups, ALL.length, 'the group reading is asked once a world');
-    assert.ok(objects > 0, 'every placement is asked whether it is an object');
-    assert.ok(locks > 0, 'and every placement that is not a batch is asked about its lock');
+    assert.ok(asked > 0, 'and there were placements to ask about');
 });

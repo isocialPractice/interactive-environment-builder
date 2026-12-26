@@ -6,21 +6,20 @@
  * Ten cases of the source's own version of this file are not here yet, each
  * waiting on a module a later phase brings:
  *
- * - `a placed runway template is reached into member by member, and its strip
- *   taken by name` places a template, which is `js/templates.js` - the phase
- *   that brings the placements. The same phase closes `buildEnvironment`'s
- *   `expandGroups` parameter, which is what the case is really about: until it
- *   is closed, a group reaching `buildEnvironment` is not expanded at all.
- * - the nine cases under `Erase, the tool` and `Deselect from anywhere` drive
- *   the tool, the dock and the popup through the builder's own session, which
- *   is `js/build-tools.js`, `js/build-mode.js`, `js/build-panel.js`,
- *   `js/build-select.js`, `js/gumball.js` and `js/build-camera.js` - the
- *   phases that bring the tools, build mode, the panel and selection.
+ * Nine cases of the source's own version of this file are not here yet, each
+ * waiting on a module a later phase brings: the nine under `Erase, the tool`
+ * and `Deselect from anywhere` drive the tool, the dock and the popup through
+ * the builder's own session, which is `js/build-tools.js`, `js/build-mode.js`,
+ * `js/build-panel.js`, `js/build-select.js`, `js/gumball.js` and
+ * `js/build-camera.js` - the phases that bring the tools, build mode, the panel
+ * and selection.
  *
- * Nothing else was dropped: eighteen of the nineteen below are the whole of
- * what this file says about the arithmetic, which is what this phase brought.
- * The nineteenth is written here, and holds the lock parameter that stands in
- * for the outliner.
+ * The tenth came back in Phase 7, with the templates it waited on: a placed
+ * group is reached into member by member and its strip taken by name.
+ *
+ * Nothing else was dropped: nineteen of the twenty below are the whole of what
+ * this file says about the arithmetic. The twentieth was written here while the
+ * lock was a parameter, and now holds what the outliner answers.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,9 +30,11 @@ import {
 import { buildEnvironment, getEnvironment } from '../js/environment/presets.js';
 import { applyFootprintedElement, cutSampler } from '../js/environment/footprinted.js';
 import { footprintWeight, placeFootprint } from '../js/environment/footprints.js';
+import { placementLocked } from '../js/outliner.js';
+import { placeTemplate } from '../js/templates.js';
 import {
     ERASE_TYPE, ERASE_ALL, ERASE_TARGETS, ERASE_RANGES, isErase, eraseConfig, erases, eraseRegion, resolveErasures,
-    placementRanges, NOTHING_LOCKED
+    placementRanges
 } from '../js/environment/erase.js';
 
 const near = (a, b, within = 1e-4) => Math.abs(a - b) <= within;
@@ -138,33 +139,36 @@ test('what is left of a placement is the product of its cuts, each less what was
 });
 
 /**
- * The lock, which `js/outliner.js` answers and this file holds as a parameter.
+ * The lock, which `js/outliner.js` answers.
  *
  * The source holds the lock in its own outliner's tests, because the predicate
- * is imported there. Here it is handed in, so the two cases that matter are
- * what the stand-in does - nothing is locked, so every placement is erasable -
- * and that an answer of `true` lifts the cut the batch was making rather than
- * refusing the batch. The phase that brings the outliner passes the real
- * predicate and these two become its own.
+ * is imported there. It was a parameter of `resolveErasures` here while the
+ * outliner was not, and the case written then held the two things that matter:
+ * that a placement nobody locked is erasable, and that a lock lifts the cut the
+ * batch was making rather than refusing the batch. It is kept, now reading the
+ * real predicate, because those two are the whole of what a lock does to a cut
+ * and the outliner's own file holds neither of them against the arithmetic.
  */
-test('nothing is locked until an outliner says so, and a lock lifts the cut', () => {
+test('a placement nobody locked is erasable, and a lock lifts the cut', () => {
     const grass = { type: 'grass', config: {} };
     const batch = erase(ACROSS);
 
-    assert.equal(NOTHING_LOCKED({ locked: true }), false, 'the stand-in locks nothing');
+    assert.equal(placementLocked(grass), false, 'nothing is locked until it is');
     assert.equal(resolveErasures([grass, batch])[0].cut.length, 1, 'so the batch cuts');
 
-    const locked = resolveErasures([grass, batch], { placementLocked: () => true });
+    const locked = resolveErasures([{ ...grass, locked: true }, batch]);
     assert.equal(locked.length, 1, 'the batch is still taken out of the list');
-    assert.equal(locked[0], grass, 'and what it reached is the object it was, uncut');
+    assert.equal(locked[0].cut, undefined, 'and what it reached is uncut');
+    assert.equal(locked[0].locked, true, 'carrying the lock it arrived with');
 
     // The lock is read placement by placement, so locking one leaves the rest cut.
-    const two = resolveErasures(
-        [{ ...grass, id: 'kept' }, { ...grass, id: 'cut' }, batch],
-        { placementLocked: (placement) => placement.id === 'kept' }
-    );
+    const two = resolveErasures([{ ...grass, locked: true }, grass, batch]);
     assert.equal(two[0].cut, undefined);
     assert.equal(two[1].cut.length, 1);
+
+    // A lock is the one value it is ever written as, so anything else is no lock
+    // at all - the same reading the file makes of the field.
+    assert.equal(resolveErasures([{ ...grass, locked: 'yes' }, batch])[0].cut.length, 1);
 });
 
 test('an erase batch survives a copy and being written down, like any placement', () => {
@@ -356,6 +360,21 @@ test('ALL leaves a strip standing; RUNWAY takes it whole - its record, its gradi
     // Put back, it is laid again.
     const back = build([STRIP, erase(end, { target: 'runway' }), erase(end, { target: 'runway', restore: true })], flat);
     assert.equal(back.strips.length, 1);
+});
+
+/**
+ * The case that waited for the templates, back with them. What it holds is that
+ * a group is reached into member by member rather than taken as one thing: an
+ * erase of everything leaves its strip standing, and an erase named at the
+ * strip takes it. It could not be written while `expandGroups` was a parameter,
+ * because a group reaching `buildEnvironment` was not expanded at all.
+ */
+test('a placed group is reached into member by member, and its strip taken by name', () => {
+    const group = placeTemplate('basic-runway', [0, 0], 0);
+    const flat = { maxHeight: 50, scale: 0.5 };
+    assert.equal(build([group], flat).strips.length, 1);
+    assert.equal(build([group, erase(ACROSS)], flat).strips.length, 1);
+    assert.equal(build([group, erase(ACROSS, { target: 'runway' })], flat).strips.length, 0);
 });
 
 test('a strip the site search finds is never erased: it is not on the canvas the stroke was drawn over', () => {

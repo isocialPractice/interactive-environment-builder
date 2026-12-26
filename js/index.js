@@ -4,10 +4,11 @@
 // re-exported from here, so a host imports one thing to open the builder.
 // Today it carries the package's version, the name the format is written under
 // - which is what a host checks to see that it resolved the package at all -
-// the file dialogues a browser opens, and the panel: the row builder every
-// panel that edits declared ranges is drawn from, the keyboard half of typing
-// a figure into one of those rows, and the element editor, which lists the
-// elements a world was assembled from and moves their declared ranges.
+// the file dialogues a browser opens, the panel - the row builder every panel
+// that edits declared ranges is drawn from, the keyboard half of typing a
+// figure into one of those rows, and the element editor, which lists the
+// elements a world was assembled from and moves their declared ranges - and the
+// vocabulary a tool's section says what it does in.
 //
 // The dialogues are here and not on the runtime entry on purpose. Reading and
 // writing the document is the runtime's, and `js/environment-io.js` is the
@@ -49,3 +50,10 @@ export {
 export * from './properties-panel.js';
 export * from './typed-value.js';
 export * from './element-editor.js';
+
+// What a tool's section does, as a verb, a kind and a subject. The tools
+// themselves arrive later and every one of them declares its sections in these
+// words, so it is here from the phase that brought it: a host writing a tool of
+// its own - which is what Phase 17 opens - says what its section does in the
+// same vocabulary as the builder's own. See `docs/host.md`.
+export * from './mode-types.js';

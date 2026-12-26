@@ -93,12 +93,12 @@
     },
     {
       "from": "js/units.js",
-      "to": "js/support/units.js",
+      "to": "js/support/units.js#DEGREES_PER_RADIAN, bearingToDirection, directionToBearing, headingToYaw",
       "kind": "module",
       "phase": 3,
       "version": "b590b7dc7a4604f334b58e431ae963029151a1c9",
       "disposition": "re-export",
-      "note": "The compass frame: the bearing pair, the rotation a bearing turns a thing by, and the degree conversion under them, copied verbatim into a module written for this package. The speeds, the throttle and the instrument scales are a game's and stayed. The four altitude names the start point reads are not the frame and arrive in Phase 7. The host re-exports what it gave."
+      "note": "The compass frame: the bearing pair, the rotation a bearing turns a thing by, and the degree conversion under them, copied verbatim into a module written for this package. The speeds, the throttle and the instrument scales are a game's and stayed. The four altitude names the start point reads are not the frame and arrive in Phase 7. The host re-exports what it gave. Phase 7 added the altitude scales to the same file, so this row now names the part it brought."
     },
     {
       "from": "js/environment/elements.js",
@@ -387,11 +387,200 @@
       "version": "60e0c4089b9d2f15d9bf386b3e225798b4cc057c",
       "disposition": "re-export",
       "note": "How far either end of a gradient may be drawn from the colour the preset laid it down in. It is declared here rather than with the panel that draws it because the file reader holds a saved shade to the same bounds and the environment layer may not reach the build layer. The panel re-exports it under the name it always had, and so does the host. The path before the `#` is the file; this row is one part of it, because three of the host's modules were split into it."
+    },
+    {
+      "from": "js/objects.js",
+      "to": "js/objects.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "18d5a22e729677ee3c4e4dc3e1d59ba62f4a48f3",
+      "disposition": "remove",
+      "note": "What stands on the ground. Nothing renamed: every one of its nineteen names came across as it was, and only the comments that named flight were rewritten."
+    },
+    {
+      "from": "js/templates.js",
+      "to": "js/templates.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "278bb71c5e17974f570f88db73662ed39e2e57c7",
+      "disposition": "remove",
+      "note": "The strip and station templates. Two names and three card labels are the general ones - see `renames` - and every template id and every member `role` is untouched, because a placed group carries both into the world file."
+    },
+    {
+      "from": "js/prefabs.js",
+      "to": "js/prefabs.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "adf12adf40f6dfe4ec897cafb44f52bb3c8de350",
+      "disposition": "remove",
+      "note": "The catalogue a building, a road and a park are assembled from. Three names carry `PART` here, because the field a world is drawn on has a `DEFAULT_SEGMENTS` of its own and the runtime entry re-exports both modules whole - see `renames`. A part's own `segments` field is untouched."
+    },
+    {
+      "from": "js/roads.js",
+      "to": "js/roads.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "3aa3edadd953320793e12483c2df9633b7c8b4f0",
+      "disposition": "remove",
+      "note": "How a road piece joins another. Nothing renamed; its one host import is the compass frame, which is `js/support/units.js` here."
+    },
+    {
+      "from": "js/shapes.js",
+      "to": "js/shapes.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "e542a4bdce4138947d25a2b1d4ffe479cafb6e1f",
+      "disposition": "remove",
+      "note": "The region a gesture draws. Nothing renamed. Closing it is what lets a region gesture of the sculpt lay a figure again - see `js/environment/sculpt.js`."
+    },
+    {
+      "from": "js/outliner.js",
+      "to": "js/outliner.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "d688c3b6f62c92088725de8a69097d5058b18401",
+      "disposition": "remove",
+      "note": "A placement's own name, and whether it is hidden or locked. Nothing renamed. Closing it is what lets `resolveErasures` read a lock."
+    },
+    {
+      "from": "js/start-point.js",
+      "to": "js/start-point.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "dd77c288d2e202bc2d2e6cc4b1010611348e42e7",
+      "disposition": "remove",
+      "note": "Where a world is entered from. Nothing renamed: `heightFeet` is the word every world file already written carries, and `HELD_START_FIELDS` names the host's own two rows. The source does not import `js/planes.js` here, whatever the plan said; its one host import is the four altitude scales."
+    },
+    {
+      "from": "js/asset-fit.js",
+      "to": "js/asset-fit.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "98f3a202a91e8bee9863e0c34422ee93f5db846d",
+      "disposition": "remove",
+      "note": "Which role a loaded model fits. Three names are the general ones - see `renames` - and the three use keys `plane`, `city` and `runway`, and the `fliesLike` field, are untouched, because every world file already written carries all four. What a vehicle is, is a stand-in here until Phase 8."
+    },
+    {
+      "from": "js/world-conditions.js",
+      "to": "js/world-conditions.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "f37b7ef8c98dfc0a6e24c6cf4ddc543d26037824",
+      "disposition": "remove",
+      "note": "The hour, the day, the weather, the fog and the sea a world names. The three `flown` names read `played` here - see `renames` - and every condition name the file carries is untouched."
+    },
+    {
+      "from": "js/mode-types.js",
+      "to": "js/mode-types.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "91b913cf6ba7cbe535dfce1ae432a508b49e866f",
+      "disposition": "remove",
+      "note": "What a tool's section does, as a verb, a kind and a subject. Nothing renamed, and not one line of code changed. Nothing in the package imports it yet: the tools that declare their sections in it arrive in Phase 9, and Phase 17 opens the list to a host's own."
+    },
+    {
+      "from": "js/day-night.js",
+      "to": "js/support/day-cycle.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "c8a4673668dd0eccd2d3afd522ba8f6db90c3c7b",
+      "disposition": "re-export",
+      "note": "Cut from the host's own day cycle: `CYCLE_LENGTH`, `CYCLE_START`, `wrapPhase` and `clockAt`, which is the clock `js/world-conditions.js` reads. The sun a sky places and the colours a day is lit in come with the drawing; the cycle the game runs while it is played stays with the host."
+    },
+    {
+      "from": "js/weather-math.js",
+      "to": "js/support/precipitation.js",
+      "kind": "module",
+      "phase": 7,
+      "version": "6a50a373da6bca3443408cb75515ed0a30dc2735",
+      "disposition": "re-export",
+      "note": "Cut from the host's own weather arithmetic: the three conditions, their counts, the default and the predicate - the vocabulary `js/world-conditions.js` and the file reader read. The rain box, the cloud deck, the strikes and the flash come with the drawing or stay with the host."
+    },
+    {
+      "from": "js/units.js",
+      "to": "js/support/units.js#FEET_PER_UNIT, METERS_PER_FOOT, METERS_PER_UNIT, ALTITUDE_UNITS, DEFAULT_ALTITUDE_UNIT, altitudeUnit, altitudeTo, altitudeToFeet, feetToAltitude",
+      "kind": "module",
+      "phase": 7,
+      "version": "b590b7dc7a4604f334b58e431ae963029151a1c9",
+      "disposition": "re-export",
+      "note": "The four altitude names reading 4 of `docs/boundary.md` names, with the scale they are read off. `rateLabel` is not here: a climb rate is read by the host's own HUD alone, so it stays - which is the reading that boundary row deferred to this phase. The host's copy puts it back on its own table."
+    },
+    {
+      "from": "test/objects.test.js",
+      "to": "test/objects.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "9ed72c2f5006124cc87ccaf51292316d43a6e144",
+      "disposition": "remove",
+      "note": "Eighteen of the source's twenty-five cases. The four that pick, outline and move an object wait for selection, the overlay and the panel; the three that read the host's own aircraft, its tile streaming and its object mesh as text are the host's own or the drawing's."
+    },
+    {
+      "from": "test/templates.test.js",
+      "to": "test/templates.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "be2b56b7d534f02e7ec69ba627840e7caddb1645",
+      "disposition": "remove",
+      "note": "Fifteen of the source's twenty-three cases. The seven under `Insert a template` wait for the tools, build mode, the panel and the gumball; the one that reads the dock's renderer as text is the view's."
+    },
+    {
+      "from": "test/outliner.test.js",
+      "to": "test/outliner.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "1ead9f5870026a2dc6984bc660650dac25f67ef0",
+      "disposition": "remove",
+      "note": "Thirteen of the source's twenty-nine cases. The sixteen that write a field through the session, read what a hidden placement is out of on the canvas, or draw the outliner's own rows wait for build mode, selection and the panel. The one that drew its world through the session and read it back off a file is written here against a world instead."
+    },
+    {
+      "from": "test/shapes.test.js",
+      "to": "test/shapes.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "85465084e0ba5868b1e636e5b210c4e1a110be26",
+      "disposition": "remove",
+      "note": "Eleven of the source's twenty-nine cases, which are what that file says about what a region is; the eighteen that read a region through the lasso, the session or the overlay wait for those. Six more cases are written here for the shape vocabulary itself, two of them the source's own from `test/extrude.test.js`, where the second mode that draws its shapes is."
+    },
+    {
+      "from": "test/roads.test.js",
+      "to": "test/roads.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "77040c9841272f9daa1c0ab4c33b16f18b323d4c",
+      "disposition": "remove",
+      "note": "Ten of the source's nineteen cases. The six under `Insert City` wait for the tools, build mode, the panel and the control reference; the three under `The page` are the view's and the drawing's."
+    },
+    {
+      "from": "test/city.test.js",
+      "to": "test/city.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "05a5c6f600ce4764354f2274573dab427a909c0d",
+      "disposition": "remove",
+      "note": "Every case of the source's own. Two assertions of the last read `js/object-mesh.js` as text and wait for the drawing; what they hold about the recipe is held here off the recipe."
+    },
+    {
+      "from": "test/world-conditions.test.js",
+      "to": "test/world-conditions.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "13848f25be01817c172272b5f0fb77d43a6efb31",
+      "disposition": "remove",
+      "note": "Nineteen of the source's forty cases. Eight wait for build mode, the panel and the tools. Thirteen drive the host's own settings screen and stay with it; the one half of those that is this package's is in `test/start-point.test.js`."
+    },
+    {
+      "from": "test/insert-plane.test.js",
+      "to": "test/start-point.test.js",
+      "kind": "test",
+      "phase": 7,
+      "version": "de02695a3d28db17713f406e925b1077ec3eb600",
+      "disposition": "keep",
+      "note": "The six cases of the source's `The start point` section, plus two written here: the start point has no test file of its own there. The rest of that file is the vehicle registry's and the tool table's, and arrives in Phases 8 and 9, so the original stays until then."
     }
   ],
   "renames": {
-    "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those.",
-    "phase": 3,
+    "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
+    "phase": "3, 5, 6, 7",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -464,6 +653,55 @@
     },
     "js/support/panel-fields.js": {
       "note": "Nothing renamed. The five names it holds are the host's own five, at their own values, written where three layers may read them."
+    },
+    "js/templates.js": {
+      "RUNWAY_TEMPLATES": "STRIP_TEMPLATES",
+      "runwayTemplate": "stripTemplate",
+      "the cards' labels": "`BASIC RUNWAY` became `BASIC STRIP`, `BASIC AIRPORT` became `BASIC STATION` and `COMMERCIAL AIRPORT` became `COMMERCIAL STATION`; `COMMERCIAL` is unchanged",
+      "note": "Every template id - `basic-runway`, `commercial`, `basic-airport`, `commercial-airport` - and every member `role` - `strip`, `apron`, `hangar`, `terminal`, `tower` - is untouched, because a placed group is written into a world file with both on it. The element id its strip is placed as is still `runway`, as everywhere else."
+    },
+    "js/prefabs.js": {
+      "DEFAULT_SEGMENTS": "DEFAULT_PART_SEGMENTS",
+      "MIN_SEGMENTS": "MIN_PART_SEGMENTS",
+      "MAX_SEGMENTS": "MAX_PART_SEGMENTS",
+      "note": "Renamed for a collision rather than for flight: `js/environment/elements.js` exports a `DEFAULT_SEGMENTS` of its own - the grid a field is sampled at - and the runtime entry re-exports both modules whole, where two names alike would leave one unreachable in silence. Nothing outside this file read the three, and a part's own `segments` field, which a world file carries, is untouched."
+    },
+    "js/asset-fit.js": {
+      "RUNWAY_LENGTH_LIMIT": "STRIP_LENGTH_LIMIT",
+      "placeAssetRunway": "placeAssetStrip",
+      "flyablePlanes": "offeredVehicles",
+      "the refusals a fit names": "`too small for a plane` became `too small for a vehicle`, and the five naming a runway name a strip",
+      "note": "The three use keys - `plane`, `city` and `runway` - the `fliesLike` field and the `uses` object are untouched, because every world file already written carries all four. `offeredVehicles` takes the host's registered kinds where `flyablePlanes` read the simulator's five."
+    },
+    "js/world-conditions.js": {
+      "flownDay": "playedDay",
+      "flownFog": "playedFog",
+      "flownWeather": "playedWeather",
+      "note": "The same `flown` family Phase 6 renamed on the panel, read here: what a game does with a world once it is built. Every condition name a file carries - `hour`, `dayTurns`, `weather`, `fog`, `seaLevel` - and every switch name a row carries is untouched."
+    },
+    "js/support/day-cycle.js": {
+      "note": "Nothing renamed. The four names it holds are the host's own four, at their own values, in the layer the runtime and the drawing both read."
+    },
+    "js/support/precipitation.js": {
+      "note": "Nothing renamed. The three condition names are what a world file carries, so they could not be."
+    },
+    "js/objects.js": {
+      "note": "Nothing renamed. Every one of its nineteen names came across as it was; only the comments that named flight were rewritten."
+    },
+    "js/roads.js": {
+      "note": "Nothing renamed, and not one line of code changed but its one import."
+    },
+    "js/shapes.js": {
+      "note": "Nothing renamed, and not one line of code changed."
+    },
+    "js/outliner.js": {
+      "note": "Nothing renamed, and not one line of code changed."
+    },
+    "js/mode-types.js": {
+      "note": "Nothing renamed, and not one line of code changed."
+    },
+    "js/start-point.js": {
+      "note": "Nothing renamed. `heightFeet` is the word every world file already written carries, and `HELD_START_FIELDS` names two of the host's own rows, so neither could be. The prose that said flight was rewritten."
     }
   }
 }

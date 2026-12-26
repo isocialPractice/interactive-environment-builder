@@ -23,27 +23,25 @@
  *   drag is gathered at; the one that steps the brush with `[` and `]`; the
  *   two that pick a stroke or a region with Select; and the one that lays
  *   through both doors with a tool that is not built.
- * - **One** is `a region gesture draws one of four shapes, carrying the band
- *   and the profile its rows name`, the only case about a drag itself becoming
- *   a figure. It waits on `js/shapes.js`, and what can be held without the
- *   shapes is held below by `a region gesture draws nothing until a shape
- *   vocabulary is behind it`, which is written here - see `dragShape`.
+ * The one that waited on `js/shapes.js` - `a region gesture draws one of four
+ * shapes, carrying the band and the profile its rows name`, the only case about
+ * a drag itself becoming a figure - came back in Phase 7 with the shapes, and
+ * is below.
  *
  * Two assertions of cases that are here wait as well, and say so where they
  * stood: the three modules that reach Flatten by name from outside the group,
  * and the two readings of the site's page about the group, which this
  * package's site does not have yet.
  *
- * The sixty-nine here, and the one written here beside them, are the whole of
- * what the file says about the arithmetic and about the ground a written
- * stroke comes back as.
+ * The seventy here are the whole of what the file says about the arithmetic and
+ * about the ground a written stroke comes back as.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     SCULPT_TYPE, SCULPT_TOOLS, SCULPT_BRUSH, SCULPT_BRUSH_ROWS, SCULPT_FALLOFFS, SCULPT_FULL_SHARE,
     BUILT_SCULPT_TOOLS,
-    FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP, NO_SHAPES,
+    FLATTEN_TOOL, SCULPT_REGION, SCULPT_REGION_SHAPES, SCULPT_REGION_GESTURE, GROUND_STEP,
     sculptGesture, sculptRanges, sculptConfig,
     sculptRings, sculptStamp, sculptSpacing, sculptStroke, sculptPoints, sculptFirstPoint, sculptCanvasPoints,
     sculptRegion, sculptRegionEdge, sculptHills, sculptTool,
@@ -65,40 +63,6 @@ import { fileURLToPath } from 'node:url';
  * exports, and that claim has been wrong twice.
  */
 const sculptSource = readFileSync(fileURLToPath(new URL('../js/environment/sculpt.js', import.meta.url)), 'utf8');
-
-/**
- * The footprint a drag comes to, standing in for the shape vocabulary.
- *
- * `js/shapes.js` is not here yet, so `sculptRegion` takes its reading of a drag
- * as a parameter - see `NO_SHAPES` in the module. This is that reading for the
- * two shapes a drag of this file draws, written in the footprint vocabulary
- * `js/environment/footprints.js` publishes: the box between the drag's two
- * corners, and the ellipse inside the same box. Everything else about a region
- * - whether the tool draws one at all, which shape its row names, the band at
- * its edge and the curve that band falls along - is read off `sculptRegion`
- * itself, so the only thing standing in here is the two corners becoming a
- * figure. The phase that brings the shapes passes the real reading.
- */
-function dragShape(shape, points, _values, { square = false } = {}) {
-    const a = points[0];
-    let   b = points[points.length - 1];
-    if (square) {
-        const side = Math.max(Math.abs(b.x - a.x), Math.abs(b.z - a.z));
-        b = { x: a.x + Math.sign(b.x - a.x || 1) * side, z: a.z + Math.sign(b.z - a.z || 1) * side };
-    }
-    const width = Math.abs(b.x - a.x);
-    const depth = Math.abs(b.z - a.z);
-    if (width < 40 || depth < 40) return null;
-    const x = (a.x + b.x) / 2;
-    const z = (a.z + b.z) / 2;
-    if (shape === 'rectangle') return { kind: 'rect', x, z, width, depth, angle: 0, corner: 0 };
-    if (shape === 'ellipse')   return { kind: 'ellipse', x, z, radiusX: width / 2, radiusZ: depth / 2, angle: 0 };
-    return null;
-}
-
-/** `sculptRegion` with the drag reading above handed to it. */
-const drawRegion = (id, points, config, options = {}) =>
-    sculptRegion(id, points, config, { ...options, shapeFootprint: dragShape });
 
 /** A flat field to sculpt, so every height read off it is the stroke's own. */
 function flatField() {
@@ -355,35 +319,41 @@ test('a pen\'s pressure scales the strength, and nothing else does', () => {
 });
 
 /**
- * What `sculptRegion` says without a shape vocabulary behind it, and what the
- * drag reading above gives it.
- *
- * The source's own case for this - `a region gesture draws one of four shapes,
- * carrying the band and the profile its rows name` - reads the figure a drag
- * comes to, which is `js/shapes.js` and not here yet. What can be held without
- * it is held here: the four shapes a region may be, the one a row filling in
- * names, and that the gesture lays nothing at all until something answers the
- * drag. The phase that brings the shapes brings the source's case back.
+ * The source's own case, back with the shapes it waited on, and with the four
+ * shapes a region may be - which this file held while the drag reading was a
+ * parameter - kept in front of it.
  */
-test('a region gesture draws nothing until a shape vocabulary is behind it', () => {
+test('a region gesture draws one of four shapes, carrying the band and the profile its rows name', () => {
     const drag = [{ x: -400, z: -400 }, { x: 400, z: 400 }];
 
     assert.deepEqual([...SCULPT_REGION_SHAPES], ['ellipse', 'rectangle', 'free', 'triangle']);
     assert.equal(SCULPT_REGION.shape.default, 'ellipse', 'which a region naming no shape is drawn as');
     assert.equal(sculptGesture('dig'), SCULPT_REGION_GESTURE, 'and Dig is drawn by a region gesture');
 
-    assert.equal(NO_SHAPES('rectangle', drag, {}, {}), null, 'the stand-in reads no drag');
-    assert.equal(sculptRegion('dig', drag, { shape: 'rectangle' }), null,
-        'so a region gesture lays nothing rather than guessing a figure');
-
-    // A reading handed in draws the box the drag spanned, and the tool's own
-    // band and profile are written onto it by the module either way.
-    const pit = drawRegion('dig', drag, { shape: 'rectangle', depth: 300, slope: 45, falloff: 'linear' });
+    const pit = sculptRegion('dig', drag, { shape: 'rectangle', depth: 300, slope: 45, falloff: 'linear' });
     assert.equal(pit.kind, 'rect');
     assert.equal(pit.width, 800);
+    assert.equal(Math.round(pit.feather), 300, 'the wall is the band, and the band is the footprint\'s feather');
     assert.equal(Math.round(pit.feather), Math.round(sculptRegionEdge('dig', { depth: 300, slope: 45 })),
-        'the wall is the band, and the band is the footprint\'s feather');
+        'which is the band this group declares');
     assert.equal(pit.profile, 'linear');
+
+    const round = sculptRegion('hills', drag, { shape: 'ellipse', edge: 120 });
+    assert.equal(round.kind, 'ellipse');
+    assert.equal(round.feather, 120);
+    assert.equal(round.profile, 'smooth', 'the declaration fills in for a region naming no profile');
+
+    assert.equal(sculptRegion('hills', drag, { shape: 'polygon' }).kind, 'ellipse',
+        'a shape the row does not offer reads as the declaration');
+    assert.equal(sculptRegion('hills', [{ x: 0, z: 0 }, { x: 4, z: 4 }], {}), null,
+        'and a drag a few units across is a slip of the pointer rather than a region');
+    assert.equal(sculptRegion('hammer', drag, {}), null, 'as is a name that is no tool');
+
+    // `shift` once the drag is under way keeps a box square, which is what it
+    // means for every shape the builder draws.
+    const square = sculptRegion('hills', [{ x: 0, z: 0 }, { x: 900, z: 300 }], { shape: 'rectangle' }, { square: true });
+    assert.equal(square.width, 900);
+    assert.equal(square.depth, 900);
 });
 
 // --- What a stroke is -----------------------------------------------------------------
@@ -419,7 +389,7 @@ test('a stroke drawn again with a stepped brush keeps its points and its frame',
  * figure moving behind the builder's back.
  */
 test('a region drawn again with stepped rows keeps its figure and takes the new band', () => {
-    const drawn = drawRegion('hills', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', edge: 200 });
+    const drawn = sculptRegion('hills', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', edge: 200 });
     const again = reshapeSculpt(drawn, { tool: 'hills', edge: 350, falloff: 'tip', shape: 'ellipse' });
     assert.equal(again.kind, 'rect', 'the figure the drag made is the figure it stays');
     assert.equal(again.width, 800);
@@ -427,7 +397,7 @@ test('a region drawn again with stepped rows keeps its figure and takes the new 
     assert.equal(again.profile, 'tip');
 
     // A pit's band is its own two rows, so stepping either redraws the wall.
-    const pit = drawRegion('dig', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', depth: 300, slope: 45 });
+    const pit = sculptRegion('dig', [{ x: -400, z: -400 }, { x: 400, z: 400 }], { shape: 'rectangle', depth: 300, slope: 45 });
     const deeper = reshapeSculpt(pit, { tool: 'dig', depth: 200, slope: 45 });
     assert.equal(Math.round(deeper.feather), 200);
 
@@ -1271,7 +1241,7 @@ const REGION_DRAG = [{ x: -1200, z: -1200 }, { x: 1200, z: 1200 }];
 function regionAt(field, tool, config, drag = REGION_DRAG, extra = {}) {
     return applySculpt(field, {
         type: SCULPT_TYPE, tool, config: { ...config, ...extra },
-        footprint: drawRegion(tool, drag, config)
+        footprint: sculptRegion(tool, drag, config)
     });
 }
 
@@ -1578,7 +1548,7 @@ test('a live selection bounds where a coastline acts rather than reducing the la
     applySculpt(field, {
         type: SCULPT_TYPE, tool: 'coastline',
         config: { shape: 'rectangle', strength: 1, falloff: 'linear', sea: 20, depth: 200, beach: 600 },
-        footprint: drawRegion('coastline', REGION_DRAG, { shape: 'rectangle', beach: 600 }),
+        footprint: sculptRegion('coastline', REGION_DRAG, { shape: 'rectangle', beach: 600 }),
         clip: { kind: 'rect', x: 0, z: 0, width: 6000, depth: 6000, feather: 0 }
     });
 
@@ -1609,7 +1579,7 @@ test('a coastline keeps the land inside a feathered selection, not only inside a
         const field = liftedField(200);
         applySculpt(field, {
             type: SCULPT_TYPE, tool: 'coastline', config,
-            footprint: drawRegion('coastline', drag, config), clip
+            footprint: sculptRegion('coastline', drag, config), clip
         });
         return field;
     };
@@ -1772,7 +1742,7 @@ test('a stroke is clipped to the selection it was drawn inside', () => {
  */
 test('a sculpt region is written to a file and read back as the region it was', () => {
     const config = { shape: 'rectangle', strength: 1, falloff: 'linear', depth: 400, slope: 60, water: true, waterDepth: 150 };
-    const footprint = drawRegion('dig', [{ x: -800, z: -800 }, { x: 800, z: 800 }], config);
+    const footprint = sculptRegion('dig', [{ x: -800, z: -800 }, { x: 800, z: 800 }], config);
     const written = environmentDocument({
         name: 'Sample Valley', base: 'blank-canvas', elements: [],
         placements: [{ type: SCULPT_TYPE, tool: 'dig', config, footprint }]

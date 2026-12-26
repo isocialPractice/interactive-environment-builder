@@ -40,22 +40,9 @@ import {
     resolveConfig, fieldX, fieldZ, sampleHeight, wrapOffset, DEFAULT_SIZE, DEFAULT_SEGMENTS
 } from './elements.js';
 import { footprintSampler, footprintBounds, footprintReach, isFootprint, framePoint, FEATHER_PROFILES, FEATHER_SHARE } from './footprints.js';
+import { shapeFootprint } from '../shapes.js';
 import { bearingToDirection } from '../support/units.js';
 import { fbm } from '../support/terrain-math.js';
-
-/**
- * The footprint a drag over the ground comes to, which the shape vocabulary
- * answers.
- *
- * `js/shapes.js` is not here yet - it arrives with the placements - so the
- * answer is a parameter of `sculptRegion` until it is, and this is the answer a
- * builder with no shape vocabulary behind it gives: a drag draws no region at
- * all, so `sculptRegion` returns null and a region gesture lays nothing. It is
- * the one thing in this module that waits: a region built some other way -
- * read back off a file, or written down - is sculpted here in full. The phase
- * that brings the shapes passes the real one and deletes this.
- */
-export const NO_SHAPES = () => null;
 
 /** The type a sculpt stroke is placed as. Not in the registry, and never applied as an element. */
 export const SCULPT_TYPE = 'sculpt';
@@ -714,11 +701,8 @@ export function sculptRegionEdge(id, config = {}) {
  * dug ellipse and a selected ellipse are one kind of region described one way.
  * `square` is `shift` pressed once the drag is under way, which keeps a box
  * square and an ellipse round there as it does everywhere else in the builder.
- *
- * `shapeFootprint` is the shape vocabulary's own reading, which is a parameter
- * until the shapes are here - see `NO_SHAPES`.
  */
-export function sculptRegion(id, points = [], config = {}, { square = false, shapeFootprint = NO_SHAPES } = {}) {
+export function sculptRegion(id, points = [], config = {}, { square = false } = {}) {
     if (sculptGesture(id) !== SCULPT_REGION_GESTURE) return null;
 
     const chosen = SCULPT_REGION_SHAPES.includes(config.shape) ? config.shape : SCULPT_REGION.shape.default;
