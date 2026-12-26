@@ -34,15 +34,89 @@ import { mountBuilder } from '@isocialpractice/interactive-environment-builder';
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| The vehicle registry | Every kind the game's players use, each with an id, a name, a picture, the footprint it needs and the panel fields it shows. The builder asks the registry and never knows what a plane, a car or a horse is. A game that registers nothing still builds a world; it is the vehicle tools that go quiet. | Not yet - Phase 8 |
-| The file's vehicle field | The world file keeps its field and carries whichever id the game registered. A game reading a world built by another game sees an id it does not know, keeps it, and writes it back untouched. | Not yet - Phase 8 |
-| Whether a loaded model is one | A model a player loads may be offered as a vehicle, and it names the registered kind it travels like, in the file's `fliesLike`. Until the registry arrives, any id is carried as it was written. | Part done - `readAsset({ isVehicleId })`, `offeredVehicles({ vehicleIds })` |
-| The kind a loaded model is offered as | Which registered kind a model loaded as a vehicle is first offered as travelling like. A game that registered none offers it as none. | Part done - `assetDraft(fields, { defaultVehicleId })` |
-| How much room one needs over the ground | A vehicle's own clearance, which is what says whether a roof is something it can rest on. The footprint and the clearance are two of the things a registered kind carries. | Not yet - Phase 8 |
+| The vehicle registry | Every kind the game's players use, each with an id, a name, a picture, the footprint it needs and the panel fields it shows. The builder asks the registry and never knows what a plane, a car or a horse is. A game that registers nothing still builds a world; it is the vehicle tools that go quiet. | Done - `vehicleRegistry`, and the contract below |
+| The file's vehicle field | The world file keeps its field and carries whichever id the game registered. A game reading a world built by another game sees an id it does not know, keeps it, and writes it back untouched. | Done - the field is held to being an id and carried; `vehicleKnown` is how a game asks about its own |
+| Whether a loaded model is one | A model a player loads may be offered as a vehicle, and it names the registered kind it travels like, in the file's `fliesLike`. An id the game has no kind by is carried, for the same reason the world's own field is. | Done - `readAsset`, `offeredVehicles(library, vehicles)` |
+| The kind a loaded model is offered as | Which registered kind a model loaded as a vehicle is first offered as travelling like: the first the game registered. A game that registered none offers it as no kind at all, which the file writes as the empty string. | Done - `assetDraft(fields, vehicles)`, `NO_VEHICLE_ID` |
+| How much room one needs over the ground | A vehicle's own clearance, which is what says whether a roof is something it can rest on. The footprint and the clearance are two of the things a registered kind carries. | Done - `vehicleFootprint`, `vehicleClearance`; what reads them is the drawing, in Phase 13 |
+| How high above the ground a world may be entered | The band the start point's height row is drawn over, which a kind declares as `start`. The builder's own is a hundred feet to ten thousand, which is right for an aeroplane and is a hundred feet of air under a car. | Done - `vehicleStart`, `startRanges(unit, heights)` |
 
 By D2 this is the one change that makes a driving, RPG, adventure or first
 person game possible at all: the simulator's "Insert Plane" becomes "insert
 whatever this game's players travel in".
+
+#### Registering them
+
+```js
+import { vehicleRegistry } from '@isocialpractice/interactive-environment-builder/environment';
+
+const vehicles = vehicleRegistry([
+  {
+    id: 'city-car',
+    name: 'CITY CAR',
+    note: 'a small runabout',
+    art: 'city-car',
+    footprint: { width: 2, length: 4 },
+    clearance: 2,
+    start: { low: 0, high: 20, default: 0 },
+    fields: { topSpeed: { kind: 'scalar', low: 40, high: 180, default: 120 } },
+  },
+  {
+    id: 'delivery-van',
+    name: 'DELIVERY VAN',
+    note: 'slower, and it carries things',
+    footprint: { width: 2.4, length: 6 },
+    clearance: 3,
+  },
+]);
+```
+
+`id` and `name` are required and everything else has an answer without you. The
+order is the order the cards are drawn in, and the first is what a world is
+travelled in until one is chosen.
+
+| Row | What it is | Left out |
+| --- | --- | --- |
+| `id` | What a world file carries. Visible characters, no space and no colon - a colon is how the format names a model the file carries, so an id with one could not be told from one of those. | Required |
+| `name` | What the card is labelled. | Required |
+| `note` | The line read out under the label, saying what the kind is like. | No line |
+| `art` | The mark the card draws, by the name the art is held under. | A card with no mark |
+| `footprint` | How much ground it stands on, `{ width, length }` in world units. | A square metre: a person standing |
+| `clearance` | How much room it needs over the ground, in world units. | Two metres |
+| `start` | The heights a start point may be set at for it, `{ low, high, default }` in feet - feet being what the file carries. A band with no `default` starts at the bottom of itself. | The builder's own band |
+| `fields` | Rows your own panel section draws for this kind, declared the way an element declares its ranges. The package carries them and reads none of them. | No rows |
+
+Registering something that is not a kind, or two kinds with one id, throws where
+you register it rather than when somebody first presses a tile - the same way a
+tool declaring a section that is no mode type does.
+
+#### Two questions that wear one name
+
+A game built on one set of vehicles can ask "is this an id?" and "have I got one
+by that name?" as though they were one question. A package cannot, and the two
+readings are kept apart on purpose:
+
+| Reading | Whose question | Answers |
+| --- | --- | --- |
+| `isVehicleId(id)` | The package's | Whether a value is a thing a vehicle can be called. Every reader asks it, and a file whose vehicle field is not an id is refused. |
+| `vehicleKnown(vehicles, id)` | Yours | Whether *this* game has a kind by that name. Nothing in the package asks it. |
+
+**The readers never ask the second.** A world built in a driving game and opened
+in a flight simulator names a car; refusing it would refuse the whole world, its
+ground and its buildings, over one field. So the world opens, the field is
+carried, and it is written back untouched. If your game wants the stricter
+answer, ask for it yourself once the world is read:
+
+```js
+const read = readEnvironmentDocument(text);
+if (read.ok && read.world.plane != null && !vehicleKnown(vehicles, read.world.plane)) {
+  // Your game's own call: travel in your default, say so, or decline the world.
+}
+```
+
+The builder's own panel does the same thing by doing nothing: a world naming a
+kind you have not registered has no card drawn live, and the world still says
+what it is travelled in.
 
 ### The format
 
@@ -52,7 +126,7 @@ whatever this game's players travel in".
 | The file suffix | The suffix a saved world is offered under, as the `suffix` option of `environmentFileName`. Defaults to the package's own. | Done - `ENVIRONMENT_FILE_SUFFIX` |
 | The names it reads back | The package reads its own name and the simulator's older one, so no world already saved is refused. A game may add names of its own, as the `formats` option of `readEnvironmentDocument`. | Done - `READABLE_FORMATS`, `readsFormat` |
 | What the save dialogue calls it | The description the browser's own save dialogue shows beside the file type. Defaults to a name that is no game's. | Done - `saveEnvironmentText({ description })` |
-| The vehicle a world names | The world file's `plane` field is carried as an id the game's own, and the game says whether it has one by that name. Until the registry arrives it is carried untouched. | Part done - Phase 8 completes it |
+| The vehicle a world names | The world file's `plane` field is carried as an id the game's own, and the game says whether it has one by that name. The reader holds it to being an id, or to naming a model the file carries, and does not refuse a world naming a kind this game has not got - see [Vehicles](#vehicles). | Done - `isVehicleId`, `vehicleKnown` |
 | A game's own data | By D10 the file gains one optional `host` part, on a world and on a placed thing, where a game keeps what its own tools make. A builder that does not know the name keeps the data and writes it back untouched, and nothing in it is ever run. | Not yet - Phase 17 |
 
 ### The world

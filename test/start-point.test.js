@@ -4,15 +4,19 @@
  *
  * The source has no test file of its own for this module. Its cases are in
  * `test/insert-plane.test.js`, under `The start point`, where the tool that
- * places one is - and that tool is the vehicle registry's and the tool table's,
- * which arrive in Phases 8 and 9. The six here are that section, less the one
- * that reads the host's own settings screen for the two rows a start point
- * holds: which rows those are is the host's to say, and `HELD_START_FIELDS` is
- * held against the registry's contract in Phase 8 instead.
+ * places one is - and that tool is the vehicle registry's and the tool table's.
+ * The six here are that section, less the one that reads the host's own
+ * settings screen for the two rows a start point holds: which rows those are is
+ * the host's to say, and what the package owes there is the last case below.
  *
- * The rest of that file - the cards, the panel, the file, the overlay and what
- * the host does with a start once it has one - arrives with the registry and
- * the tools.
+ * The rest of that file - the cards, the panel, the overlay and what a game
+ * does with a start once it has one - arrives with the tools.
+ *
+ * **How high a start point may be set is a kind's own, since Phase 8**, and the
+ * cases for that are in `test/vehicles.test.js` beside the registry that
+ * declares it. What is held here is the band with no kind behind it, which is
+ * the builder's own and is what the file is read back against - so these cases
+ * are the same cases they were before the registry arrived.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

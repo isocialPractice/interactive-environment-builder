@@ -4,6 +4,9 @@
  * registers its vehicles behind, kept with a build and written into the
  * environment file.
  *
+ * How high above the ground it may be set is the kind's own, where a game said
+ * so: see `START_HEIGHT_LOW` below. Everything else here is every game's.
+ *
  * The start point says where and the host says how. A world entered above the
  * ground opens over the point, on its heading, at its height above the ground
  * there, at whatever speed the host starts things at. The height is measured
@@ -35,7 +38,19 @@ export const START_REACH = DEFAULT_SIZE / 2;
 /** The height above the ground a start point is placed at until one is set, in feet. */
 export const START_HEIGHT_FEET = 1000;
 
-/** The heights a start point may be set at above the ground, in feet. */
+/**
+ * The heights a start point may be set at above the ground, in feet - the
+ * builder's own band, which every world already saved was written inside.
+ *
+ * **A game whose people are on the ground has a band of its own, and says so on
+ * the kind they travel in.** A hundred feet up is right for an aeroplane and is
+ * a hundred feet of air under a car, so a registered kind may declare
+ * `start: { low, high, default }` and the panel draws that instead - see
+ * `vehicleStart` in `js/vehicles.js`. What it does not change is the band a
+ * *file* is held to: `cleanStartPoint` takes these unless it is handed others,
+ * so a world saved by any game reads back at the height it was saved at rather
+ * than at whatever the game now open happens to allow.
+ */
 export const START_HEIGHT_LOW  = 100;
 export const START_HEIGHT_HIGH = 10000;
 
@@ -49,6 +64,31 @@ function clamp(value, low, high) {
     return Math.min(Math.max(value, low), high);
 }
 
+/**
+ * The band a height is held to: the one given, or the builder's own.
+ *
+ * A game passes the band of the kind its world is travelled in, which is what a
+ * registered kind's `start` holds, and anything it leaves out falls back here.
+ */
+function heightBand(heights) {
+    if (heights == null || typeof heights !== 'object') {
+        return { low: START_HEIGHT_LOW, high: START_HEIGHT_HIGH, default: START_HEIGHT_FEET };
+    }
+    const low  = Number.isFinite(heights.low)  ? heights.low  : START_HEIGHT_LOW;
+    const high = Number.isFinite(heights.high) ? heights.high : START_HEIGHT_HIGH;
+    // A band that names bounds and no default starts at the bottom of itself,
+    // which is the ground for a game whose people walk or drive. The builder's
+    // own thousand feet is the default of the builder's own band and of no
+    // other, because a thousand feet clamped into a band of nought to twenty is
+    // twenty - a car hovering at the top of its own band, which is nobody's
+    // meaning. `vehicleStart` in `js/vehicles.js` reads a kind's band the same
+    // way, and the two are held equal in `test/vehicles.test.js`.
+    const asked = Number.isFinite(heights.default) ? heights.default : low;
+    return low <= high
+        ? { low, high, default: clamp(asked, low, high) }
+        : { low: high, high: low, default: clamp(asked, high, low) };
+}
+
 function wrapHeading(degrees) {
     const whole = Math.round(degrees);
     return ((whole % 360) + 360) % 360;
@@ -60,34 +100,42 @@ function wrapHeading(degrees) {
  * the height inside its range - rather than refused, so a start point carried
  * in from a file a hand edited lands somewhere a world can be entered from.
  */
-export function cleanStartPoint(value) {
+export function cleanStartPoint(value, heights = null) {
     if (value == null || typeof value !== 'object') return null;
     const at = value.at;
     if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isFinite)) return null;
 
+    const band = heightBand(heights);
     const heading = Number.isFinite(value.heading) ? wrapHeading(value.heading) : 0;
-    const height  = Number.isFinite(value.heightFeet) ? value.heightFeet : START_HEIGHT_FEET;
+    const height  = Number.isFinite(value.heightFeet) ? value.heightFeet : band.default;
 
     return {
         at: [clamp(at[0], -START_REACH, START_REACH), clamp(at[1], -START_REACH, START_REACH)],
         heading,
-        heightFeet: clamp(height, START_HEIGHT_LOW, START_HEIGHT_HIGH)
+        heightFeet: clamp(height, band.low, band.high)
     };
 }
 
-/** A start point placed at a point on the ground, keeping the heading and height of the one it moves, if there was one. */
-export function placeStartPoint(at, was = null) {
+/**
+ * A start point placed at a point on the ground, keeping the heading and height
+ * of the one it moves, if there was one.
+ *
+ * `heights` is the band the kind being placed may be set in, as
+ * `cleanStartPoint` takes it: a game whose people stand on the ground puts the
+ * first one down at its own default rather than a thousand feet up.
+ */
+export function placeStartPoint(at, was = null, heights = null) {
     return cleanStartPoint({
         at,
         heading: was?.heading ?? 0,
-        heightFeet: was?.heightFeet ?? START_HEIGHT_FEET
-    });
+        heightFeet: was?.heightFeet ?? heightBand(heights).default
+    }, heights);
 }
 
-/** The same start point pointed another way. */
-export function turnStartPoint(point, heading) {
+/** The same start point pointed another way, inside the band it was placed in. */
+export function turnStartPoint(point, heading, heights = null) {
     if (point == null || !Number.isFinite(heading)) return point ?? null;
-    return cleanStartPoint({ ...point, heading });
+    return cleanStartPoint({ ...point, heading }, heights);
 }
 
 /** Two start points that are the same point, or both none. */
@@ -107,13 +155,20 @@ export function startHeightField(unit = 'feet') {
  * The SELECT STARTING POINT rows, as ranges the properties panel draws: where
  * it stands, which way it points and how high it is, with the height on
  * whichever of the two scales the host reads heights on.
+ *
+ * `heights` is the band the height row is drawn over - the one the kind a world
+ * is travelled in declares, as `vehicleStart` in `js/vehicles.js` hands it back
+ * - and the builder's own where a game said nothing. This is the one surface a
+ * kind's band shows on: the file keeps its own band, so a world is saved at the
+ * height it was set to and read back at it anywhere.
  */
-export function startRanges(unit = 'feet') {
+export function startRanges(unit = 'feet', heights = null) {
+    const band = heightBand(heights);
     const meters = startHeightField(unit) === 'heightMeters';
     const height = meters
-        ? { ...scalar(Math.round(START_HEIGHT_LOW * METERS_PER_FOOT), Math.round(START_HEIGHT_HIGH * METERS_PER_FOOT),
-            Math.round(START_HEIGHT_FEET * METERS_PER_FOOT)), step: 10 }
-        : { ...scalar(START_HEIGHT_LOW, START_HEIGHT_HIGH, START_HEIGHT_FEET), step: 50 };
+        ? { ...scalar(Math.round(band.low * METERS_PER_FOOT), Math.round(band.high * METERS_PER_FOOT),
+            Math.round(band.default * METERS_PER_FOOT)), step: 10 }
+        : { ...scalar(band.low, band.high, band.default), step: 50 };
 
     return Object.freeze({
         atX: Object.freeze({ ...scalar(-START_REACH, START_REACH, 0), step: 10 }),
@@ -140,7 +195,7 @@ export function startRowValues(point, unit = 'feet') {
  * the holder does not carry keeps the point's own value, so a height written
  * in metres and read back in metres does not drift by a rounding each time.
  */
-export function startFromRows(point, config = {}, unit = 'feet') {
+export function startFromRows(point, config = {}, unit = 'feet', heights = null) {
     if (point == null) return null;
     const field = startHeightField(unit);
     const read = (name, fallback) => (Number.isFinite(config?.[name]) ? config[name] : fallback);
@@ -155,7 +210,7 @@ export function startFromRows(point, config = {}, unit = 'feet') {
         at: [read('atX', point.at[0]), read('atZ', point.at[1])],
         heading: read('heading', point.heading),
         heightFeet
-    });
+    }, heights);
 }
 
 // --- In play -----------------------------------------------------------------------

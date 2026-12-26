@@ -66,46 +66,50 @@ import { cleanPlacementName, PLACEMENT_NAME_LIMIT } from './outliner.js';
 import { cleanStartPoint } from './start-point.js';
 import { readAsset, assetForFile, assetsUsed, refAsset, ASSET_FILE_LIMIT } from './asset-fit.js';
 import { CONDITION_NAMES, cleanWorldConditions, noConditions } from './world-conditions.js';
+import { isVehicleId } from './vehicles.js';
 
 /**
- * The one answer this module does not have of its own: what a vehicle is.
+ * Every answer this module once took from a host is closed, and the last of
+ * them - what a vehicle is - closed in Phase 8.
  *
- * The source it was copied from imports eleven modules besides the runtime -
- * the element editor's row, the panel's shade bounds, the kinds a group and an
+ * The source it was copied from imports eleven modules besides the runtime: the
+ * element editor's row, the panel's shade bounds, the kinds a group and an
  * object are placed as, a building's recipe, a placement's name, the start
  * point, the models a file carries, the world's conditions, the weather
- * vocabulary and what a vehicle is - and ten of them are answered. The
- * eleventh is the host's own `planes.js`, which says whether an id names a
- * vehicle there is; D2's registry answers it, and it arrives in Phase 8. Until
- * then it is an option on the two entries below.
+ * vocabulary and what a vehicle is. All eleven are the package's now, so the
+ * reader asks a host for nothing but the format names it accepts.
  *
- * | Option | Was | Phase |
+ * | Option | Was | Closed |
  * | --- | --- | --- |
- * | ~~`elementRow`~~ | closed in Phase 6: the row a file holds is `fileRow` below, and `elementRow` in `element-editor.js` puts the panel's words on it | - |
- * | ~~`shadeRange`~~ | closed in Phase 6: `SHADE_RANGE` in `js/support/panel-fields.js`, which the panel reads too | - |
- * | ~~`groupType`, `groupRanges`~~ | closed in Phase 7: `GROUP_TYPE`, `GROUP_RANGES` in `templates.js` | - |
- * | ~~`objectType`, `objectRanges`~~ | closed in Phase 7: `OBJECT_TYPE`, `OBJECT_RANGES` in `objects.js` | - |
- * | ~~`readRecipe`~~ | closed in Phase 7: `prefabs.js` | - |
- * | ~~`cleanPlacementName`, `placementNameLimit`~~ | closed in Phase 7: `outliner.js`'s pair | - |
- * | ~~`cleanStartPoint`~~ | closed in Phase 7: `start-point.js` | - |
- * | ~~`readAsset`, `assetForFile`, `assetsUsed`, `assetFileLimit`~~ | closed in Phase 7: `asset-fit.js` | - |
- * | ~~`conditionNames`, `cleanWorldConditions`, `noConditions`~~ | closed in Phase 7: `world-conditions.js`, the first as `CONDITION_FIELDS` below | - |
- * | ~~`isWeatherId`~~ | closed in Phase 7: `isPrecipitationId` in `js/support/precipitation.js` | - |
- * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | 8 |
+ * | `elementRow` | the element editor's own row | Phase 6: the row a file holds is `fileRow` below, and `elementRow` in `element-editor.js` puts the panel's words on it |
+ * | `shadeRange` | the host's settings screen | Phase 6: `SHADE_RANGE` in `js/support/panel-fields.js`, which the panel reads too |
+ * | `groupType`, `groupRanges` | the host's templates | Phase 7: `GROUP_TYPE`, `GROUP_RANGES` in `templates.js` |
+ * | `objectType`, `objectRanges` | the host's objects | Phase 7: `OBJECT_TYPE`, `OBJECT_RANGES` in `objects.js` |
+ * | `readRecipe` | the host's prefabs | Phase 7: `prefabs.js` |
+ * | `cleanPlacementName`, `placementNameLimit` | the host's outliner | Phase 7: `outliner.js`'s pair |
+ * | `cleanStartPoint` | the host's start point | Phase 7: `start-point.js` |
+ * | `readAsset`, `assetForFile`, `assetsUsed`, `assetFileLimit` | the host's loaded models | Phase 7: `asset-fit.js` |
+ * | `conditionNames`, `cleanWorldConditions`, `noConditions` | the host's world conditions | Phase 7: `world-conditions.js`, the first as `CONDITION_FIELDS` below |
+ * | `isWeatherId` | the host's weather | Phase 7: `isPrecipitationId` in `js/support/precipitation.js` |
+ * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | Phase 8: `isVehicleId` in `js/vehicles.js` - the field's own shape, and no game's list |
  *
- * The rule it follows is the one the passes over the base follow: **it gives
- * the answer a world with nothing behind it gives**. A host that registered no
- * vehicle has no id to refuse, so an id is carried through as it was written,
- * and a world written by this phase is a world the finished reader reads.
+ * **The last one closed by splitting the question rather than by taking a
+ * registry.** `isPlaneId` answered two things at once for one game with five
+ * aeroplanes: that the field held an id at all, and that the game had one by
+ * that name. The first is this format's own question and is asked here; the
+ * second is a game's, and a reader that asked it would refuse a driving game's
+ * world to a flight simulator - the whole world, its ground and its buildings,
+ * over one field. So the reader holds the field to being an id and carries
+ * whatever id it holds, and a game that wants to know whether it has a kind by
+ * that name asks `vehicleKnown` of what it read and refuses for itself.
+ * `js/vehicles.js` sets the two readings out side by side, and `docs/host.md`
+ * is the contract.
  *
  * The other half of the question - whether a world's vehicle is a model the
- * file carries - is the asset's own, and it is answered now: a world naming a
- * model that is not in its `assets`, or one not offered as a vehicle, is
- * refused here whatever the registry says.
+ * file carries - is the asset's own, and it is answered as it always was: a
+ * world naming a model that is not in its `assets`, or one not offered as a
+ * vehicle, is refused.
  */
-export const STAND_INS = Object.freeze({
-    isVehicleId: () => true
-});
 
 /** The version of the format this build writes, and the newest it reads. */
 export const ENVIRONMENT_VERSION = 1;
@@ -209,13 +213,13 @@ export function defaultEnvironmentName(base) {
  * computer that never loaded it.
  *
  * `format` is the name written into the file, which a host may make its own;
- * it defaults to the package's. The rest of the options are the answers this
- * module does not have of its own - see `STAND_INS`.
+ * it defaults to the package's. There is no option for what a vehicle is: the
+ * world's own vehicle is written back as the world holds it, held to being an
+ * id and, where it names a model, to a model the file carries.
  */
 export function environmentDocument(world, {
     name = '', savedAt = new Date().toISOString(), library = [],
-    format = ENVIRONMENT_FORMAT,
-    isVehicleId = STAND_INS.isVehicleId
+    format = ENVIRONMENT_FORMAT
 } = {}) {
     const base = getEnvironment(world?.environment).id;
     const start = cleanStartPoint(world?.start);
@@ -236,7 +240,7 @@ export function environmentDocument(world, {
         })),
         placements: (world?.placements ?? []).map(placement => withoutDrawnDeep(structuredClone(placement))),
         ...(start ? { start } : {}),
-        ...(world?.plane != null && isVehicle(world.plane, assets, isVehicleId) ? { plane: world.plane } : {}),
+        ...(world?.plane != null && isVehicle(world.plane, assets) ? { plane: world.plane } : {}),
         ...(noConditions(world?.conditions) ? {} : { conditions: cleanWorldConditions(world.conditions) }),
         ...(assets.length > 0 ? { assets } : {})
     };
@@ -270,13 +274,14 @@ export function environmentFileName(name, { suffix = ENVIRONMENT_FILE_SUFFIX } =
  *
  * `options` carries `formats`, the format names this reader accepts, which
  * defaults to the package's own and the one an earlier writer wrote (D3), and
- * a host may add its own to. The rest are the answers this module does not have
- * of its own - see `STAND_INS`.
+ * a host may add its own to. It is the only option left: every other answer
+ * this module once asked a host for is the package's now, the last of them
+ * being what a vehicle is - see the table at the top of this file.
  */
 export function readEnvironmentDocument(text, options = {}) {
     const problems = [];
     const refused = () => ({ ok: false, world: null, name: '', savedAt: '', problems });
-    const { formats = READABLE_FORMATS, isVehicleId = STAND_INS.isVehicleId } = options;
+    const { formats = READABLE_FORMATS } = options;
 
     try {
         if (typeof text !== 'string') {
@@ -333,10 +338,18 @@ export function readEnvironmentDocument(text, options = {}) {
         const placements = readPlacements(document.placements, 'placements', problems, true);
         const start = readStart(document.start, problems);
         const conditions = readConditions(document.conditions, problems);
-        const assets = readAssets(document.assets, problems, isVehicleId);
+        const assets = readAssets(document.assets, problems);
         const carried = new Set(assets.map(asset => asset.id));
-        if (document.plane != null && !isVehicle(document.plane, assets, isVehicleId, true)) {
-            problems.push(`plane: no vehicle is called ${JSON.stringify(document.plane)}`);
+        // A reference to a model is refused by name, as it always was: the file
+        // is what carries the model, so the file can say it has not got it.
+        // Anything else is refused only for not being an id - whether this game
+        // has a kind by that name is the game's own question, asked with
+        // `vehicleKnown` after the world is read, and never a reason to refuse
+        // a world another game built. See the table at the top of this file.
+        if (document.plane != null && !isVehicle(document.plane, assets, true)) {
+            problems.push(refAsset(document.plane) != null
+                ? `plane: no vehicle is called ${JSON.stringify(document.plane)}`
+                : `plane: ${JSON.stringify(document.plane)} is not a vehicle's id`);
         }
         for (const id of assetsUsed({ placements })) {
             if (!carried.has(id)) problems.push(`placements: asset ${id} is used and not carried in assets`);
@@ -363,21 +376,25 @@ export function readEnvironmentDocument(text, options = {}) {
 }
 
 /**
- * Whether a world's vehicle is one: a reference to a model the file carries, or
- * an id the host registered.
+ * Whether a world's vehicle is one this file may carry: a reference to a model
+ * the file holds, or an id a game could have registered.
  *
- * The two halves are answered by two different things, and only one of them is
- * a stand-in. **A reference to a model is the asset's own question** - it has
- * to name a model this file carries, and on the way in it has to be one offered
- * as a vehicle - and `js/asset-fit.js` is here, so that half is in force now. An
- * id that is no reference is the registry's, which arrives in Phase 8; until
- * then `isVehicleId` carries it through, as `STAND_INS` says.
+ * The two halves are two questions, and the file answers both of them of its
+ * own. **A reference to a model has to name a model this file carries**, and on
+ * the way in one offered as a vehicle - that is the asset's question, and it is
+ * asked against the file's own `assets`. **An id that is no reference has to be
+ * an id**, which is `js/vehicles.js`'s `isVehicleId`: a run of visible
+ * characters with no space and no colon.
+ *
+ * What it does not ask is whether the game reading the file has a kind by that
+ * name. That is `vehicleKnown`, and it is the game's: see the table at the top
+ * of this file.
  *
  * Written once because the writer and the reader both ask it, and the source
  * they were copied from asked it twice - the writer without the `uses` check
  * the reader makes, which is the one difference `kept` carries here.
  */
-function isVehicle(plane, assets, isVehicleId, kept = false) {
+function isVehicle(plane, assets, kept = false) {
     const model = refAsset(plane);
     if (model == null) return isVehicleId(plane);
     return assets.some(asset => asset.id === model && (!kept || asset.uses.plane === true));
@@ -446,11 +463,12 @@ export const ASSET_COUNT_LIMIT = 64;
  * The models a file carries, each read as an asset - bytes decoded, size worked
  * out - or [] for none.
  *
- * `isVehicleId` is handed down rather than left to the asset's own stand-in, so
- * a host that tells the reader what a vehicle is tells it about a world's own
- * vehicle and about a model offered as one with the one answer.
+ * Nothing is handed down any more. Phase 7 threaded what a vehicle is through
+ * here so that a host answering the reader answered about a world's own vehicle
+ * and about a model offered as one in the one breath; Phase 8 made both
+ * questions the package's own, and `js/asset-fit.js` asks its half itself.
  */
-function readAssets(assets, problems, isVehicleId) {
+function readAssets(assets, problems) {
     if (assets == null) return [];
     if (!Array.isArray(assets) || assets.length > ASSET_COUNT_LIMIT) {
         problems.push(`assets: not a list of up to ${ASSET_COUNT_LIMIT} assets`);
@@ -458,7 +476,7 @@ function readAssets(assets, problems, isVehicleId) {
     }
     const read = [];
     assets.forEach((value, at) => {
-        const { asset, problems: wrong } = readAsset(value, `assets[${at}]`, { isVehicleId });
+        const { asset, problems: wrong } = readAsset(value, `assets[${at}]`);
         problems.push(...wrong);
         if (asset) read.push(asset);
     });

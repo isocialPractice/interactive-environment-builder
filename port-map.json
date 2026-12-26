@@ -452,6 +452,15 @@
       "note": "Where a world is entered from. Nothing renamed: `heightFeet` is the word every world file already written carries, and `HELD_START_FIELDS` names the host's own two rows. The source does not import `js/planes.js` here, whatever the plan said; its one host import is the four altitude scales."
     },
     {
+      "from": null,
+      "to": "js/vehicles.js",
+      "kind": "module",
+      "phase": 8,
+      "version": null,
+      "disposition": "new",
+      "note": "The vehicle registry D2 puts in place of the simulator's own `js/planes.js`, which is flight and stays there. Written new rather than ported: a game registers the kinds its players travel in and the builder asks the registry, so nothing in the package knows what a plane, a car or a horse is. It also splits `isPlaneId` in two - `isVehicleId`, the field's own shape, which the readers ask, and `vehicleKnown`, whether this game has a kind by that name, which only a game asks - so a world built in one game opens in another. The simulator keeps `planes.js` for its flight model and its chase camera; what it loses at the switch is the five imports of it listed under cut 3 in `docs/boundary.md`."
+    },
+    {
       "from": "js/asset-fit.js",
       "to": "js/asset-fit.js",
       "kind": "module",
@@ -580,7 +589,7 @@
   ],
   "renames": {
     "note": "What a name brought from the host is called here. The element ids, the config keys and everything else a world file carries are unchanged: a file written by the host still reads, which is the whole reason the strip's id is still `runway`. These are the names in the source, which a game reading the package's runtime through the host's own API sees under their old names once the host re-exports them under those. Phase 7 added a table for each module it brought; two of its renames are not about flight at all - the prefabs' three segment counts and the note under `js/support/units.js` - and each says why where it stands.",
-    "phase": "3, 5, 6, 7",
+    "phase": "3, 5, 6, 7, 8",
     "js/environment/elements.js": {
       "RUNWAY_FREEBOARD": "STRIP_FREEBOARD",
       "clearRunwayGround": "clearStripGround",
@@ -614,7 +623,8 @@
       "the refusal naming the format": "names every name the reader accepts, not one",
       "the refusal naming a newer version": "`a newer Pilot Matter` became `a newer builder`",
       "the refusal naming the vehicle": "`no plane is called X` became `no vehicle is called X`",
-      "note": "The field a vehicle is written under is still `plane`, and the kinds a group and an object are placed as are still `group` and `object`, because a world file holds all three words. What changed is the two names D3 moved, the three messages a person reads, and the suffix becoming an option."
+      "note": "The field a vehicle is written under is still `plane`, and the kinds a group and an object are placed as are still `group` and `object`, because a world file holds all three words. What changed is the two names D3 moved, the three messages a person reads, and the suffix becoming an option.",
+      "the vehicle option": "gone: `isVehicleId` was a host option and is the package's own shape check now. A world naming a kind this game has not got is carried rather than refused - see the note at the top of that file - and the refusal for one that is no id reads `plane: X is not a vehicle's id`"
     },
     "js/environment-io.js": {
       "ENVIRONMENT_FILE_TYPES[0].description": "`Pilot Matter environment` became `Environment`, with environmentFileTypes(description) for a host's own name",
@@ -626,7 +636,8 @@
       "properties.format.const": "properties.format.enum, every name the reader accepts",
       "properties.plane.anyOf": "a string: an opaque host vehicle id, which Phase 8's registry validates",
       "$defs.asset.properties.fliesLike.enum": "the same, for the vehicle a loaded model travels like",
-      "note": "Every description was rewritten for a game of any kind. The field names are untouched - `plane`, `fliesLike` and the `uses` keys are what every world already written carries - and the element id `runway` stays in `$defs.elementType`."
+      "note": "Every description was rewritten for a game of any kind. The field names are untouched - `plane`, `fliesLike` and the `uses` keys are what every world already written carries - and the element id `runway` stays in `$defs.elementType`.",
+      "an asset's `fliesLike`": "`minLength: 1` dropped, so the empty string says that no kind is named - which is what a model loaded in a game that registered no vehicles travels like"
     },
     "js/properties-panel.js": {
       "SHADE_RANGE": "moved to js/support/panel-fields.js, with the value unchanged, and re-exported from here",
@@ -649,7 +660,8 @@
       "flownConditions": "playedConditions",
       "flownEnvironment": "playedEnvironment",
       "the note an element row carries when the strip held it off": "`held off the runway` became `held off the strip`",
-      "note": "The strip argument is the one Phase 4 renamed on `environmentElements`, read one level up. The `flown` family is what a game does with a world once it is built - where it starts on it, what it travels in, in what conditions, and which world it is - and reads `played` here, because the game may be a drive, an adventure or a flight. The state field a vehicle is held in is still `plane`, and so is the key `keptPlay` hands back, because that is the word every world file already written carries: see the same exemption on js/environment-file.js. The element id `runway` is untouched wherever a row or a placement is filtered by it."
+      "note": "The strip argument is the one Phase 4 renamed on `environmentElements`, read one level up. The `flown` family is what a game does with a world once it is built - where it starts on it, what it travels in, in what conditions, and which world it is - and reads `played` here, because the game may be a drive, an adventure or a flight. The state field a vehicle is held in is still `plane`, and so is the key `keptPlay` hands back, because that is the word every world file already written carries: see the same exemption on js/environment-file.js. The element id `runway` is untouched wherever a row or a placement is filtered by it.",
+      "the vehicle option": "gone with the file's: `keepBuiltWorld` holds the world's vehicle to being an id and keeps it, where the source dropped an id the host had no aeroplane by"
     },
     "js/support/panel-fields.js": {
       "note": "Nothing renamed. The five names it holds are the host's own five, at their own values, written where three layers may read them."
@@ -671,7 +683,8 @@
       "placeAssetRunway": "placeAssetStrip",
       "flyablePlanes": "offeredVehicles",
       "the refusals a fit names": "`too small for a plane` became `too small for a vehicle`, and the five naming a runway name a strip",
-      "note": "The three use keys - `plane`, `city` and `runway` - the `fliesLike` field and the `uses` object are untouched, because every world file already written carries all four. `offeredVehicles` takes the host's registered kinds where `flyablePlanes` read the simulator's five."
+      "note": "The three use keys - `plane`, `city` and `runway` - the `fliesLike` field and the `uses` object are untouched, because every world file already written carries all four. `offeredVehicles` takes the host's registered kinds where `flyablePlanes` read the simulator's five.",
+      "the three vehicle options": "`isVehicleId`, `vehicleIds` and `defaultVehicleId` were a stand-in table; `readAsset` asks the shape itself, and `assetDraft` and `offeredVehicles` take the game's registry"
     },
     "js/world-conditions.js": {
       "flownDay": "playedDay",
@@ -701,7 +714,18 @@
       "note": "Nothing renamed, and not one line of code changed."
     },
     "js/start-point.js": {
-      "note": "Nothing renamed. `heightFeet` is the word every world file already written carries, and `HELD_START_FIELDS` names two of the host's own rows, so neither could be. The prose that said flight was rewritten."
+      "note": "Nothing renamed. `heightFeet` is the word every world file already written carries, and `HELD_START_FIELDS` names two of the host's own rows, so neither could be. The prose that said flight was rewritten.",
+      "the height band": "`START_HEIGHT_LOW` and `START_HEIGHT_HIGH` are unchanged and are still what a file is held to; `cleanStartPoint`, `placeStartPoint`, `turnStartPoint`, `startRanges` and `startFromRows` each take a band as their last argument, so a kind that starts on the ground draws its own"
+    },
+    "js/vehicles.js": {
+      "js/planes.js": "js/vehicles.js, written new: no line of the source's five aeroplanes came across, only the three questions the builder asked of them",
+      "isPlaneId": "two readings, because it answered two questions: `isVehicleId(id)`, the field's own shape, and `vehicleKnown(vehicles, id)`, whether this game has a kind by that name",
+      "planeIds": "vehicleIds(vehicles)",
+      "DEFAULT_PLANE_ID": "defaultVehicleId(vehicles), which is the first kind a game registered rather than a kind the package names",
+      "PLANES": "the registry a game passes, with `vehicleCards` drawing the cards the source's `planeContent` drew from `PLANES`",
+      "a plane's `span`": "a kind's `footprint.width`, there being no wing on a car",
+      "a plane's `label` and `note`": "a kind's `name` and `note`, unchanged in meaning",
+      "a plane's `flight` figures and `parts`": "not here at all: a flight model and a drawn recipe are the game's, and a kind carries `footprint`, `clearance`, `start` and `fields` instead"
     }
   }
 }

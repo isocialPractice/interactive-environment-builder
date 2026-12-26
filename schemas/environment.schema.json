@@ -258,7 +258,7 @@
         "color": { "type": "integer", "minimum": 0, "maximum": 16777215 },
         "height": { "description": "How high a plan is drawn, in metres.", "type": "number", "exclusiveMinimum": 0 },
         "uses": { "description": "The roles a model may be put to, under the names every file already written uses: as a vehicle, as a town's building, as a strip's surface.", "type": "object", "required": ["plane", "city", "runway"], "properties": { "plane": { "type": "boolean" }, "city": { "type": "boolean" }, "runway": { "type": "boolean" } } },
-        "fliesLike": { "description": "Which of the game's registered vehicles a model loaded as one of them travels like, by that vehicle's id. The field keeps the name every file already written uses; what the id may be is the game's own.", "type": "string", "minLength": 1 },
+        "fliesLike": { "description": "Which of the game's registered vehicles a model loaded as one of them travels like, by that vehicle's id, or the empty string for no kind named - which is what a model loaded in a game that registered no vehicles travels like. The field keeps the name every file already written uses; what the id may be is the game's own.", "type": "string" },
         "section": { "enum": ["skylines", "factory", "residential", "commercial", "infrastructure", "parks"] }
       }
     },

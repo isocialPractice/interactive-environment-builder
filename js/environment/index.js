@@ -12,9 +12,10 @@
 // buildings and roads they are assembled from, how a road joins another, where
 // a world is entered from, the region a gesture draws, the models a page loads,
 // the conditions a world is played in and the three fields the outliner writes
-// - and the file: the document a built world is written as, and the reading
-// that refuses a file which is not a world and holds the rest to what the
-// builder allows.
+// - the vehicles a game registered, which the builder asks about and never
+// knows - and the file: the document a built world is written as, and the
+// reading that refuses a file which is not a world and holds the rest to what
+// the builder allows.
 //
 // What is not here, and must not be, is the file dialogue.
 // `js/environment-io.js` opens the browser's own pickers, so it is the view
@@ -63,6 +64,7 @@ export * from '../roads.js';
 export * from '../shapes.js';
 export * from '../outliner.js';
 export * from '../start-point.js';
+export * from '../vehicles.js';
 export * from '../asset-fit.js';
 export * from '../world-conditions.js';
 export * from '../environment-file.js';

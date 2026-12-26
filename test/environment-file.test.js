@@ -347,15 +347,19 @@ test('a placement\'s name is held to the length the outliner declares', () => {
  * itself declares.
  */
 /**
- * The world's vehicle is two questions, and only one of them waits.
+ * The world's vehicle is two questions, and the file answers both of its own.
  *
- * A reference to a model is the asset's own: it has to name a model the file
- * carries, and one offered as a vehicle. `js/asset-fit.js` arrived in Phase 7,
- * so that half is in force. An id that is no reference is the registry's, which
- * arrives in Phase 8; until then it is carried through as it was written, which
- * is what a host with no vehicles registered answers.
+ * A reference to a model has to name a model this file carries, and one offered
+ * as a vehicle: that is the asset's question, asked against the file's own
+ * `assets`. An id that is no reference has to be an id, which is
+ * `js/vehicles.js`'s `isVehicleId`. What the reader never asks is whether the
+ * game reading the file has a kind by that name - that is `vehicleKnown`, and a
+ * reader that asked it would refuse a driving game's world to a flight
+ * simulator. Phase 8 settled it; `test/vehicles.test.js` holds the whole of it,
+ * with a game that registered two kinds and a game that registered none, and
+ * what is here is the file's own half.
  */
-test('a world naming a model as its vehicle has to carry that model, whatever the registry says', () => {
+test('a world naming a model as its vehicle has to carry that model, and any other id has to be one', () => {
     const named = (plane, assets) => {
         const document = environmentDocument(builtWorld(), { savedAt: SAVED });
         return JSON.stringify({ ...document, plane, ...(assets ? { assets } : {}) });
@@ -368,7 +372,11 @@ test('a world naming a model as its vehicle has to carry that model, whatever th
     const carried = readEnvironmentDocument(named('any-id-a-host-registered'));
     assert.equal(carried.ok, true, carried.problems.join('; '));
     assert.equal(carried.world.plane, 'any-id-a-host-registered',
-        'and an id that is no reference is carried, while nothing says what a vehicle is');
+        'and an id that is no reference is carried, whatever this game has registered');
+
+    const notAnId = readEnvironmentDocument(named(42));
+    assert.equal(notAnId.ok, false, 'but it still has to be an id');
+    assert.deepEqual(notAnId.problems, ["plane: 42 is not a vehicle's id"]);
 
     const none = readEnvironmentDocument(named(null));
     assert.equal(none.ok, true, none.problems.join('; '));

@@ -22,9 +22,10 @@ import {
     ELEMENTS_BY_ID, getElement, orderPlacements, resolveConfig
 } from './environment/elements.js';
 import { getEnvironment, environmentElements } from './environment/presets.js';
-import { fileRow, STAND_INS as DOCUMENT_STAND_INS } from './environment-file.js';
+import { fileRow } from './environment-file.js';
 import { cleanStartPoint } from './start-point.js';
 import { refAsset } from './asset-fit.js';
+import { isVehicleId } from './vehicles.js';
 import { cleanWorldConditions, noConditions } from './world-conditions.js';
 import {
     rangePlaces, label, rowValue, rangeEntryText,
@@ -35,33 +36,31 @@ import {
 } from './typed-value.js';
 
 /**
- * The one answer this module does not have of its own: what a vehicle is.
+ * Every answer this module once took from a host is closed, the last of them -
+ * what a vehicle is - in Phase 8.
  *
  * The source it was copied from imports four modules besides the runtime and
- * the two panel modules - the start point, the world's conditions, what a
- * vehicle is and what a loaded model is - and three of them are here. What a
- * vehicle is, is the host's own `planes.js`; D2's registry answers it, and it
- * arrives in Phase 8. Until then it is an option on the function that keeps a
- * built world.
+ * the two panel modules: the start point, the world's conditions, what a
+ * vehicle is and what a loaded model is.
  *
- * | Option | Was | Phase |
+ * | Option | Was | Closed |
  * | --- | --- | --- |
- * | ~~`cleanStartPoint`~~ | closed in Phase 7: `start-point.js` | - |
- * | ~~`cleanWorldConditions`, `noConditions`~~ | closed in Phase 7: `world-conditions.js` | - |
- * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | 8 |
+ * | `cleanStartPoint` | the host's start point | Phase 7: `start-point.js` |
+ * | `cleanWorldConditions`, `noConditions` | the host's world conditions | Phase 7: `world-conditions.js` |
+ * | `isVehicleId` | `isPlaneId` in the host's own `planes.js` | Phase 8: `isVehicleId` in `js/vehicles.js` |
  *
- * It is the one `js/environment-file.js` takes under the same name, and it
- * points at the document's own rather than being written twice, for the reason
- * it always did: a host that answered the reader and not the panel would have
- * two answers about one world. A host passes one table to both.
- *
- * The other half of what a world's vehicle may be - a model the page loaded -
- * is `refAsset`'s, and it is answered now, as it is in the document: a world
- * naming a reference to a model keeps it whatever the registry says.
+ * **What the editor keeps is held to being a vehicle's id, not to a game's own
+ * list.** The source asked the host whether it had an aeroplane by that name,
+ * and dropped the world's vehicle when it had not. For one game with five
+ * aeroplanes those are the same answer; for a package they are not, and the
+ * editor's job is the one it always had - cleaning what a canvas or a file
+ * hands it. So a value that is not an id, and not a reference to a loaded
+ * model, is nothing kept, exactly as before, and an id this game has no kind
+ * by is kept and handed back: the panel has no card to draw live for it, and
+ * the world still says what it is travelled in, which is what a world another
+ * game built says when it is opened here. `js/vehicles.js` sets the two
+ * readings out side by side.
  */
-export const STAND_INS = Object.freeze({
-    isVehicleId: DOCUMENT_STAND_INS.isVehicleId
-});
 
 // The row builder this editor was the first home of lives in
 // `js/properties-panel.js` now, so every panel that edits declared ranges is
@@ -357,13 +356,11 @@ export function setEditorWorld(state, environmentId, strip = false) {
  * `play` is the world's own play as the canvas left it - `{ start, plane }`,
  * either missing for none - kept with the build and replaced with it.
  *
- * The last argument is the one answer this module does not have of its own:
- * see `STAND_INS`. A host that passes its own to the file reader passes the
- * same table here.
+ * It takes nothing from a host. Phase 8 closed the last of what it did; the
+ * note above the module's own rows says what the vehicle is held to now.
  */
 export function keepBuiltWorld(
-    state, environmentId, strip = false, placements = [], chosen = environmentId, world = null, play = null,
-    { isVehicleId } = STAND_INS
+    state, environmentId, strip = false, placements = [], chosen = environmentId, world = null, play = null
 ) {
     const wanted = getEnvironment(environmentId).id;
 
@@ -383,6 +380,8 @@ export function keepBuiltWorld(
         : editorElements(getEnvironment(wanted), state.strip);
     state.built = (Array.isArray(placements) ? placements : []).map(placement => structuredClone(placement));
     state.start = cleanStartPoint(play?.start);
+    // Held to being a vehicle's id or a reference to a loaded model, and kept
+    // whatever this game's own registry says: see the note above the rows.
     state.plane = isVehicleId(play?.plane) || refAsset(play?.plane) ? (play?.plane ?? null) : null;
     state.conditions = cleanWorldConditions(play?.conditions);
     state.typing = null;

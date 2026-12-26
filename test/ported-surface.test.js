@@ -55,23 +55,26 @@ const COUNTED = {
  */
 const STANDING_IN = {
     // Phase 7 closed the four this held before it - the erase's lock, the
-    // sculpt's reading of a drag, and the presets' group and object - so three
-    // modules have no stand-in left at all and are exactly the surface the host
-    // module had.
+    // sculpt's reading of a drag, and the presets' group and object. Phase 8
+    // closed the last two, both called `STAND_INS`: what a vehicle is, which
+    // the document and the element editor each took as an option. There is no
+    // stand-in left anywhere in the package, and every module here but two is
+    // exactly the surface the host module had.
     //
     // `fileRow` is the half of a row a file carries. The source builds the
     // whole row in the element editor and imports it here; the layers forbid
     // that, so the document builds its own half and the panel decorates it -
     // which is one name more on this module and none fewer on the editor,
     // whose `elementRow` is still its own.
-    file: ['STAND_INS', 'fileRow'],
+    file: ['fileRow'],
     io: ['ENVIRONMENT_FILE_DESCRIPTION', 'environmentFileTypes'],
-    editor: ['STAND_INS'],
-    // `js/asset-fit.js` has a stand-in table of its own and does not export it,
-    // which is why it is absent here: the runtime entry re-exports it and the
-    // document whole, and two tables called `STAND_INS` would leave one of them
-    // unreachable in silence. A host reads the document's, and the reader hands
-    // its answer down - see `readAssets` there.
+    // `js/asset-fit.js` had a stand-in table of its own and never exported it,
+    // which is why it was never named here: the runtime entry re-exports it and
+    // the document whole, and two tables called `STAND_INS` would have left one
+    // of them unreachable in silence. Its three answers are the registry's now,
+    // and `js/vehicles.js` is a module with no host original at all, so it has
+    // no count above: `test/entry.test.js` is what holds every name of it
+    // reachable, and `test/vehicles.test.js` what holds the answers themselves.
 };
 
 /**

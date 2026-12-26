@@ -53,7 +53,15 @@ survive the copy. Two things are exempt, and only two:
   configuration is written under, the name of a field in the document. Changing
   one of those refuses a file somebody already saved, which is the one outcome
   this port may not have. The strip is the case that matters: its id is still
-  `runway`, and its label, its code and its comments are a strip's.
+  `runway`, and its label, its code and its comments are a strip's. Note 17
+  below lists the rest, and the world's own `plane` field is among them.
+
+`test/vehicles.test.js` holds this rule as a count: how many times each module
+under `js/` says one of those words, with a reason beside each number, so a word
+that creeps in makes a number go up rather than passing unread. Twenty-two of
+the thirty-two modules say none of them. What the same file holds as the rule
+proper is that no module under `js/` **imports** anything named for flight,
+which is what cut 3 was.
 - **The format name the host wrote**, which the reader still accepts by name.
 
 `port-map.json` carries a `renames` table: every name that changed, against the
@@ -206,7 +214,7 @@ package's**, **13 split**, and **36 are the game's**.
 | `pattern.js` | pilot-matter's | - | A circuit. |
 | `pause.js` | pilot-matter's | - | The game's pause. |
 | `photo.js` | pilot-matter's | - | The photo mode. |
-| `planes.js` | pilot-matter's | - | Flight. D2 replaces the five package imports of it with the vehicle registry. |
+| `planes.js` | pilot-matter's | - | Flight. D2 replaced the five package imports of it with the vehicle registry in Phase 8; what the simulator keeps it for is its flight model and its chase camera. |
 | `reserved-keys.js` | pilot-matter's | - | Which keys the game has taken. It imports `build-mode.js` today; afterwards it asks the package which keys the builder reserves. |
 | `rings.js` | pilot-matter's | - | The loops a course is flown through. |
 | `survey.js` | pilot-matter's | - | A survey run. |
@@ -220,8 +228,9 @@ Besides these, two things arrive that are not modules of the simulator's `js/`:
 `index.html`'s builder markup, which becomes `js/view/markup.js`, and its
 builder styles, which become `css/builder.css`. Both are in
 [The page](#the-page-markup-and-styles) below. One module is written new
-rather than ported: `js/vehicles.js`, the registry D2 puts in place of
-`planes.js`.
+rather than ported: `js/vehicles.js`, the registry D2 put in place of
+`planes.js` in Phase 8 - not a line of the five aeroplanes came across, only
+the shape of the questions the builder asked them.
 
 ## The two cycles, and the three cuts
 
@@ -252,7 +261,7 @@ than an edit to the game:
 | --- | --- | --- |
 | **1** | `js/properties-panel.js` and `js/builder-settings.js` stop importing the game's `settings.js` and `config.js`. The option and entry primitives and the two field kinds become `js/support/panel-fields.js`. | Phase 6 for the panel's share, Phase 12 for the settings' |
 | **2** | `js/builder-settings.js` stops importing `key-bindings.js`. It wants `keyLabel` and nothing else, which becomes `js/support/keys.js`. | Phase 12, with `js/builder-settings.js` |
-| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | Phase 8. Four of the five arrived in Phases 5 to 7 with the answer as a stand-in, and `js/start-point.js` turned out not to be one of the five at all - see note 15 |
+| **3** | Five package modules stop importing `planes.js`. The vehicle registry of D2 takes its place, and the file keeps its field, carrying whichever id the host registered. | **Cut, in Phase 8.** `js/vehicles.js` is the registry; the three modules that held the answer as a stand-in ask it or the package's own shape check, and `js/build-panel.js`, the last of the five, reads a kind's card off it when it arrives in Phase 12. `js/start-point.js` was never one of the five - see note 15 - and reads a kind's height band. See note 18 |
 
 Six more crossings are not cycles but still have to go, and the support layer
 is where they land. Five of the six are cut:
@@ -976,6 +985,29 @@ again.
     reader sees: the templates' own names and three of their card labels, the
     strip asset's limit and the call that places one, and the three `flown`
     readings of a world's conditions.
+18. **`isPlaneId` is two questions, and a reader that asks the second one
+    refuses other games' worlds.** Read when the registry was written. The host
+    asks one thing of its aeroplanes where a world's vehicle is concerned -
+    `isPlaneId(id)` - and for one game with five of them that is both "is this
+    an id?" and "have I got one by that name?". Cut 3 as written would have
+    handed the second to the registry and left the readers asking it, and the
+    consequence is that a flight simulator reading a world a driving game built
+    would refuse **the whole world** - its ground, its buildings, its roads -
+    because one field says `city-car`. So the question is split:
+    `isVehicleId(id)` is the field's own shape and is what every reader asks,
+    and `vehicleKnown(vehicles, id)` is a game's and is asked by no module of
+    this package. A world naming a kind this game has not got opens, is carried
+    and is written back untouched, which is what [the host
+    contract](host.md#vehicles) already promised; a game wanting the stricter
+    answer asks for it after the world is read. **Three things fell out of
+    it.** The file now holds the shape itself, which nothing did while the
+    stand-in answered `true` to everything, so a `plane` of `42` was carried and
+    is refused. `fliesLike` gained the empty string, because a game that
+    registered no kinds has no kind to offer a loaded model and the schema
+    wanted at least one character - the gap Phase 7 wrote down. And the registry
+    answers nothing about flight at all: a kind carries an id, a name, a note,
+    a mark, a footprint, a clearance, a height band and the rows a game's own
+    panel draws, and not one of the five aeroplanes' recipes or figures.
 
 ## What this page does not decide
 

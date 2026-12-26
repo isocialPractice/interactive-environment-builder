@@ -16,8 +16,8 @@
  *
  * The three use names are the words every world file already written carries,
  * so they are the words here: `plane` is a vehicle, `city` is a town's
- * building, and `runway` is a strip's surface. What a vehicle is, is the host's
- * own - see `STAND_INS` below.
+ * building, and `runway` is a strip's surface. Which kinds a game has is the
+ * game's, handed in as a registry - see the note below the imports.
  *
  * A strip's length and width are the strip's own: a strip asset is placed over
  * a real strip of its size, so an asset is only offered as one at a size a
@@ -38,53 +38,40 @@
 
 import { PREFAB_CATEGORIES } from './prefabs.js';
 import { GROUP_TYPE, GROUP_RANGES, arrivalHeading } from './templates.js';
+import { NO_VEHICLES, NO_VEHICLE_ID, isVehicleId, vehicleIds, defaultVehicleId } from './vehicles.js';
 
 /**
- * The answers this module does not have of its own yet: what a host's vehicles
- * are.
+ * What a game's vehicles are, which this module asks of a registry rather than
+ * knowing.
  *
  * The source it was copied from imports the simulator's own `planes.js` for
- * three of them - whether an id names a vehicle, every vehicle there is, and
- * the one a draft is offered as - which is cut 3 in `docs/boundary.md`. D2's
- * registry answers all three, and it arrives in Phase 8; until then they are
- * options, and these are the answers a host with no vehicles registered gives.
+ * three things - whether an id names a vehicle, every vehicle there is, and the
+ * one a draft is offered as - which is cut 3 in `docs/boundary.md`. D2's
+ * registry answers all three, and Phase 8 closed them:
  *
- * | Option | Becomes | Phase |
+ * | Was an option | Is now | Where it is read |
  * | --- | --- | --- |
- * | `isVehicleId` | `isVehicleId` in `js/vehicles.js` | 8 |
- * | `vehicleIds` | `vehicleIds` in `js/vehicles.js` | 8 |
- * | `defaultVehicleId` | the registry's own first kind | 8 |
+ * | `isVehicleId` | `isVehicleId` in `js/vehicles.js`, the field's own shape | `readAsset` below |
+ * | `vehicleIds` | the registry a caller passes | `offeredVehicles` below |
+ * | `defaultVehicleId` | the registry's own first kind | `assetDraft` below |
  *
- * The rule is the one every stand-in in this package follows: **it gives the
- * answer a world with nothing behind it gives.** A host that registered no
- * vehicle has no id to refuse, so every id is carried as it was written; it has
- * no list to offer, so the list is the assets alone; and it has no kind to
- * offer a draft, so a draft is offered as none. The same answer as
- * `js/environment-file.js`'s `isVehicleId`, and for the same reason: the field
- * is an opaque host id.
+ * **The first of the three is not a list at all.** `isPlaneId` answered two
+ * things for one game with five aeroplanes - that the field held an id, and
+ * that the game had one by that name - and a package has to tell them apart. A
+ * model loaded in a driving game and carried in a world file says it travels
+ * like `city-car`; a flight simulator opening that world keeps the word and
+ * never flies the model. So `readAsset` holds `fliesLike` to being an id and
+ * carries it, and a game asks `vehicleKnown` for its own half. The two readings
+ * are set out side by side in `js/vehicles.js`.
  *
- * **Not exported, where the document's table is.** The runtime entry
- * re-exports both modules whole, and two tables called `STAND_INS` would leave
- * one of them unreachable with nothing to say it had. The one a host reads is
- * the document's, and `readEnvironmentDocument` hands its answer down to
- * `readAsset` below - so a host that tells the reader what a vehicle is tells
- * it about a world's own vehicle and about a model offered as one in the one
- * breath. A caller reaching `readAsset`, `assetDraft` or `offeredVehicles`
- * directly passes its own.
- *
- * **One thing this cannot answer honestly, and Phase 8 is where it is
- * answered**: a draft is offered as travelling like `defaultVehicleId`, and
- * with nothing registered that is the empty string, which the schema's
- * `fliesLike` - a string of at least one character - would refuse if such a
- * draft were written into a file. The registry is what has a first kind to
- * offer; a host with none registered has no vehicle tool either, which is the
- * other half of that answer and is the registry's to give.
+ * **The other two are a list, and a game with none registered has none.** A
+ * registry that is empty offers no card and has no first kind, so a loaded
+ * model is offered as travelling like `NO_VEHICLE_ID` - no kind named, which is
+ * the one honest answer and is what Phase 7 left open here. A game with no
+ * vehicles has no vehicle tool either, so no such model is ever used as one;
+ * the field is still written, because every file carries it, and the schema
+ * takes the empty string for exactly this.
  */
-const STAND_INS = Object.freeze({
-    isVehicleId: () => true,
-    vehicleIds: () => [],
-    defaultVehicleId: ''
-});
 
 /** The formats an asset may be read from, each with the uses it can be put to and whether it brings its own colours. */
 export const ASSET_FORMATS = Object.freeze({
@@ -411,18 +398,19 @@ export function suggestSection(height) {
  * The step a read model starts at: everything guessed from its file and its
  * bounds. `raw` is its size in its own units; `triangles`, how many it has.
  *
- * `parts` is what this module does not answer of its own yet: see `STAND_INS`.
- * The kind a draft is offered as travelling like is the host's own, and a host
- * that registered none offers it as none.
+ * `vehicles` is the game's registry. A draft is offered as travelling like the
+ * first kind in it, there being no better guess than the kind a world is
+ * travelled in until one is chosen, and as travelling like no kind at all where
+ * a game registered none.
  */
-export function assetDraft({ fileName, format, raw, triangles = 0, hash, bytes = null }, { defaultVehicleId } = STAND_INS) {
+export function assetDraft({ fileName, format, raw, triangles = 0, hash, bytes = null }, vehicles = NO_VEHICLES) {
     const scale = guessScale(raw, format);
     const up = guessUp(format);
     const facing = guessFacing(raw, up, format);
     const draft = {
         id: assetId(hash), hash, name: assetName(fileName), format, bytes, raw: { x: raw.x, y: raw.y, z: raw.z }, triangles,
         scale, up, facing, color: ASSET_COLOR, height: ASSET_HEIGHT,
-        uses: { plane: false, city: false, runway: false }, fliesLike: defaultVehicleId, section: 'residential'
+        uses: { plane: false, city: false, runway: false }, fliesLike: defaultVehicleId(vehicles), section: 'residential'
     };
     return settleDraft(draft);
 }
@@ -611,8 +599,13 @@ export function assetForFile(asset) {
  * bytes decoded and its size worked out, or null with the problems that refuse
  * it, each naming where. Its hash is checked against its bytes by the caller,
  * which has `crypto.subtle` to do it with.
+ *
+ * It takes no registry. `fliesLike` is held to being an id, or to naming no
+ * kind at all, and carried as it was written: a model that travels like a kind
+ * the game reading the file has not got is a model from another game's world,
+ * and the world opens. See the note below the imports.
  */
-export function readAsset(value, where = 'assets[0]', { isVehicleId } = STAND_INS) {
+export function readAsset(value, where = 'assets[0]') {
     const problems = [];
     if (value == null || typeof value !== 'object' || Array.isArray(value)) return { asset: null, problems: [`${where}: not an asset`] };
     for (const key of Object.keys(value)) if (!ASSET_FIELDS.includes(key)) problems.push(`${where}: ${key} is not a field an asset has`);
@@ -631,7 +624,7 @@ export function readAsset(value, where = 'assets[0]', { isVehicleId } = STAND_IN
     if (!Number.isInteger(value.color) || value.color < 0 || value.color > 0xffffff) problems.push(`${where}: color is not a colour`);
     if (!(Number.isFinite(value.height) && value.height > 0)) problems.push(`${where}: height is not a length`);
     if (value.uses == null || !ASSET_USES.every(use => typeof value.uses[use] === 'boolean')) problems.push(`${where}: uses is not a switch for each use`);
-    if (!isVehicleId(value.fliesLike)) problems.push(`${where}: fliesLike is not a vehicle there is`);
+    if (value.fliesLike !== NO_VEHICLE_ID && !isVehicleId(value.fliesLike)) problems.push(`${where}: fliesLike is not a vehicle's id`);
     if (!PREFAB_CATEGORIES.some(category => category.id === value.section)) problems.push(`${where}: section is not a section there is`);
     if (problems.length > 0) return { asset: null, problems };
 
@@ -644,10 +637,11 @@ export function readAsset(value, where = 'assets[0]', { isVehicleId } = STAND_IN
 }
 
 /**
- * Every vehicle a world can be travelled in - the kinds the host registered, and
- * the vehicle assets a library holds. A host that registered none is offered
- * its own loaded models and nothing else.
+ * Every vehicle a world can be travelled in - the kinds the game registered, and
+ * the vehicle assets a library holds. A game that registered none is offered its
+ * own loaded models and nothing else, and one whose players have loaded nothing
+ * is offered its own kinds.
  */
-export function offeredVehicles(library = [], { vehicleIds } = STAND_INS) {
-    return [...vehicleIds(), ...assetsFor(library, 'plane').map(asset => assetRef(asset.id))];
+export function offeredVehicles(library = [], vehicles = NO_VEHICLES) {
+    return [...vehicleIds(vehicles), ...assetsFor(library, 'plane').map(asset => assetRef(asset.id))];
 }

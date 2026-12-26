@@ -70,5 +70,24 @@ file. The format is based on
   back from the ground for real, an erase reads a lock, a sculpt gesture lays
   the figure its shape describes, and the file reader holds a group's figures, a
   placement's name, a start point, a model and a condition to what each may be
-  rather than carrying it through. What a vehicle is, is the one answer still
-  outstanding.
+  rather than carrying it through.
+- The vehicle registry, which is the last of those answers and the one design
+  change in the port: a game registers the kinds its players travel in, each
+  with an id, a name, a line read out under it, a mark, the ground it stands on,
+  the room it needs over that ground, how high above it a world may be entered,
+  and the rows the game's own panel draws for it. The builder asks the registry
+  and knows nothing of what a plane, a car or a horse is, and a game that
+  registers nothing still builds a world.
+- A world built in one game opens in another. What the code this package was
+  lifted out of asked as one question - is this an id, and have I got one by
+  that name? - is two questions here: the readers hold a world's vehicle to
+  being an id and carry it, and whether a game has a kind by that name is the
+  game's own to ask.
+  A driving game's world is no longer a world a flight simulator would refuse
+  whole over one field. A vehicle field that is not an id at all is refused,
+  which nothing checked before.
+- How high above the ground a world may be entered is a registered kind's own
+  where a game says so, the builder's hundred feet to ten thousand being right
+  for an aeroplane and a hundred feet of air under a car. What a world file is
+  read back against is unchanged, so a world is read at the height it was saved
+  at wherever it is opened.
