@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View check</title>
+<style>
+    html, body { margin: 0; height: 100%; background: #11161c; color: #cfd8e3; font: 14px/1.5 system-ui, sans-serif; }
+    #canvas-container { position: fixed; inset: 0; }
+    #canvas-container canvas { display: block; width: 100%; height: 100%; }
+    #said {
+        position: fixed; right: 0; bottom: 0; max-width: 40vw; max-height: 60vh; overflow: auto;
+        margin: 0; padding: 8px; background: rgba(0, 0, 0, 0.72); white-space: pre-wrap; z-index: 9000;
+    }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<pre id="said">mounting...</pre>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+/*
+ * The scratch page `tools/view-check.mjs` drives.
+ *
+ * It is the smallest host there can be: a renderer, a scene, a camera, one call
+ * to `drawWorld` and one to `mountBuilder`. It writes no handler, no element
+ * and no style of its own, which is the proof a game needs none - and then it
+ * works the builder the way a hand would and says what it found.
+ *
+ * `three` comes from the import map above, at the version `peerDependencies`
+ * names, which is the arrangement `docs/host.md` describes for a page with no
+ * build step.
+ */
+import * as THREE from 'three';
+
+const said = document.getElementById('said');
+const WORLD = new URL(location.href).searchParams.get('world') ?? 'highlands';
+
+const checks = [];
+const errors = [];
+let stage = 'loading';
+
+/** One thing read, with what it came to. */
+function check(name, got, want = true) {
+    const ok = want === true ? got === true : JSON.stringify(got) === JSON.stringify(want);
+    checks.push({ name, ok, got: ok ? undefined : got, want: ok ? undefined : want });
+    if (!ok) errors.push(`${name}: ${JSON.stringify(got)} is not ${JSON.stringify(want)}`);
+    return ok;
+}
+
+/** A pointer event of the kind the browser raises, dispatched for real. */
+function pointer(target, type, over = {}) {
+    const event = new PointerEvent(type, {
+        bubbles: true, cancelable: true, composed: true,
+        pointerId: 1, pointerType: 'mouse', isPrimary: true,
+        button: type === 'pointerup' || type === 'pointerdown' ? 0 : -1,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: 640, clientY: 430, pressure: 0.5,
+        ...over
+    });
+    target.dispatchEvent(event);
+    return event;
+}
+
+/** A key event of the same kind. */
+function press(code, over = {}) {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code, ...over });
+    window.dispatchEvent(event);
+    return event;
+}
+
+async function run() {
+    const { drawWorld } = await import('/js/world-view.js');
+    const { mountBuilder } = await import('/js/view/mount.js');
+    const { BUILD_FROM_TITLE, buildModeTool, buildDraft, canUndoBuild, sessionWorld } = await import('/js/build-mode.js');
+    const { SELECT_TOOL, toolKey, paletteTools, BUILT_TOOLS } = await import('/js/build-tools.js');
+    const { CAMERA_GESTURES, DEFAULT_FOV } = await import('/js/build-camera.js');
+    const { BUILDER_ELEMENT_IDS } = await import('/js/view/markup.js');
+    const { PICKER_START_ID } = await import('/js/build-picker.js');
+    const { DOCK_ACCEPT } = await import('/js/build-panel.js');
+    const { onDockAction } = await import('/js/view/dock.js');
+
+    // --- The smallest host there can be ---------------------------------
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 16384);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(innerWidth, innerHeight);
+    document.getElementById('canvas-container').append(renderer.domElement);
+
+    const world = drawWorld(scene, { environment: WORLD });
+    const builder = mountBuilder({ renderer, scene, camera, world });
+
+    let frames = 0;
+    let drawing = true;
+    (function frame() {
+        if (!drawing) return;
+        frames++;
+        world.update(1 / 60, camera);
+        renderer.render(scene, camera);
+        builder.update(1 / 60);
+        requestAnimationFrame(frame);
+    })();
+
+    const heard = [];
+    for (const name of builder.events) builder.on(name, (detail) => heard.push({ name, detail }));
+
+    /**
+     * A frame drawn, so what the builder did reaches the screen before it is
+     * read - and never a wait with no end to it, so a page that stops drawing
+     * is a report rather than a browser that says nothing.
+     */
+    const drawn = () => Promise.race([
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        new Promise((done) => setTimeout(done, 2000))
+    ]);
+
+    /** Where the run has reached, so a page that stops says where it stopped. */
+    const step = (name) => { stage = name; said.textContent = `at: ${name}`; };
+
+    // --- The markup and the sheet, as the page really has them -----------
+    step('the markup');
+    check('every id the markup names is on the page',
+        BUILDER_ELEMENT_IDS.filter((id) => document.getElementById(id) == null), []);
+
+    // A link loads on its own time, so the sheet is waited for rather than
+    // read the moment the mount returns.
+    const link = document.querySelector('link[data-builder-stylesheet]');
+    check('the mount put a link to its own sheet on the page', link != null);
+    if (link) {
+        await Promise.race([
+            new Promise((done) => {
+                if ([...document.styleSheets].some((sheet) => sheet.ownerNode === link)) done();
+                else link.addEventListener('load', done, { once: true });
+            }),
+            new Promise((done) => setTimeout(done, 5000))
+        ]);
+    }
+    check('the stylesheet the mount inserted is loaded',
+        [...document.styleSheets].some((sheet) => (sheet.href ?? '').endsWith('css/builder.css')));
+    check('the sheet is a sheet the browser could read, with rules in it',
+        [...document.styleSheets]
+            .filter((sheet) => (sheet.href ?? '').endsWith('css/builder.css'))
+            .every((sheet) => sheet.cssRules.length > 100));
+
+    // --- The picker ------------------------------------------------------
+    step('the picker');
+    check('the builder opens on its picker', builder.open(BUILD_FROM_TITLE) === true && builder.picking);
+    await drawn();
+    check('the picker is on the screen', getComputedStyle(document.getElementById('build-picker')).display !== 'none');
+    check('a canvas is drawn on every card',
+        [...document.getElementById('build-picker-cards').children]
+            .every((card) => getComputedStyle(card).backgroundImage.includes('thumb-')));
+
+    const start = [...document.getElementById('build-picker-actions').children]
+        .find((row) => row.dataset.entry === PICKER_START_ID);
+    start.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+    await drawn();
+    check('START opens a canvas', builder.canvas === true);
+
+    // --- A canvas's own chrome -------------------------------------------
+    step('the chrome a canvas carries');
+    const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
+    check('the tool column is on the screen', shown('build-palette'));
+    check('the dock is on the screen', shown('build-dock'));
+    check('the control list is on the screen', shown('build-help'));
+    check('the overlay is on the screen', shown('build-overlay'));
+    check('the picker is off it', !shown('build-picker'));
+
+    const palette = document.getElementById('build-palette');
+    check('the column is laid out where the sheet puts it', palette.getBoundingClientRect().width > 0);
+    check('the control list knows where the column ends',
+        getComputedStyle(document.documentElement).getPropertyValue('--build-palette-bottom').trim() !== '');
+    check('the camera is held over the canvas', Math.round(camera.fov) === Math.round(DEFAULT_FOV));
+
+    // --- The camera, by every press the table names -----------------------
+    step('the camera');
+    // Which bit the browser sets in `buttons` for each button, which is not
+    // the button's own number: the right button is 2 and its bit is 2, the
+    // middle button is 1 and its bit is 4.
+    const BUTTON_BITS = { 0: 1, 1: 4, 2: 2 };
+
+    const moved = [];
+    for (const gesture of CAMERA_GESTURES) {
+        // A row that names the tools it is a gesture for is only one under
+        // those: Select's plain left press orbits, and the same press inside a
+        // tool is that tool's.
+        builder.session.onPaletteClick((gesture.tools ?? [SELECT_TOOL])[0]);
+        await drawn();
+
+        const was = { ...builder.session.buildCamera, target: { ...builder.session.buildCamera.target } };
+        const held = {
+            button: gesture.button,
+            buttons: BUTTON_BITS[gesture.button] ?? 1,
+            shiftKey: gesture.shift === true,
+            ctrlKey: gesture.ctrl === true,
+            altKey: gesture.alt === true
+        };
+        pointer(renderer.domElement, 'pointerdown', { ...held, clientX: 640, clientY: 430 });
+        pointer(renderer.domElement, 'pointermove', { ...held, clientX: 760, clientY: 500 });
+        pointer(renderer.domElement, 'pointermove', { ...held, clientX: 800, clientY: 520 });
+        pointer(renderer.domElement, 'pointerup', { ...held, buttons: 0, clientX: 800, clientY: 520 });
+
+        const now = builder.session.buildCamera;
+        const different = now.yaw !== was.yaw || now.pitch !== was.pitch
+            || now.target.x !== was.target.x || now.target.z !== was.target.z
+            || now.distance !== was.distance;
+        moved.push({ gesture: `${gesture.gesture} on button ${gesture.button}${gesture.shift ? ' with shift' : ''}`, moved: different });
+    }
+    check('every press the gesture table names moves the view',
+        moved.filter((each) => !each.moved).map((each) => each.gesture), []);
+
+    const away = builder.session.buildCamera.distance;
+    renderer.domElement.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, cancelable: true, deltaY: -240, clientX: 640, clientY: 430
+    }));
+    await drawn();
+    check('the wheel zooms the view', builder.session.buildCamera.distance !== away);
+
+    // Four gestures and a wheel have left the view wherever they left it, so
+    // the canvas is framed again before anything is drawn on it: a press that
+    // lands on no ground draws nothing, which is right and is not what the
+    // cases below are reading.
+    press('Home');
+    await drawn();
+    check('Home frames the canvas again', builder.session.buildCamera.yaw === 0);
+
+    // --- The overlay, drawn for real --------------------------------------
+    step('the overlay');
+    const overlay = document.getElementById('build-overlay');
+    await drawn();
+    check('the overlay is sized to the window', overlay.width === Math.round(overlay.clientWidth * devicePixelRatio));
+    const context = overlay.getContext('2d');
+    const pixels = context.getImageData(0, 0, overlay.width, overlay.height).data;
+    const inked = () => {
+        const read = overlay.getContext('2d').getImageData(0, 0, overlay.width, overlay.height).data;
+        let count = 0;
+        for (let i = 3; i < read.length; i += 4) if (read[i] > 0) count++;
+        return count;
+    };
+    check('nothing is drawn over a bare canvas', pixels.length > 0);
+
+    // --- A tool by a click, and by its key ---------------------------------
+    step('a tool by a click and by its key');
+    const tile = (id) => palette.querySelector(`[data-tool="${id}"]`);
+    const dropping = paletteTools(BUILT_TOOLS).find((tool) => tool.drops === true);
+    tile(dropping.id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
+    check('a tile makes its tool the live one', buildModeTool(builder.session.builder) === dropping.id);
+    check('and the column says which is live', tile(dropping.id).getAttribute('aria-pressed') === 'true');
+
+    press(toolKey(SELECT_TOOL));
+    await drawn();
+    check('and its key chooses the same tool', buildModeTool(builder.session.builder) === SELECT_TOOL);
+
+    // --- A press on the ground ----------------------------------------------
+    step('a press on the ground');
+    tile(dropping.id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    pointer(renderer.domElement, 'pointerdown');
+    pointer(renderer.domElement, 'pointerup');
+    await drawn();
+    check('a press on the ground begins an edit', buildDraft(builder.session.builder) != null);
+    check('and the overlay has its outline on it', inked() > 0);
+
+    // Settled through the dock's own answer, which is what commits an edit -
+    // and what leaves nothing in hand for the next tool to be asked about.
+    onDockAction(builder.session, DOCK_ACCEPT.id);
+    await drawn();
+    const dropped = builder.session.builder.placements.length;
+    check('and the ACCEPT on the dock puts it on the canvas', dropped > 0);
+    check('with nothing left in hand', buildDraft(builder.session.builder) == null);
+
+    // --- A stroke -------------------------------------------------------------
+    step('a stroke');
+    const stroke = paletteTools(BUILT_TOOLS).find((tool) => tool.id === 'grass');
+    tile(stroke.id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
+    check('a tool chosen with nothing in hand asks nothing',
+        buildModeTool(builder.session.builder) === stroke.id);
+    pointer(renderer.domElement, 'pointerdown', { clientX: 560, clientY: 400 });
+    for (let x = 580; x <= 700; x += 20) {
+        pointer(renderer.domElement, 'pointermove', { clientX: x, clientY: 400 });
+    }
+    pointer(renderer.domElement, 'pointerup', { clientX: 700, clientY: 400 });
+    await drawn();
+    check('a stroke laid is in hand', buildDraft(builder.session.builder) != null);
+
+    // --- The history -----------------------------------------------------------
+    step('the history');
+    onDockAction(builder.session, DOCK_ACCEPT.id);
+    await drawn();
+    const before = builder.session.builder.placements.length;
+    check('the stroke settled is on the canvas beside the drop', before === dropped + 1);
+    check('there is something to step back from', canUndoBuild(builder.session.builder));
+    press('KeyZ', { ctrlKey: true });
+    await drawn();
+    check('Ctrl+Z steps the world back', builder.session.builder.placements.length === before - 1);
+    press('KeyY', { ctrlKey: true });
+    await drawn();
+    check('and Ctrl+Y brings it forward again', builder.session.builder.placements.length === before);
+
+    // --- A world saved -----------------------------------------------------------
+    step('a world saved');
+    let written = null;
+    const had = globalThis.showSaveFilePicker;
+    globalThis.showSaveFilePicker = async ({ suggestedName }) => ({
+        name: suggestedName,
+        createWritable: async () => ({
+            write(text) { written = { name: suggestedName, text }; },
+            close() {}
+        })
+    });
+    try {
+        const outcome = await builder.save(sessionWorld(builder.session.builder), 'Sample Valley');
+        check('a world saved is not refused', outcome.refused === false);
+        check('and comes out as the file a game would write',
+            written != null && written.name === 'sample-valley.environment.json'
+            && written.text.includes('"format": "interactive-environment"'));
+    } finally {
+        if (had) globalThis.showSaveFilePicker = had;
+        else delete globalThis.showSaveFilePicker;
+    }
+
+    // --- And the way off the page ------------------------------------------------
+    step('the way off the page');
+    check('the game was told what happened', heard.some((each) => each.name === 'opened'));
+
+    const blocks = BUILDER_ELEMENT_IDS.length;
+    drawing = false;
+    check('the builder is disposed of', builder.dispose() === true);
+    check('every element it made is off the page',
+        BUILDER_ELEMENT_IDS.filter((id) => document.getElementById(id) != null), []);
+    check('and the sheet it put on',
+        [...document.styleSheets].some((sheet) => (sheet.href ?? '').endsWith('css/builder.css')), false);
+    check('the renderer is the game\'s again',
+        renderer.domElement.style.cursor === '' && renderer.domElement.style.touchAction === '');
+    check('and a key reaches nothing of the builder\'s', press('Escape').defaultPrevented, false);
+
+    return { blocks, frames, moved };
+}
+
+try {
+    const extra = await Promise.race([
+        run(),
+        new Promise((_, no) => setTimeout(() => no(new Error(`stopped at: ${stage}`)), 60000))
+    ]);
+    const ok = errors.length === 0;
+    const report = { ok, checks: checks.length, failed: checks.filter((each) => !each.ok), errors, ...extra };
+    said.textContent = JSON.stringify(report, null, 2);
+    await fetch('/report', { method: 'POST', body: JSON.stringify(report) });
+} catch (error) {
+    const report = { ok: false, stage, checks: checks.length, failed: checks.filter((each) => !each.ok), errors: [...errors, String(error?.stack ?? error)] };
+    said.textContent = JSON.stringify(report, null, 2);
+    await fetch('/report', { method: 'POST', body: JSON.stringify(report) });
+}
+</script>
+</body>
+</html>

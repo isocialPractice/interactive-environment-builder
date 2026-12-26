@@ -24,7 +24,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1297` and `fail 0`.
+   It reports `pass 1406` and `fail 0`.
 
 4. **Check it works.** Ask the package's entry for its version:
 
@@ -40,9 +40,14 @@ back, with the renderer supplied by the game.
 | --- | --- |
 | `@isocialpractice/interactive-environment-builder` | The builder: what a game imports to open the editor. |
 | `@isocialpractice/interactive-environment-builder/environment` | The environment runtime: what a game's own API reads a built world through. |
-| `@isocialpractice/interactive-environment-builder/drawing` | The drawing: one call that turns a world into a scene. The only entry of the three that needs a renderer. |
+| `@isocialpractice/interactive-environment-builder/drawing` | The drawing: one call that turns a world into a scene. |
+| `@isocialpractice/interactive-environment-builder/mount` | The mount: one call that puts the builder on a page, with its markup, its handlers and its styles. |
+| `@isocialpractice/interactive-environment-builder/css/builder.css` | The builder's own styles, for a game that links the sheet itself. |
 
-All three are plain ES modules with no build step.
+All of them are plain ES modules with no build step. The last two are the ones
+that need a renderer; the first two are pure, so a game that only reads worlds
+installs nothing. From Phase 15 the mount and the drawing are on the builder's
+own entry as well, so a game imports one thing.
 
 ## Pages
 

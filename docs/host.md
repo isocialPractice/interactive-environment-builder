@@ -12,13 +12,50 @@ Where it names the other side of the line, see [the boundary](boundary.md).
 
 ## The one call
 
-**Not yet - Phase 14.** A game mounts the builder with one call. Everything
-below is an option on it, and every option that has a sensible default has
-one, so the smallest game that can open the builder passes almost nothing.
+**Done.** A game mounts the builder with one call. Everything below is an
+option on it, and every option that has a sensible default has one, so the
+smallest game that can open the builder passes four things and nothing else:
+its renderer, its scene, its camera, and the world `drawWorld` gave it back.
 
 ```js
-import { mountBuilder } from '@isocialpractice/interactive-environment-builder';
+import { drawWorld } from '@isocialpractice/interactive-environment-builder/drawing';
+import { mountBuilder } from '@isocialpractice/interactive-environment-builder/mount';
+
+const world = drawWorld(scene, { environment: 'highlands' });
+const builder = mountBuilder({ renderer, scene, camera, world });
+
+builder.open();              // on its picker, or on the world it last kept
+builder.update(dt);          // one frame: the view moves, the outlines are drawn
+builder.on('left', () => {}) // and a game hears what it did
 ```
+
+From Phase 15 `mountBuilder` is on the package's own entry beside `drawWorld`,
+so a game imports one thing. Until then it is `./mount`, which is where the one
+module of the builder that names the renderer lives.
+
+### What the handle carries
+
+| Call | What it does |
+| --- | --- |
+| `open(from)`, `close()` | The builder on the screen, and off it. `from` is which of a game's screens opened it, which is what `close` goes back to. |
+| `showing`, `canvas`, `picking` | Whether it is on the screen at all, on a canvas, or on its picker. |
+| `update(dt)` | One frame, after the game has drawn its own: the keys held down move the view, the hover is read again, and the outlines are drawn over the picture. |
+| `resize()` | The overlay drawn again at the window's new size. |
+| `on(name, listener)`, `off(...)`, `events` | `opened`, `closed`, `saved` and `left`. |
+| `openSettings()`, `closeSettings()` | The builder's own preferences, from a game's own settings screen. |
+| `editor` | The element editor: `open`, `close`, `sync`, and `key` and `pointer` for a game that draws it on a screen of its own. |
+| `restore()` | The models the browser kept and the world the builder last kept, read back. A game calls it when it is ready for them. |
+| `starters()`, `starter(row)` | The worlds a game ships, from its folder's own list. |
+| `chooseFile()`, `save(world, name)`, `adopt(loaded)`, `hold(loaded)` | A world opened, written, kept by the browser, and put on the editor. |
+| `draw()` | The world the editor is holding laid again as the grid a game plays over. |
+| `keys()`, `startAltitudeFeet()` | The keys a canvas reaches a tool on, and how high above the sea a start point opens. |
+| `openCanvas(id)` | A canvas opened directly, for a game with its own way in. |
+| `elements`, `session` | What the mount made, and what it holds. |
+| `dispose()` | Every listener, every element and the stylesheet taken off, and the camera the game had put back. |
+
+Two mounts on one page share no state: every field is made at the mount, every
+element is made inside the container that mount was given, and `dispose` takes
+off exactly what that mount put on.
 
 ### And the one call that draws a world
 
@@ -64,7 +101,9 @@ builder's entry as well, so a game that opens a builder imports one name beside
 | `three` | The package names `three` as an **optional** peer dependency and imports it by its bare name; the game installs it, or resolves it in a page's import map. The package pins no version of its own and ships no copy. Optional because the two entries are pure: a game that only reads worlds installs nothing. | Done - `peerDependencies`, `peerDependenciesMeta`, and the import map below |
 | The renderer and the scene | A game already has both. The package draws an environment into them rather than making its own, and gives back everything it put there when it is asked to. | Done - `drawWorld(scene, ...)`, and `Terrain`, `Sky` and `Weather` for a game that wants one of the three alone |
 | `three/addons/...` | The loaders a model is read through, which come from the same place `three` does. A page resolves them with the trailing-slash entry in its import map; an install has them already. | Done - read by `js/asset-loader.js`, and by nothing else |
-| The canvas element | The element the renderer draws on, so the builder's own overlay can be sized and stacked against it. | Not yet - Phase 14 |
+| The canvas element | The element the renderer draws on. The builder listens on it for the pointer and the wheel, and sizes its own overlay against it. | Done - `renderer.domElement`, read off the renderer the mount is given |
+| Nothing but the camera, for the two questions a pointer asks | Where a ray through a point of the screen goes, and where a point of the world falls on it. The package names no renderer to ask: the two vectors every answer is worked in are cloned from the camera a game hands over, and the arithmetic is that camera's own library's. A game whose camera is not the renderer's is the one case this cannot answer. | Done - `js/view/projection.js` |
+| The model reader | How a model reaches the builder. `mountBuilder` fills in the package's own, which names the renderer; a game with a pipeline of its own passes `models` and reaches `createBuilder` instead. | Done - `models`, and `BUILDER_MODELS` for what it defaults to |
 
 ### Vehicles
 
@@ -208,22 +247,27 @@ what it is travelled in.
 | Which press drives the view | One table, read by the builder's own handlers and by its control list alike, so the list cannot describe a gesture the canvas does not answer to. A game that wants other navigation says so in Phase 16; nothing is asked of it today. | Done - `CAMERA_GESTURES`, `cameraGesture`, `pressMayClick` |
 | Nothing for what a press means | Whether a press was a click or the start of an orbit, where on the ground it is pointing, which placement is under it, what to draw over the canvas, and what an undo puts back are all the package's. A game hands over the pointer's position and the canvas's rectangle, and reads back what they mean. | Done - `travelledPast`, `pointerDevice`, `pickGround`, `placementAt`, `objectRayAt`, `marqueeIndices`, `placementOutline`, `pushHistory` |
 | Where a key somebody moved is stored | A person may move a tool's key. `toolForKey(code, keys)` reads a map of its own - `{ [id]: code }` - so a game that already stores such a map hands it over and the keys its people moved still choose the same tiles. | Done - `toolForKey(code, keys, built)` |
-| The list renderer | The package carries its own: the editor, the picker, the builder's settings and the confirms all draw their rows through one cursor. Only the drawing is a game's to pass, and the call that takes it arrives with the mount; what a press does to a cursor is the package's, so a game's own list drawn the package's way walks the same. | Part done - `createListState`, `applyListKey`, `applyListPointer`, `setListEntries` and the five key lists; the renderer the mount takes is Phase 14 |
+| Nothing for the list renderer | The package carries its own and draws every panel's rows with it: the editor, the picker, the builder's settings and the confirms. A game that wants to draw a list of its own the same way reaches `ListView`. | Done - `ListView`, `followPointers`, and `js/build-list.js` for what a press does to a cursor |
 | Nothing for the element editor | The panel that lists a world's elements and moves their declared ranges is the package's whole. A game draws the rows it is handed and reads the keys; what a row is, what it reads, what one press moves it by and what a typed figure means at it are all the package's. | Done - `createEditorState`, `editorEntries`, `adjustEditorRange`, `applyTypedEditorKey` |
 | The panel field kinds | The package carries its own two: a toggle, and a choice. They are the words the element registry declares a range's kind with, and so the words a world file carries, which is why a game may not change them. They were the game's and are `js/support/panel-fields.js` now; the game re-exports them so its own panels are unchanged. | Done - `TOGGLE_FIELD`, `CHOICE_FIELD` |
-| The marks a stepped reading sits between | The two characters drawn either side of a value a press moves, which say the row is stepped rather than chosen. The package draws every panel in one pair; a game whose own panels are written in different characters passes its own at the mount, so the two read alike. | Part done - `OPTION_LEFT_MARK`, `OPTION_RIGHT_MARK`; the mount takes them in Phase 14 |
+| The marks a stepped reading sits between | The two characters drawn either side of a value a press moves, which say the row is stepped rather than chosen. The package draws every panel in one pair; a game whose own panels are written in different characters passes its own at the mount, so the two read alike. | Done - `optionMarks: { left, right }`, over `OPTION_LEFT_MARK` and `OPTION_RIGHT_MARK` |
 | The scale a height is read on | Whether the start point's height row is drawn in feet or in metres. Both are the package's, and either reads the one figure the file carries, which is feet: a height set in metres is kept in fractional feet underneath, so reading it back in metres does not drift a rounding at a time. | Done - `startRanges(unit)`, `startRowValues`, `startFromRows` |
 | How far a gradient end may be drawn | How light or dark either end of a gradient may be taken, as a multiple of the colour a preset laid it down in. The package declares the one pair, which the panel steps a row between and the file reader holds a saved shade to. A game supplies nothing: a second pair would be a shade the panel refuses and the reader takes. | Done - `SHADE_RANGE` |
 | The control reference | The builder writes its own rows, each from the table its handler reads rather than from a spelling of it, so the list cannot name an input a canvas does not answer to. A game that shows one help list for everything asks for the lines and places them in that list; hand over where the keys stand and a key somebody moved is a line that moves with it. A game's own controls stay the game's: nothing here knows what one says. | Done - `buildHelpLines(keys)`, `BUILD_HELP_ROWS`, `DEFAULT_BUILD_KEYS`, `HELP_HINT`, and the latch `createHelpState` / `applyHelpKey` / `expandHelp` |
-| Where the builder's markup goes | By default the package appends its ten blocks to the document's body. A game that wants them inside one element passes it. | Not yet - Phase 14 |
-| The stylesheet | The package ships `css/builder.css`. A game links it, or passes nothing and lets the mount insert it. | Not yet - Phase 14 |
+| Where the builder's markup goes | By default the package appends its ten blocks to the document's body, which is where the host's own page had them. A game that wants them inside one element passes it. The ids and the ARIA labels are the host's own, unchanged, so a page that styled or tested one of them by id still finds it. | Done - `container`, and `BUILDER_BLOCK_IDS` / `BUILDER_ELEMENT_IDS` for what it makes |
+| The stylesheet | The package ships `css/builder.css`. A game links it and passes `stylesheet: false`, or passes nothing and lets the mount insert it - once, however many builders are mounted. Every colour, the typeface and the two figures the column and the dock are built on are custom properties standing at the value the host's sheet had, so a game puts its own on `:root` and the whole of the builder follows. | Done - `stylesheet`, `BUILDER_STYLESHEET`, and the `--build-*` properties |
+| The window the builder listens on | The keyboard is read in the capture phase while the builder is on the screen, and a key it took is kept from a game's own listeners. A game that wants one anyway listens in a capture listener of its own installed before the mount. A game mounting into a frame passes that frame's window. | Done - `win`, defaulting to the one the page is in |
+| When the surfaces come off | A game taking a picture of its world wants the world with nothing over it, which is what the host's own photo mode is. The package asks rather than deciding. | Done - `hidden: () => boolean` |
+| Whether the builder may open at all | A game with a run under way says no, and the builder's entry is not offered. The one answer, read by `open` and by nothing else, so a game's menu and its key cannot come to disagree. | Done - `mayOpen: () => boolean` |
+| Which world the game is holding | What a build kept is kept under, and what the element editor's rows are of. A game that names none is answered with the canvas's own, which is what a game with one world at a time wants. | Done - `chosenEnvironment: () => id`, and `wantsStrip: () => boolean` |
+| What the air over a canvas goes back to | The builder thins the fog over a canvas, its four edges being what is being built, and puts the game's own back on the way out. A game whose world names conditions of its own puts those back instead. | Done - `fog`, and `restoreConditions` for a game with its own |
 
 ### Storage
 
 | Row | What the game supplies | State |
 | --- | --- | --- |
-| The storage | Where the builder keeps what a player saved. The package reads and writes through what it is handed, so a game may pass the browser's own, its own, or none - and none simply means the rows read as their defaults and are not remembered. | Part done - `createBuilderSettingsState(storage, ...)` and the palette's fold take one; the store the kept world and the loaded models go in is Phase 14 |
-| The storage keys | The names what a game's people chose is filed under. Each is the package's own by default and a parameter beside it, so a game that already stored one passes the name it used and what its people set is still read. There are four rather than the two this row first named: the builder's own preferences, the fold of the tool column, the kept world and the loaded models. | Part done - `BUILDER_SETTINGS_STORAGE_KEY` and `PALETTE_STORAGE_KEY`, each a parameter of every call that touches a storage; the last two are Phase 14's, with the store they are in |
+| The storage | Where the builder keeps what a person saved. The package reads and writes through what it is handed, so a game may pass the browser's own, its own, or none - and none simply means the rows read as their defaults and are not remembered. | Done - `storage`, defaulting to the browser's own where there is one |
+| The storage keys | The names what a game's people chose is filed under. Each is the package's own by default and an option beside it, so a game that already stored one passes the name it used and what its people set is still read. There are four: the builder's own preferences, the fold of the tool column, the world a file brought, and the models and the kept world - the last two being an IndexedDB rather than a key, which is a database name, a version and two stores. | Done - `settingsKey`, `paletteKey`, `loadedWorldKey` and `store: { database, version, assets, worlds }`, over `BUILDER_SETTINGS_STORAGE_KEY`, `PALETTE_STORAGE_KEY`, `LOADED_WORLD_STORAGE_KEY` and `assetStoreNames` |
 | Where the folded tools are remembered | Whether somebody folded the tool column away is kept for the next session, under a name the package owns. A game that already stored that choice under a name of its own passes that name, and what its people folded away stays folded. | Done - `PALETTE_STORAGE_KEY`, and the name is a parameter of `createPaletteState`, `readPaletteFolded` and `writePaletteFolded` |
 | The asset reader | How a loaded model reaches the builder. The package reads a file through `three`'s own loaders, one format at a time and only when a file of that format is first read; a glTF naming any address outside itself is refused before it is parsed and again while it is. A game with a pipeline of its own calls `keepModel` with what it read. | Done - `readModel`, `registerAsset`, `keepModel`, `forgetModel`, `hasAssetModel`, `assetModel`, `placedModel` |
 

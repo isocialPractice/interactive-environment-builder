@@ -494,14 +494,15 @@ const FLIGHT = /\b(aeroplanes?|planes?|aircraft|flights?|flies|flown|flying|pilo
  * counts rather than names: a word that creeps in makes a number go up, and the
  * fix is either to take the word out or to raise the number and say why here.
  *
- * Every module not named below says none of them - 42 of the 63 - which is what
+ * Every module not named below says none of them - 58 of the 82 - which is what
  * Phase 8 was for; Phase 9 brought five more modules that say none and Phase 10
  * four. Phase 11 brought one that says 31, every one of them the file's own
  * field but two. Phase 12 brought seven modules, three of which say none at
  * all: the picker, the list and the builder's own settings. Phase 13 brought
  * eleven, eight of which say none and the other three only a flat plane of
  * geometry - which is the whole of what a flight simulator's drawing said that
- * a driving game's could not.
+ * a driving game's could not. Phase 14 brought twenty, seventeen of which say
+ * none and the other three the camera's own far plane.
  *
  * The figure was written `32 of the 44` from Phase 8 to Phase 10 and was one
  * too many the whole time: thirteen modules were named and forty-four read,
@@ -597,6 +598,18 @@ const FLIGHT_WORDS = {
     'js/support/tiles.js': 2,
     'js/terrain.js': 4,
     'js/terrain-normals.js': 2,
+    // Phase 14, and all three are the same geometric plane again: the far
+    // plane a camera is drawn to, which the builder lengthens over a canvas
+    // and puts back on the way out. Seventeen modules of the view layer say
+    // none of these words at all - not the markup, not the dock's renderer,
+    // not the keys, not the pointer, and not the screen - which is what moving
+    // the aeroplane out of the builder in Phase 8 and the vehicle registry
+    // bought: the layer that answers the pointer and the keyboard is the half
+    // of the builder closest to a game, and it says nothing about what the
+    // game is.
+    'js/view/canvas.js': 1,
+    'js/view/projection.js': 1,
+    'js/view/session.js': 1,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -606,7 +619,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 63, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 82, 'and every module was read');
 });
 
 /**

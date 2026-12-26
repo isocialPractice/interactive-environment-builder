@@ -249,6 +249,47 @@ file. The format is based on
   server has a second read-only root, so the check can draw one world through
   this package and the same world through the code it was lifted out of and
   compare the two frames pixel by pixel.
+- **The builder's hands: one call puts the whole of it on a page.** A game
+  hands over its renderer, its scene, its camera and the world the drawing gave
+  it back, and gets a builder: the ten blocks of markup made rather than written
+  into its HTML, the stylesheet, the pointer and the keyboard listened for, the
+  tool column, the dock, the picker, the element editor, the preferences card,
+  the control reference, the popup, the flyout and the two questions a canvas
+  asks - and a handle to open it, drive one frame of it, hear what it did, and
+  take every bit of it back off the page. A game writes no handler, no element
+  and no style of its own.
+- The ids and the ARIA labels are the ones the page this was lifted out of had,
+  unchanged, so a page that styled or tested one of them by id still finds it.
+- The styles with them: 158 rules, in the order that page had them, because a
+  stylesheet is a sequence - fourteen of them hold every answer in the dock to a
+  32 pixel floor for a fingertip, and four of those only work because they are
+  declared below the rule they override. Every colour, the typeface and the two
+  figures the column and the dock are built on are custom properties standing at
+  the value they had, so a game puts its own on `:root` and the whole of the
+  builder follows.
+- Twenty-two more rows of what a game supplies, every one with a default: where
+  the markup goes, whether the sheet is inserted, the window the builder
+  listens on, when its surfaces come off for a picture, whether it may open at
+  all, which world the game is holding, what the air over a canvas goes back to,
+  the four storage names, the model reader, and the two marks a stepped row is
+  drawn between.
+- What the browser keeps between sessions that is too large for a key and a
+  value: the models somebody loaded and the one world the builder last kept, in
+  a database whose name, version and two stores a game may pass its own of - so
+  a game that already kept models under a name of its own keeps them.
+- The one world a file brought, kept as its own text under a key a game may
+  pass, and read back through the format's own reader every time rather than
+  trusted for having been kept.
+- The keyboard is the builder's while it is on the screen, read in the capture
+  phase, and a key it took is kept from a game's own listeners. Its three
+  screens are modal over each other in one order: the preferences over whichever
+  opened them, the element editor on its own, and a session over everything.
+- A view check in `tools/`, not run by the suite and the companion of the
+  drawing check: it serves the repository, mounts the builder over a real
+  renderer in a headless browser, and works it the way a hand would - open the
+  picker, start a canvas, choose a tool by a click and by its key, press on the
+  ground, draw a stroke, step the history back, move the view by every press the
+  gesture table names, save a world, and dispose.
 
 ### Fixed
 
@@ -265,3 +306,6 @@ file. The format is based on
   of comment that expires, so both notes were read again and both are true now.
 - An import of the rain box that was never read, in the layer that draws the
   rain. It did not come across.
+- The gear that opens the builder's preferences was written out as a toggle
+  that is off, which reads out as a switch rather than as a button that opens a
+  screen. It is a button here.

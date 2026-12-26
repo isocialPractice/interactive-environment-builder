@@ -1,0 +1,432 @@
+/**
+ * The builder, built - the whole of what `mountBuilder` does, with the model
+ * reader handed in.
+ *
+ * It makes the markup, puts the stylesheet on the page, builds the session,
+ * wires every surface of this layer to every other, listens for the pointer and
+ * the keyboard, and hands back a handle: open it, close it, drive one frame of
+ * it, listen for what it did, and dispose of it. A game writes no handler, no
+ * element and no style of its own.
+ *
+ * **It names no renderer**, which is why `models` is a required option here and
+ * a defaulted one on `mountBuilder`: the package's own reader is
+ * `js/asset-loader.js`, which names the renderer a game supplies, so a module
+ * that imported it could not be loaded in a plain runtime with nothing
+ * installed. `js/view/mount.js` is the twenty lines that supply it; everything
+ * else is here, and is driven in full by `test/builder.test.js`.
+ *
+ * Everything the package asks of a game is a row of `docs/host.md`, and every
+ * row that can have a default has one: the smallest game that can open the
+ * builder passes the renderer, the scene, the camera, a drawn world and the
+ * model reader `mountBuilder` fills in for it.
+ */
+
+import { PanelView } from './panel-view.js';
+import { ListView, followPointers, forgetPointer } from './list-view.js';
+import { buildMarkup, insertStylesheet } from './markup.js';
+import { CARD_ENTRY } from '../build-picker.js';
+import {
+    AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP, TOOL_KEYS_GROUP, BUILDER_END_GROUP,
+    BUILDER_SETTINGS_FROM_BUILDER
+} from '../builder-settings.js';
+import { BUILD_FROM_TITLE, buildModeShowing, buildModeDrawing, buildModePicking } from '../build-mode.js';
+import { createViewSession, tell, groundAt, heldEnvironment, BUILDER_EVENTS } from './session.js';
+import { workingVectors } from './projection.js';
+import {
+    trackCanvasCamera, redrawCanvas, releaseCanvasView, startCanvas, canvasCursor
+} from './canvas.js';
+import { drawBuildOverlay } from './overlay.js';
+import { listenForPointer } from './pointer.js';
+import { listenForKeys } from './keys.js';
+import {
+    syncDock, currentDraftHolder, draftKept, onDockStep, onDockType, onDockNudge, onDockAction,
+    onDockFold, onDockShape, onDockColor, onDockDropper, onDockText, onDockBar,
+    onOutlinerPick, onOutlinerName, onOutlinerBox
+} from './dock.js';
+import { drawPalette, drawFlyout, onPaletteClick } from './palette.js';
+import {
+    redrawPicker, onPickerPointer, openBuilder, leaveBuilder, requestLeaveBuilder,
+    confirmOpened, onConfirmKey, onConfirmPointer, answerBuildConfirm, saveBuiltWorld,
+    openBuilderSettingsPanel, closeBuilderSettingsPanel, applyBuilderSettings,
+    onBuilderSettingsPointer, builderKeys,
+    redrawEditor, openEditorPanel, syncEditor, onEditorKey, onEditorPointer, applyEditor,
+    drawHeldWorld, drawBuildHelp, onBuildHelpClick
+} from './panels.js';
+import { syncOverlays } from './screen.js';
+import {
+    restoreAssets, syncKeptWorld, assetStepChanged, loadAssetFromBuilder, addAssetFromBuilder,
+    cancelAssetFromBuilder, removeAssetFromBuilder, removeAsset, saveEnvironmentFromBuilder,
+    loadEnvironmentFromBuilder, loadStarterFromBuilder, loadIntoCanvas, readStarterWorlds,
+    loadStarter, adoptLoadedWorld, chooseEnvironmentFile, writeEnvironment, saveOutcome
+} from './files.js';
+import { readLoadedWorld } from '../loaded-world.js';
+import { closeEditor, playedStartPoint } from '../element-editor.js';
+import { startAltitudeFeet } from '../start-point.js';
+import { CONFIRM_STAY } from '../build-mode.js';
+
+/** The five a game cannot be answered for, each named in `docs/host.md`. */
+export const BUILDER_NEEDS = Object.freeze(['renderer', 'scene', 'camera', 'world', 'models']);
+
+/**
+ * Builds the builder on a page.
+ *
+ * @param {object} options every row of `docs/host.md`. The five with no default
+ *   are `BUILDER_NEEDS`: the renderer, the scene, the camera, the drawn world
+ *   `drawWorld` hands back, and the model reader - which `mountBuilder` fills
+ *   in with the package's own.
+ * @returns {object} the handle described at the foot of this file.
+ */
+export function createBuilder(options = {}) {
+    for (const name of BUILDER_NEEDS) {
+        if (options[name] == null) throw new TypeError(`the builder needs a ${name}: see docs/host.md`);
+    }
+
+    const elements = buildMarkup(options.container ?? null);
+    const view = createViewSession({ ...options, elements });
+
+    view.vectors = workingVectors(view.camera);
+    view.overlayContext = elements.buildOverlay.getContext('2d');
+    view.loadedWorld = readLoadedWorld(view.storage, { key: view.loadedWorldKey, formats: view.formats });
+
+    wireCalls(view);
+    makeRenderers(view);
+
+    if (options.stylesheet !== false) {
+        view.letGo.push(insertStylesheet(options.stylesheet === true || options.stylesheet == null
+            ? undefined
+            : options.stylesheet));
+    }
+
+    // The palette, the flyout and the control list are drawn once rather than
+    // every frame: which tools there are does not change while the page is
+    // open, and which one is live is marked on them by the screen.
+    drawPalette(view);
+    drawFlyout(view);
+    drawBuildHelp(view);
+    applyBuilderSettings(view);
+
+    view.letGo.push(listenForPointer(view));
+    view.letGo.push(listenForKeys(view));
+    view.letGo.push(listenForPanels(view));
+
+    syncOverlays(view);
+
+    return makeHandle(view, elements);
+}
+
+/**
+ * What each surface asks of the others, handed over here.
+ *
+ * Written as calls rather than as imports so this layer has no ring in it,
+ * which `tools/check-boundary.mjs` is what holds. See the note at the top of
+ * `js/view/session.js`.
+ */
+function wireCalls(view) {
+    view.emit = (name, detail = null) => tell(view, name, detail);
+    view.syncOverlays = () => syncOverlays(view);
+    view.syncDock = (canvas) => syncDock(view, canvas);
+    view.redrawCanvas = () => redrawCanvas(view);
+    view.redrawEditor = () => redrawEditor(view);
+    view.redrawPicker = () => redrawPicker(view);
+    view.drawPalette = (built) => drawPalette(view, built);
+    view.drawBuildHelp = () => drawBuildHelp(view);
+    view.confirmOpened = () => confirmOpened(view);
+    view.onConfirmKey = (e) => onConfirmKey(view, e);
+    view.draftKept = () => draftKept(view);
+    view.currentDraftHolder = () => currentDraftHolder(view);
+    view.requestLeaveBuilder = () => requestLeaveBuilder(view);
+    view.leaveBuilder = (kept) => leaveBuilder(view, kept);
+    view.releaseCanvasView = () => releaseCanvasView(view);
+    view.onPaletteClick = (id) => onPaletteClick(view, id);
+    view.openBuilderSettingsPanel = (from) => openBuilderSettingsPanel(view, from);
+    view.closeBuilderSettingsPanel = () => closeBuilderSettingsPanel(view);
+    view.applyEditor = (redraw) => applyEditor(view, redraw);
+    view.saveBuiltWorld = (environment, placements, world, play) =>
+        saveBuiltWorld(view, environment, placements, world, play);
+    view.syncKeptWorld = () => syncKeptWorld(view);
+    view.assetStepChanged = (config) => assetStepChanged(view, config);
+    view.loadAssetFromBuilder = () => loadAssetFromBuilder(view);
+    view.addAssetFromBuilder = () => addAssetFromBuilder(view);
+    view.cancelAssetFromBuilder = () => cancelAssetFromBuilder(view);
+    view.removeAssetFromBuilder = () => removeAssetFromBuilder(view);
+    view.removeAsset = (id) => removeAsset(view, id);
+    view.saveEnvironmentFromBuilder = () => saveEnvironmentFromBuilder(view);
+    view.loadEnvironmentFromBuilder = () => loadEnvironmentFromBuilder(view);
+    view.loadStarterFromBuilder = () => loadStarterFromBuilder(view);
+    view.loadIntoCanvas = (starter) => loadIntoCanvas(view, starter);
+}
+
+/**
+ * The renderers: the dock's own, and the lists every panel's rows are drawn
+ * with.
+ *
+ * The picker is two lists under one cursor - the canvases as cards in two
+ * columns, and `START` and `BACK` beneath them - and the builder's settings are
+ * five, one to each heading. Both are walked as the one list the cursor already
+ * treats them as, which is what `followPointers` is for.
+ */
+function makeRenderers(view) {
+    view.dockView = new PanelView(view.elements.dock, {
+        onStep:    (entry, step, coarse) => onDockStep(view, entry, step, coarse),
+        onType:    (entry, figure, field) => onDockType(view, entry, figure, field),
+        onNudge:   (id, sign) => onDockNudge(view, id, sign),
+        onAction:  (id) => onDockAction(view, id),
+        onFold:    (id) => onDockFold(view, id),
+        onShape:   (id) => onDockShape(view, id),
+        onColor:   (entry, rgb) => onDockColor(view, entry, rgb),
+        onDropper: (entry) => onDockDropper(view, entry),
+        onText:    (id, text) => onDockText(view, id, text),
+        onBar:     (id) => onDockBar(view, id),
+        onOutlinerPick: (index, press) => onOutlinerPick(view, index, press),
+        onOutlinerName: (index, text) => onOutlinerName(view, index, text),
+        onOutlinerBox:  (index, field) => onOutlinerBox(view, index, field),
+        marks: view.optionMarks
+    });
+
+    view.lists.editor = new ListView(view.elements.editorMenu, view.editorState);
+    view.lists.editor.followPointer((index, choose, step) => onEditorPointer(view, index, choose, step));
+
+    view.lists.pickerCards = new ListView(
+        view.elements.pickerCards, view.pickerState, entry => entry.kind === CARD_ENTRY
+    );
+    view.lists.pickerActions = new ListView(
+        view.elements.pickerActions, view.pickerState, entry => entry.kind !== CARD_ENTRY
+    );
+    followPointers(
+        [view.lists.pickerCards, view.lists.pickerActions],
+        (index, choose) => onPickerPointer(view, index, choose)
+    );
+
+    const inGroup = (group) => (entry) => entry.group === group;
+    view.lists.builderSettings = [
+        new ListView(view.elements.settingsAuto, view.builderSettingsListState, inGroup(AUTO_ACCEPT_GROUP)),
+        new ListView(view.elements.settingsView, view.builderSettingsListState, inGroup(VIEW_GROUP)),
+        new ListView(view.elements.settingsSnap, view.builderSettingsListState, inGroup(SNAPPING_GROUP)),
+        new ListView(view.elements.settingsKeys, view.builderSettingsListState, inGroup(TOOL_KEYS_GROUP)),
+        new ListView(view.elements.settingsEnd, view.builderSettingsListState, inGroup(BUILDER_END_GROUP))
+    ];
+    followPointers(view.lists.builderSettings,
+        (index, choose, step) => onBuilderSettingsPointer(view, index, choose, step));
+
+    view.lists.confirm = new ListView(view.elements.confirmMenu, view.confirmState);
+    view.lists.confirm.followPointer((index, choose) => onConfirmPointer(view, index, choose));
+}
+
+/**
+ * The listeners the panels want that are not the pointer's or the keyboard's:
+ * the control list collapsing, and a press on the layer behind a confirm
+ * calling the question off, the way Escape does.
+ */
+function listenForPanels(view) {
+    const off = [];
+    const on = (target, name, handler) => {
+        target.addEventListener(name, handler);
+        off.push(() => target.removeEventListener(name, handler));
+    };
+
+    on(view.elements.buildHelp, 'click', () => onBuildHelpClick(view));
+    on(view.elements.confirm, 'click', (e) => {
+        if (e.target === view.elements.confirm) answerBuildConfirm(view, CONFIRM_STAY);
+    });
+
+    return () => { for (const stop of off) stop(); };
+}
+
+/**
+ * The handle a game is given.
+ *
+ * Two mounts on one page share no state: every field of the session is made
+ * here, every element is made inside the container this mount was given, and
+ * `dispose` takes off exactly what this mount put on.
+ */
+function makeHandle(view, elements) {
+    let disposed = false;
+
+    const handle = {
+        /** Opens the builder, on its picker or on the world it last kept. */
+        open(from = BUILD_FROM_TITLE) {
+            const opened = openBuilder(view, from);
+            if (opened) {
+                syncOverlays(view);
+                view.emit('opened', { from, canvas: buildModeDrawing(view.builder) });
+            }
+            return opened;
+        },
+
+        /** Closes it, keeping nothing that was not already kept. */
+        close() {
+            if (!buildModeShowing(view.builder)) return false;
+            leaveBuilder(view);
+            syncOverlays(view);
+            return true;
+        },
+
+        /** Whether the builder is on the screen at all. */
+        get showing() { return buildModeShowing(view.builder); },
+        /** Whether it is on a canvas, rather than on the picker. */
+        get canvas() { return buildModeDrawing(view.builder); },
+        /** Whether it is on the picker. */
+        get picking() { return buildModePicking(view.builder); },
+
+        /**
+         * One frame: the keys held down move the view, the camera is stood
+         * where the orbit says, the hover is read again, and the outlines are
+         * drawn over the scene.
+         *
+         * `elapsed` is how long the last frame took, in seconds. Called after
+         * the game has rendered its own frame, so the outlines are drawn over
+         * the picture they belong to. Off a canvas it clears the overlay once
+         * and does nothing else.
+         */
+        update(elapsed = 0) {
+            if (buildModeDrawing(view.builder)) trackCanvasCamera(view, elapsed);
+            drawBuildOverlay(view);
+        },
+
+        /** The overlay resized with the window, which is the one size it holds. */
+        resize() {
+            drawBuildOverlay(view);
+        },
+
+        /** Listens for one of `opened`, `closed`, `saved` and `left`. */
+        on(name, listener) {
+            view.listeners.get(name)?.add(listener);
+            return handle;
+        },
+
+        /** Stops listening. */
+        off(name, listener) {
+            view.listeners.get(name)?.delete(listener);
+            return handle;
+        },
+
+        /** The events a game may listen for. */
+        events: BUILDER_EVENTS,
+
+        /** Opens the builder's own settings from a game's own settings screen. */
+        openSettings(from = BUILDER_SETTINGS_FROM_BUILDER) {
+            const opened = openBuilderSettingsPanel(view, from);
+            if (opened) syncOverlays(view);
+            return opened;
+        },
+
+        /** Closes them again, back to whichever screen opened them. */
+        closeSettings() {
+            const from = closeBuilderSettingsPanel(view);
+            syncOverlays(view);
+            return from;
+        },
+
+        /**
+         * The element editor: the panel that lists a world's elements and moves
+         * their declared ranges, which a game opens from its own menu.
+         */
+        editor: {
+            open() {
+                openEditorPanel(view);
+                syncOverlays(view);
+            },
+            close() {
+                closeEditor(view.editor);
+                syncOverlays(view);
+            },
+            /** Puts it on the world the game is now holding. */
+            sync() { return syncEditor(view); },
+            /** A key, and the pointer, for a game that draws it on its own screen. */
+            key(e) { return onEditorKey(view, e); },
+            pointer(index, choose, step) { return onEditorPointer(view, index, choose, step); }
+        },
+
+        /**
+         * The models the browser kept and the world the builder last kept, read
+         * back once the page is up. A game calls it when it is ready for them;
+         * nothing here calls it, because a game may want its own screen up
+         * first.
+         */
+        restore() { return restoreAssets(view); },
+
+        /** The worlds the game ships, fetched from its folder's own list. */
+        starters() { return readStarterWorlds(view); },
+
+        /** One of those worlds fetched and read, for a game's own list of them. */
+        starter(row) { return loadStarter(view, row); },
+
+        /** A world chosen from the browser's own open dialogue, read. */
+        chooseFile() { return chooseEnvironmentFile(view); },
+
+        /** A world written to a file, and what the save came to. */
+        async save(world, name) { return saveOutcome(await writeEnvironment(view, world, name)); },
+
+        /** A world a file brought made the one the browser holds. */
+        adopt(loaded) { return adoptLoadedWorld(view, loaded); },
+
+        /**
+         * A world a file brought put on the editor as the build it is, so the
+         * game is played over it and its rows are the ones the element editor
+         * lists. The world the browser holds is `adopt`; this is the editor's
+         * half of it, and a game calls both.
+         */
+        hold(loaded) {
+            const world = loaded?.world;
+            if (!world) return false;
+            saveBuiltWorld(view, world.environment, world.placements, world.world, world);
+            return true;
+        },
+
+        /**
+         * How high above the sea a world's start point opens, in feet - the one
+         * reading of a start point that cannot be worked out without the ground
+         * under it, which is why it is here and not in `js/start-point.js`.
+         */
+        startAltitudeFeet() {
+            return startAltitudeFeet(playedStartPoint(view.editor, heldEnvironment(view, view.editor.environmentId)),
+                groundAt(view));
+        },
+
+        /** The world the editor is holding, laid again as the grid a game plays over. */
+        draw() { return drawHeldWorld(view); },
+
+        /** The keys a canvas reaches a tool on, for a game drawing one help list. */
+        keys() { return builderKeys(view); },
+
+        /** A canvas opened directly, for a game with its own way in. */
+        openCanvas(environmentId) {
+            const opened = startCanvas(view, environmentId);
+            if (opened) syncOverlays(view);
+            return opened;
+        },
+
+        /** What the mount made, for a game that wants to style or test one by id. */
+        elements,
+
+        /** What it holds, for a game that reads the session through the entry's own names. */
+        session: view,
+
+        /**
+         * Takes the builder off the page: every listener, every element and the
+         * stylesheet - and the camera the game had put back, if the builder was
+         * on a canvas when it was asked.
+         */
+        dispose() {
+            if (disposed) return false;
+            disposed = true;
+            if (buildModeDrawing(view.builder)) {
+                view.world.setCanvas(false);
+                releaseCanvasView(view);
+            }
+            for (const stop of view.letGo) stop();
+            view.letGo.length = 0;
+            forgetPointer();
+            view.renderer.domElement.style.cursor = '';
+            view.renderer.domElement.style.touchAction = '';
+            elements.remove();
+            for (const set of view.listeners.values()) set.clear();
+            return true;
+        }
+    };
+
+    return handle;
+}
+
+/** What a canvas's cursor now is, for a game that draws one of its own. */
+export { canvasCursor };

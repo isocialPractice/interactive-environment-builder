@@ -11,6 +11,8 @@
     ".": "./js/index.js",
     "./environment": "./js/environment/index.js",
     "./drawing": "./js/world-view.js",
+    "./mount": "./js/view/mount.js",
+    "./css/builder.css": "./css/builder.css",
     "./schemas/environment.schema.json": "./schemas/environment.schema.json"
   },
   "peerDependencies": {
@@ -23,6 +25,7 @@
   },
   "files": [
     "js/",
+    "css/",
     "assets/",
     "schemas/",
     "LICENSE",

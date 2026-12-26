@@ -317,9 +317,12 @@ were decided by hand from what they do. One row reads against its own name on
 purpose: `builderReady` asks whether a run is in progress, which is the game's
 answer about whether the builder may open at all, so it stays.
 
-Phase 14 is the phase that carries this table out. It splits what moves by
-surface into modules of a readable size under `js/view/`, never one file the
-size of the original.
+Phase 14 carried this table out. What moves is split by surface into modules of
+a readable size under `js/view/` - twenty of them, the largest 630 lines against
+the original's 6,872 - and every one of the calls the one class made through
+`this` is written down rather than imported, which is
+[reading 32](#what-the-source-said-that-the-plan-did-not). Where each method
+landed is one row of `port-map.json` each, by name.
 
 | Method | Lines | Side | What stays, or what it needs from the host |
 | --- | ---: | --- | --- |
@@ -847,7 +850,7 @@ exercised in Node; the six that do name it are read as text by
 
 ## What the source said that the plan did not
 
-Thirty-one readings changed a row above from what the first pass of this port
+Thirty-five readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again. The count was written `twenty-two` from Phase 10 to Phase 12 and was
 three short for two of those phases: the number is counted off the list now
@@ -1221,6 +1224,54 @@ rather than carried on.
     general reading: **a phase that closes a deferred case re-reads every note
     in the file it is editing**, because a note naming a phase number is the
     one kind of comment that expires.
+32. **A layer split into modules needs the calls written down, or it is a
+    ring.** The host's builder is one class of 241 methods, and every one of
+    them reaches the rest through `this`. Split by surface - which this page's
+    method table asks for, so no file is the size of the original - those
+    reaches become imports, and the dock draws the ground, the ground draws the
+    overlays and the overlays read the dock: a ring, which
+    `tools/check-boundary.mjs` refuses. The answer is that each surface knows
+    only what it is handed: `js/view/session.js` carries the calls as plain
+    properties and `js/view/builder.js` fills them in, which is the same reading
+    the one class had, written down. Twenty-three of them, each named in
+    `wireCalls`. The alternative - one file - is the thing the table was written
+    to avoid.
+33. **The whole layer loads where nothing is installed, bar twenty lines.**
+    [Reading 30](#what-the-source-said-that-the-plan-did-not) said the drawing
+    cannot be imported by the suite because six of its modules name the
+    renderer, so what the suite holds is their text. The view layer looked like
+    the same case - it is the layer closest to a game, and the two things the
+    host asked a renderer for are a `Raycaster` and a `Vector3`. Both turn out
+    to be reachable without an import: a camera a game hands over has a
+    `position`, and `position.clone()` is a vector of whatever kind that
+    camera's own library makes. `js/view/projection.js` is the whole of that,
+    and the arithmetic inside it is the library's own. What is left is the model
+    reader, which really does name `three`, and it is reached through
+    `view.models` rather than through an import - so `js/view/mount.js` is twenty
+    lines that fill it in and every other module of the layer is imported and
+    driven in the suite. The general reading: **ask what a renderer is actually
+    being asked for before concluding a layer cannot be loaded without one.**
+34. **A sheet resolves an address against itself and a page resolves one
+    against the page, so one folder of art cannot be named in both.** Six rules
+    of the host's stylesheet name a canvas's picture, as
+    `url('assets/builder/thumb-highlands.png')`, which the page resolves against
+    itself. Every mark the code draws is named the same way, by `BUILDER_ART`,
+    which an `<img>` resolves against the page too - so in the host the two
+    agree. In a package the sheet is at `css/builder.css` and the art beside
+    `js/`, so a sheet naming the folder would resolve it against `css/` and a
+    game pointing the art elsewhere would have had to move both. The six rules
+    are not here: `cardThumbnail` writes the picture onto the card, which is
+    where the one folder is already named. What stays in the sheet is where the
+    picture is drawn and how big, which is layout.
+35. **Source order is a fact about a stylesheet, so the rules come across in
+    it.** The obvious shape for 158 rules lifted out of a page is to group them
+    by the surface they style. The `@media (pointer: coarse)` block forbids it:
+    four of its fourteen floors only work because they are declared below the
+    rule they override, two rules of one specificity being decided by which came
+    last. So `css/builder.css` is in the order the host's sheet had it, down to
+    the four at-rules standing where they stood, and the one thing added is the
+    custom properties at the top. The general reading: **a stylesheet is a
+    sequence and not a set.**
 
 
 ## What this page does not decide

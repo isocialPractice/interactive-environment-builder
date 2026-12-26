@@ -52,6 +52,18 @@ its context survives being archived.
       carries twenty-eight readings and both cut rows, and the host page carries
       all six filled rows.
   - From: version.control = null
+- [ ] Verify the site's own pages deployed with the browser layer: the home
+      page should read `pass 1406` and its entry table should carry five rows,
+      `/mount` and `/css/builder.css` among them. The boundary page should carry
+      thirty-five readings - the four Phase 14 added are a layer split into
+      modules needing its calls written down, the whole layer loading where
+      nothing is installed bar twenty lines, one folder of art that cannot be
+      named in both a sheet and a page, and a stylesheet being a sequence rather
+      than a set - and its method table's note should say the table was carried
+      out rather than that Phase 14 will. The host page should carry the one
+      call and the handle's own table under it, and every row but the five that
+      wait on Phases 15, 16 and 17 should read Done.
+  - From: version.control = null
 - [ ] Verify the site's own pages deployed with the drawing: the home page
       should read `pass 1297` and its entry table should carry a third row,
       `/drawing`. The boundary page should carry thirty-one readings - the three

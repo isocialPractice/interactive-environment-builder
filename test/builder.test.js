@@ -1,0 +1,758 @@
+/**
+ * The builder, mounted and driven.
+ *
+ * Every surface of the view layer wired to every other, on a standing-in page,
+ * against a standing-in renderer and a standing-in drawn world. What it holds
+ * is the half of the host's own `page.test.js` that is about the builder rather
+ * than its game: that the surfaces are on the screen for a canvas and for
+ * nothing else, that a tile and its key choose the same tool, that a press on
+ * the ground reaches the session, that the keyboard is routed to the right
+ * screen, that a world saved comes out as a file, and that a dispose leaves the
+ * page as it was found.
+ *
+ * What it is **not** is a browser. A real pointer, a real canvas and a real
+ * stylesheet are `tools/view-check.mjs`'s, which drives the same mount in a
+ * headless browser against the real renderer.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createBuilder, BUILDER_NEEDS } from '../js/view/builder.js';
+import { forgetPointer } from '../js/view/list-view.js';
+import {
+    buildModeShowing, buildModeDrawing, buildModePicking, buildModeTool, buildDraft,
+    BUILD_FROM_TITLE, canUndoBuild, sessionWorld
+} from '../js/build-mode.js';
+import { SELECT_TOOL, ACCEPT_TOOL, BUILT_TOOLS, paletteTools, toolKey } from '../js/build-tools.js';
+import { PICKER_START_ID } from '../js/build-picker.js';
+import { DOCK_ACCEPT } from '../js/build-panel.js';
+import { onDockAction } from '../js/view/dock.js';
+import { builderSettingsShowing, CAMERA_SPEED_OPTION } from '../js/builder-settings.js';
+import { editorShowing } from '../js/element-editor.js';
+import { DEFAULT_FOV } from '../js/build-camera.js';
+import { vehicleRegistry } from '../js/vehicles.js';
+import { withPage, withPageAsync, element, box } from './fixtures/page.js';
+
+// --- What a game hands over -------------------------------------------------
+
+/** A vector of the shape the renderer's is, which is all the projection asks of one. */
+function vector(x = 0, y = 0, z = 0) {
+    const self = {
+        x, y, z,
+        set(nx, ny, nz) { self.x = nx; self.y = ny; self.z = nz; return self; },
+        clone() { return vector(self.x, self.y, self.z); },
+        sub(other) { return self.set(self.x - other.x, self.y - other.y, self.z - other.z); },
+        normalize() {
+            const reach = Math.hypot(self.x, self.y, self.z) || 1;
+            return self.set(self.x / reach, self.y / reach, self.z / reach);
+        },
+        distanceTo(other) { return Math.hypot(self.x - other.x, self.y - other.y, self.z - other.z); },
+        project() { return self.set(0, 0, 0); },
+        unproject() {
+            // Straight down at the middle of the canvas, whatever the pointer
+            // says: enough for a pick to land on the ground every time, which
+            // is what every gesture below needs of it.
+            return self.set(0, 0, 0);
+        },
+        setFromMatrixPosition(matrix) { return self.set(matrix.x, matrix.y, matrix.z); }
+    };
+    return self;
+}
+
+/** A camera of the shape a game hands over. */
+function stubCamera() {
+    return {
+        position: vector(0, 4000, 0),
+        up: vector(0, 1, 0),
+        matrixWorld: { x: 0, y: 4000, z: 0 },
+        near: 10, far: 20000, fov: 70,
+        lookAt() { this.lookedAt = true; },
+        updateProjectionMatrix() { this.projections = (this.projections ?? 0) + 1; },
+        updateMatrixWorld() { this.matrices = (this.matrices ?? 0) + 1; }
+    };
+}
+
+/** The ground a canvas is drawn on, as `drawWorld` hands it over. */
+function stubTerrain(size = 8192) {
+    const field = {
+        size, step: 64, stride: 5, count: 25, originX: 0, originZ: 0,
+        height: new Array(25).fill(100)
+    };
+    return {
+        size,
+        canvas: false,
+        drawn: 0,
+        setCanvas(on) { this.canvas = on; return true; },
+        setEnvironment() { this.drawn++; return true; },
+        tileAt() { return { field }; },
+        getTerrainHeightAt() { return 100; },
+        getGroundColorAt() { return [120, 140, 90]; },
+        getBounds() { return { x: size, z: size }; },
+        redrawObjects() { this.redrew = (this.redrew ?? 0) + 1; },
+        openingStrip() { return null; },
+        focusOn() { return false; },
+        release() {}
+    };
+}
+
+/** The handle `drawWorld` hands back, as far as the builder reads it. */
+function stubWorld() {
+    const terrain = stubTerrain();
+    return {
+        terrain,
+        sky: { density: 1, setFogDensity(scale) { this.density = scale; } },
+        weather: {},
+        get canvas() { return terrain.canvas; },
+        setCanvas(on) { return terrain.setCanvas(on); },
+        setWorld(id, world) { this.last = { id, world }; return terrain.setEnvironment(id, world); },
+        setConditions(named) { this.conditions = named; return named; },
+        focusOn() { return false; },
+        update() { return {}; },
+        dispose() { this.disposed = true; }
+    };
+}
+
+/** A model reader that reads nothing, for a mount whose cases never load one. */
+const MODELS = Object.freeze({
+    AssetRefused: class AssetRefused extends Error {},
+    readModel: async () => ({ object: {}, raw: {}, triangles: 0 }),
+    placedModel: () => ({ position: { set() {} } }),
+    registerAsset: async () => {},
+    keepModel: () => {},
+    forgetModel: () => {},
+    hasAssetModel: () => false,
+    assetModel: () => null
+});
+
+/** A storage of the shape the browser's is. */
+function storage(held = {}) {
+    return {
+        held,
+        getItem: (key) => (Object.hasOwn(held, key) ? held[key] : null),
+        setItem(key, value) { held[key] = String(value); }
+    };
+}
+
+/**
+ * The builder mounted inside a container of its own, with everything a game
+ * supplies standing in.
+ */
+function mounted(shim, options = {}) {
+    const container = shim.document.createElement('div');
+    shim.body.append(container);
+    const renderer = { domElement: element('canvas') };
+    renderer.domElement.box = box({ width: 640, height: 400 });
+    renderer.domElement.setPointerCapture = function (id) { this.captured = id; };
+    renderer.domElement.releasePointerCapture = function () { this.captured = null; };
+    renderer.domElement.hasPointerCapture = function (id) { return this.captured === id; };
+
+    const camera = stubCamera();
+    const world = stubWorld();
+    const handle = createBuilder({
+        container, renderer, camera, world, models: MODELS, win: shim.win,
+        scene: { add() {}, remove() {} },
+        storage: storage(),
+        ...options
+    });
+    // The overlay is a canvas, which the stub has no 2D context for until it is
+    // asked: the mount asked once, and this is the one it got.
+    return { container, renderer, camera, world, handle };
+}
+
+/** A pointer event of the shape the page raises, with everything a handler reads. */
+function press(over = {}) {
+    return {
+        pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse', pressure: 0.5,
+        clientX: 320, clientY: 200,
+        shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+        type: 'pointerdown', preventDefault() { this.prevented = true; },
+        ...over
+    };
+}
+
+/** A key event of the same shape. */
+function key(code, over = {}) {
+    return {
+        code, repeat: false, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+        target: null, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; },
+        ...over
+    };
+}
+
+/** The builder opened straight onto a canvas, which is where most of the cases start. */
+function onCanvas(shim, options = {}) {
+    const made = mounted(shim, options);
+    made.handle.open(BUILD_FROM_TITLE);
+    made.handle.openCanvas('highlands');
+    assert.equal(buildModeDrawing(made.handle.session.builder), true, 'a canvas is open');
+    return made;
+}
+
+function clear() {
+    forgetPointer();
+}
+
+// --- The mount ---------------------------------------------------------------
+
+test('the five a game cannot be answered for are asked for by name', () => {
+    withPage(() => {
+        for (const name of BUILDER_NEEDS) {
+            const options = Object.fromEntries(BUILDER_NEEDS.filter((each) => each !== name).map((each) => [each, {}]));
+            assert.throws(() => createBuilder(options), new RegExp(`needs a ${name}`),
+                `${name} has no default a package could invent`);
+        }
+        clear();
+    });
+});
+
+test('a mount puts the ten blocks on the page and draws the three surfaces that are drawn once', () => {
+    withPage((shim) => {
+        const { container, handle } = mounted(shim);
+
+        assert.ok(container.byId('build-palette'), 'the markup is inside the container the game gave');
+        assert.equal(shim.body.byId('build-palette'), container.byId('build-palette'));
+
+        const tiles = handle.elements.palette.children;
+        assert.equal(tiles[0].className, 'palette-fold', 'the chevrons across the head of the column');
+        assert.equal(tiles[1].className, 'palette-gear', 'and the gear beside them');
+        assert.deepEqual(
+            tiles.slice(2).map((tile) => tile.dataset.tool),
+            paletteTools(BUILT_TOOLS).map((tool) => tool.id),
+            'then a tile for every tool the list it was handed carries'
+        );
+
+        assert.ok(handle.elements.flyout.children.length > 0, 'the group\'s flyout is drawn with it');
+        assert.ok(handle.elements.buildHelpRows.children.length > 0, 'and the control reference');
+        clear();
+    });
+});
+
+test('the surfaces are shown for a canvas and for nothing else', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim);
+        const shown = (name) => handle.elements[name].style.display;
+
+        assert.equal(shown('palette'), 'none', 'nothing of the builder is drawn before it opens');
+        assert.equal(shown('picker'), 'none');
+        assert.equal(shown('buildOverlay'), 'none');
+
+        handle.open(BUILD_FROM_TITLE);
+        assert.equal(buildModePicking(handle.session.builder), true);
+        assert.equal(shown('picker'), 'block', 'the picker is the builder\'s first screen');
+        assert.equal(shown('palette'), 'none', 'and a canvas\'s own chrome waits for a canvas');
+        assert.equal(shown('buildHelp'), 'none');
+
+        handle.openCanvas('highlands');
+        assert.equal(shown('picker'), 'none');
+        assert.equal(shown('palette'), 'grid');
+        assert.equal(shown('buildHelp'), 'block');
+        assert.equal(shown('buildOverlay'), 'block');
+        assert.equal(shown('dock'), 'flex', 'and the dock, which the panel view draws');
+
+        handle.close();
+        assert.equal(shown('palette'), 'none', 'and the way out takes all of it off again');
+        assert.equal(shown('buildOverlay'), 'none');
+        clear();
+    });
+});
+
+test('a game taking a picture of its world takes every surface off', () => {
+    withPage((shim) => {
+        let hidden = false;
+        const { handle } = onCanvas(shim, { hidden: () => hidden });
+        assert.equal(handle.elements.palette.style.display, 'grid');
+
+        hidden = true;
+        handle.session.syncOverlays();
+        assert.equal(handle.elements.palette.style.display, 'none',
+            'a picture is the world with nothing over it');
+        assert.equal(handle.elements.buildOverlay.style.display, 'none');
+        clear();
+    });
+});
+
+// --- The canvas ---------------------------------------------------------------
+
+test('opening a canvas lays it as the one tile it is and holds the camera over it', () => {
+    withPage((shim) => {
+        const { camera, world, handle } = mounted(shim);
+        const had = { fov: camera.fov, far: camera.far };
+
+        handle.open(BUILD_FROM_TITLE);
+        handle.openCanvas('highlands');
+
+        assert.equal(world.terrain.canvas, true, 'one tile rather than the endless grid a game plays over');
+        assert.equal(world.last.id, 'highlands');
+        assert.equal(world.last.world.strip, false, 'and no strip on it: a canvas is what is being built');
+        assert.equal(camera.fov, DEFAULT_FOV, 'the builder\'s own field of view');
+        assert.ok(camera.far > had.far, 'and far enough to see the whole of a canvas');
+        assert.ok(world.sky.density < 1, 'with the air over it thinned, its four edges being what is built');
+
+        handle.close();
+        assert.equal(camera.fov, had.fov, 'and the way out puts back what the game had');
+        assert.equal(camera.far, had.far);
+        assert.equal(world.terrain.canvas, false);
+        clear();
+    });
+});
+
+test('a game whose world names conditions of its own puts those back rather than a density', () => {
+    withPage((shim) => {
+        let restored = 0;
+        const { world, handle } = onCanvas(shim, { restoreConditions: () => { restored++; } });
+        assert.equal(restored, 0);
+        handle.close();
+        assert.equal(restored, 1, 'the game\'s own conditions, not a figure this package chose');
+        assert.ok(world.sky.density < 1, 'which is why the density was left where the canvas put it');
+        clear();
+    });
+});
+
+// --- The tools ------------------------------------------------------------------
+
+test('a tile and its own key choose the same tool, through the one answer', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const session = handle.session;
+        const tile = (id) => handle.elements.palette.children.find((each) => each.dataset.tool === id);
+
+        const tool = paletteTools(BUILT_TOOLS).find((each) => each.id !== SELECT_TOOL && each.id !== ACCEPT_TOOL);
+        tile(tool.id).fire('click', { detail: 1, target: tile(tool.id) });
+        assert.equal(buildModeTool(session.builder), tool.id, 'the tile makes its tool the live one');
+        assert.equal(tile(tool.id).getAttribute('aria-pressed'), 'true', 'and the column says which is live');
+        assert.equal(tile(SELECT_TOOL).getAttribute('aria-pressed'), 'false');
+
+        shim.win.fire('keydown', key(toolKey(SELECT_TOOL)));
+        assert.equal(buildModeTool(session.builder), SELECT_TOOL,
+            'and a key reaches the tile\'s own answer, so the two can never choose differently');
+        clear();
+    });
+});
+
+test('a tile names the key it is on now, not the key it shipped on', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === SELECT_TOOL);
+        assert.match(tile.getAttribute('aria-label'), /\(/, 'the name, and the key after it');
+        assert.match(tile.title, /-/, 'with the hint after that');
+        clear();
+    });
+});
+
+test('the way out is one call, whichever of the three ways in asked for it', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const left = [];
+        handle.on('left', (detail) => left.push(detail));
+
+        const accept = handle.elements.palette.children.find((each) => each.dataset.tool === ACCEPT_TOOL);
+        accept.fire('click', { detail: 1 });
+        assert.equal(handle.elements.confirm.style.display, 'flex',
+            'the accept tile asks before it leaves, which is the whole of what it is for');
+        assert.equal(buildModeShowing(handle.session.builder), true);
+
+        // Escape asks the same question through the same call, rather than one
+        // of its own: the three ways out cannot come to differ.
+        handle.elements.confirm.fire('click', { target: handle.elements.confirm });
+        assert.equal(handle.elements.confirm.style.display, 'none', 'and a press behind it calls it off');
+
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(handle.elements.confirm.style.display, 'flex', 'Escape asks it again');
+        assert.deepEqual(left, [], 'and nothing has left yet');
+        clear();
+    });
+});
+
+// --- The pointer ----------------------------------------------------------------
+
+test('a press with a tool that drops reaches the ground and the ground is drawn again', () => {
+    withPage((shim) => {
+        const { renderer, world, handle } = onCanvas(shim);
+        const session = handle.session;
+
+        const tool = paletteTools(BUILT_TOOLS).find((each) => each.id === 'mountain');
+        assert.ok(tool, 'the tool the host drops at a click');
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === tool.id);
+        tile.fire('click', { detail: 1, target: tile });
+
+        const drawn = world.terrain.drawn;
+        renderer.domElement.fire('pointerdown', press());
+        assert.ok(buildDraft(session.builder), 'the edit is in hand');
+        assert.ok(world.terrain.drawn > drawn, 'and the ground is drawn with it on');
+        clear();
+    });
+});
+
+test('a press the camera takes is captured, and the release gives the pointer back', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim);
+        // Select's plain left press is an orbit that may yet be a click.
+        renderer.domElement.fire('pointerdown', press());
+        assert.ok(handle.session.canvasDrag, 'the drag is in hand');
+
+        renderer.domElement.fire('pointermove', press({ type: 'pointermove', clientX: 420, clientY: 260 }));
+        assert.equal(handle.session.canvasDrag.travelled, true, 'past what a click may travel, it is an orbit');
+        assert.equal(renderer.domElement.captured, 1);
+
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup' }));
+        assert.equal(handle.session.canvasDrag, null);
+        assert.equal(renderer.domElement.captured, null, 'and the pointer goes back');
+        clear();
+    });
+});
+
+test('the wheel over a canvas zooms the view and never the page', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim);
+        const away = handle.session.buildCamera.distance;
+        const wheel = { deltaY: -240, deltaMode: 0, clientX: 320, clientY: 200, preventDefault() { this.prevented = true; } };
+        renderer.domElement.fire('wheel', wheel);
+        assert.equal(wheel.prevented, true, 'the page is kept from scrolling under it');
+        assert.notEqual(handle.session.buildCamera.distance, away);
+        clear();
+    });
+});
+
+// --- The keyboard -----------------------------------------------------------------
+
+test('the keyboard reaches the builder\'s three screens in the order each is modal over the next', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const session = handle.session;
+
+        // A tool other than the one a key would choose, so the press below has
+        // something to have failed to change.
+        session.onPaletteClick('grass');
+        assert.equal(buildModeTool(session.builder), 'grass');
+
+        // The builder's own settings over the canvas: they take every key.
+        handle.openSettings();
+        assert.equal(builderSettingsShowing(session.builderSettings), true);
+        shim.win.fire('keydown', key(toolKey(SELECT_TOOL)));
+        assert.equal(buildModeTool(session.builder), 'grass',
+            'a tool key under a modal screen chooses nothing');
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(builderSettingsShowing(session.builderSettings), false, 'and Escape closes them');
+
+        // The element editor, which is the builder's panel a game opens itself.
+        handle.close();
+        handle.editor.open();
+        assert.equal(editorShowing(session.editor), true);
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(editorShowing(session.editor), false);
+        clear();
+    });
+});
+
+test('a key the builder took is kept from a game\'s own listeners, and one it did not is not', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim);
+
+        const closed = key('KeyQ');
+        shim.win.fire('keydown', closed);
+        assert.equal(closed.stopped, undefined, 'with the builder shut, every key is the game\'s');
+
+        handle.open(BUILD_FROM_TITLE);
+        const open = key('KeyQ');
+        shim.win.fire('keydown', open);
+        assert.equal(open.stopped, true, 'and on the screen it has the keyboard');
+        clear();
+    });
+});
+
+test('a figure being typed into the dock is the field\'s, and Escape gives the focus back', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const field = shim.document.createElement('input');
+        Object.setPrototypeOf(field, globalThis.HTMLInputElement.prototype);
+        handle.elements.dockFields.append(field);
+
+        const escape = key('Escape', { target: field });
+        shim.win.fire('keydown', escape);
+        assert.equal(field.focused, false, 'the innermost thing Escape can step out of');
+        assert.equal(buildModeShowing(handle.session.builder), true, 'and the builder is not left');
+        assert.equal(escape.stopped, true, 'the key never reaches anything else');
+        clear();
+    });
+});
+
+test('a held move key moves the view by the frame rather than by the key repeating', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const session = handle.session;
+
+        shim.win.fire('keydown', key('KeyW'));
+        assert.equal(session.buildKeys.has('KeyW'), true, 'held rather than acted on');
+        const was = { ...session.buildCamera.target };
+
+        handle.update(0.5);
+        assert.notDeepEqual({ ...session.buildCamera.target }, was, 'and the frame is what moves it');
+
+        shim.win.fire('keyup', key('KeyW'));
+        assert.equal(session.buildKeys.has('KeyW'), false);
+
+        shim.win.fire('keydown', key('KeyW'));
+        shim.win.fire('blur', {});
+        assert.equal(session.buildKeys.size, 0,
+            'and a window that lost the keys let go of them: a release behind another window never arrives');
+        clear();
+    });
+});
+
+test('the history steps back and forward off the whole combination', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim);
+        const session = handle.session;
+
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === 'mountain');
+        tile.fire('click', { detail: 1 });
+        renderer.domElement.fire('pointerdown', press());
+        // Settled through the dock's own answer, which is what commits an edit.
+        onDockAction(session, DOCK_ACCEPT.id);
+        assert.equal(canUndoBuild(session.builder), true, 'something to step back from');
+
+        const placed = session.builder.placements.length;
+        shim.win.fire('keydown', key('KeyZ', { ctrlKey: true }));
+        assert.equal(session.builder.placements.length, placed - 1, 'Ctrl+Z puts the world back as it was');
+        shim.win.fire('keydown', key('KeyY', { ctrlKey: true }));
+        assert.equal(session.builder.placements.length, placed, 'and Ctrl+Y brings it forward again');
+        clear();
+    });
+});
+
+// --- The panels -----------------------------------------------------------------
+
+test('the picker is two lists under one cursor, and START opens the card it is on', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim);
+        handle.open(BUILD_FROM_TITLE);
+
+        const cards = handle.elements.pickerCards.children;
+        const actions = handle.elements.pickerActions.children;
+        assert.ok(cards.length >= 2, 'a card for every canvas');
+        assert.deepEqual(actions.map((row) => row.dataset.entry).slice(0, 1), [PICKER_START_ID]);
+        for (const card of cards) {
+            assert.match(card.style.backgroundImage, /thumb-/, 'each headed by its own picture');
+        }
+
+        const start = actions.find((row) => row.dataset.entry === PICKER_START_ID);
+        start.box = box();
+        start.fire('click', { clientX: 5, clientY: 5 });
+        assert.equal(buildModeDrawing(handle.session.builder), true, 'and START opens a canvas');
+        clear();
+    });
+});
+
+test('the builder\'s own settings are five lists under one cursor, and a row moved reaches the session', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        handle.openSettings();
+
+        const rows = [
+            ...handle.elements.settingsAuto.children,
+            ...handle.elements.settingsView.children,
+            ...handle.elements.settingsSnap.children,
+            ...handle.elements.settingsKeys.children,
+            ...handle.elements.settingsEnd.children
+        ];
+        assert.ok(rows.length > 4, 'every group draws its own rows');
+        assert.equal(new Set(rows.map((row) => row.dataset.entry)).size, rows.length,
+            'and no row is drawn twice');
+
+        const speed = handle.session.buildCameraSpeed;
+        handle.session.builderSettingsListState.index = handle.session.builderSettings.entries
+            .findIndex((entry) => entry.id === CAMERA_SPEED_OPTION);
+        shim.win.fire('keydown', key('ArrowRight'));
+        assert.notEqual(handle.session.buildCameraSpeed, speed,
+            'a row stepped is handed to what it drives, from the next event on');
+        clear();
+    });
+});
+
+test('a confirm takes the focus and every key behind it', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim);
+        const session = handle.session;
+
+        // An edit in hand, then a press that would change tools: the question
+        // opens rather than the tool changing.
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === 'mountain');
+        tile.fire('click', { detail: 1, target: tile });
+        renderer.domElement.fire('pointerdown', press());
+        assert.ok(buildDraft(session.builder));
+
+        session.requestLeaveBuilder();
+        assert.equal(handle.elements.confirm.style.display, 'flex', 'the question is over the canvas');
+        assert.equal(handle.elements.confirmPanel.focused, true, 'with the focus, so Enter answers it');
+        assert.ok(handle.elements.confirmMenu.children.length >= 2, 'drawn on the buttons this question has');
+
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(handle.elements.confirm.style.display, 'none', 'and Escape calls it off');
+        assert.equal(buildModeShowing(session.builder), true, 'leaving the canvas where it was');
+        clear();
+    });
+});
+
+// --- Files ------------------------------------------------------------------------
+
+test('a world saved comes out as the file a game would write, under the name on the panel', async () => {
+    await withPageAsync(async (shim) => {
+        const { handle } = onCanvas(shim);
+
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === 'mountain');
+        tile.fire('click', { detail: 1 });
+        handle.session.renderer.domElement.fire('pointerdown', press());
+        onDockAction(handle.session, DOCK_ACCEPT.id);
+
+        const written = [];
+        globalThis.showSaveFilePicker = async ({ suggestedName, types }) => {
+            written.push({ suggestedName, types });
+            return {
+                name: suggestedName,
+                createWritable: async () => ({ write(text) { written.at(-1).text = text; }, close() {} })
+            };
+        };
+        try {
+            const outcome = await handle.save(sessionWorld(handle.session.builder), 'Sample Valley');
+            assert.equal(outcome.refused, false, outcome.text);
+            assert.match(written[0].suggestedName, /^sample-valley\.environment\.json$/,
+                'the package\'s own suffix, which a game may pass its own');
+            assert.match(written[0].text, /"format": "interactive-environment"/);
+        } finally {
+            delete globalThis.showSaveFilePicker;
+        }
+        clear();
+    });
+});
+
+test('a game passing its own format name, suffix and dialogue words gets all three', async () => {
+    await withPageAsync(async (shim) => {
+        const { handle } = onCanvas(shim, {
+            formatName: 'some-game.environment',
+            suffix: '.some-game.json',
+            description: 'Some game world'
+        });
+
+        const written = [];
+        globalThis.showSaveFilePicker = async ({ suggestedName, types }) => {
+            written.push({ suggestedName, types });
+            return {
+                name: suggestedName,
+                createWritable: async () => ({ write(text) { written.at(-1).text = text; }, close() {} })
+            };
+        };
+        try {
+            await handle.save(sessionWorld(handle.session.builder), 'Theirs');
+            assert.equal(written[0].suggestedName, 'theirs.some-game.json');
+            assert.equal(written[0].types[0].description, 'Some game world');
+            assert.match(written[0].text, /"format": "some-game\.environment"/);
+        } finally {
+            delete globalThis.showSaveFilePicker;
+        }
+        clear();
+    });
+});
+
+// --- The game's own seams -----------------------------------------------------------
+
+test('a game that says the builder may not open is not argued with', () => {
+    withPage((shim) => {
+        let may = false;
+        const { handle } = mounted(shim, { mayOpen: () => may });
+        assert.equal(handle.open(BUILD_FROM_TITLE), false);
+        assert.equal(buildModeShowing(handle.session.builder), false,
+            'a game with a run under way has nothing there for the editor to be editing');
+
+        may = true;
+        assert.equal(handle.open(BUILD_FROM_TITLE), true);
+        clear();
+    });
+});
+
+test('a game that registers vehicles is asked, and one that registers none still builds a world', () => {
+    withPage((shim) => {
+        const vehicles = vehicleRegistry([{ id: 'city-car', name: 'CITY CAR' }]);
+        const { handle } = onCanvas(shim, { vehicles });
+        assert.equal(handle.session.vehicles, vehicles);
+
+        const bare = onCanvas(shim);
+        assert.equal(bare.handle.session.vehicles, null);
+        assert.equal(buildModeDrawing(bare.handle.session.builder), true,
+            'its vehicle tile offers no card, and the world is still built');
+        clear();
+    });
+});
+
+test('a game is told what happened, and a listener that throws is the game\'s own problem', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const heard = [];
+        handle.on('left', () => { throw new Error('the game\'s own'); });
+        handle.on('left', (detail) => heard.push(detail));
+
+        assert.doesNotThrow(() => handle.close(), 'the builder goes on');
+        assert.equal(heard.length, 1, 'and everyone else is still told');
+
+        handle.off('left', heard.push);
+        assert.deepEqual([...handle.events], ['opened', 'closed', 'saved', 'left']);
+        clear();
+    });
+});
+
+// --- Two mounts, and the way off the page -------------------------------------------
+
+test('two mounts on one page share no state', () => {
+    withPage((shim) => {
+        const first = mounted(shim);
+        const second = mounted(shim);
+
+        first.handle.open(BUILD_FROM_TITLE);
+        assert.equal(buildModeShowing(first.handle.session.builder), true);
+        assert.equal(buildModeShowing(second.handle.session.builder), false,
+            'one open leaves the other shut');
+        assert.notEqual(first.handle.elements.palette, second.handle.elements.palette);
+        assert.notEqual(first.handle.session.builder, second.handle.session.builder);
+        clear();
+    });
+});
+
+test('a dispose leaves the page as it was found', () => {
+    withPage((shim) => {
+        const before = {
+            body: shim.body.children.length,
+            head: shim.head.children.length,
+            document: shim.document.listening('keydown') + shim.document.listening('pointerdown')
+        };
+
+        const { container, renderer, world, handle } = onCanvas(shim);
+        assert.ok(container.children.length > 0);
+        assert.ok(shim.head.children.length > before.head, 'the sheet went on');
+
+        assert.equal(handle.dispose(), true);
+        assert.deepEqual(container.children, [], 'every element the mount made');
+        assert.equal(shim.head.children.length, before.head, 'the sheet it put on');
+        assert.equal(shim.document.listening('pointerdown'), 0, 'the listeners on the document');
+        assert.equal(shim.document.listening('mousemove'), 0, 'the lists\' own');
+        assert.equal(renderer.domElement.listening('pointerdown'), 0, 'and the ones on the renderer\'s canvas');
+        assert.equal(renderer.domElement.style.cursor, '');
+        assert.equal(renderer.domElement.style.touchAction, '');
+        assert.equal(world.terrain.canvas, false, 'with the world put back as the game had it');
+
+        assert.equal(handle.dispose(), false, 'and a second dispose is not a second take-off');
+        clear();
+    });
+});
+
+test('what a dispose takes off, a second mount puts back', () => {
+    withPage((shim) => {
+        const first = onCanvas(shim);
+        first.handle.dispose();
+
+        const second = onCanvas(shim);
+        assert.equal(second.container.byId('build-palette') != null, true);
+        assert.equal(shim.document.listening('mousemove'), 1, 'the lists work the pointer again');
+        second.handle.dispose();
+        clear();
+    });
+});
