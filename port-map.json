@@ -18,7 +18,8 @@
     "art": "A drawn mark, an icon or a card picture.",
     "schema": "A JSON schema.",
     "world": "A world file shipped as a starting point.",
-    "tool": "One row of the tool table."
+    "tool": "One row of the tool table.",
+    "roadmap": "An item of the simulator's roadmap: one line of its TODO.md with the nested lines under it."
   },
   "dispositions": {
     "remove": "The simulator deletes its original: nothing there reads it any more.",
@@ -3601,6 +3602,24 @@
       "version": null,
       "disposition": "new",
       "note": "Reads the entries and writes the record. `node tools/public-names.mjs --write` records the names again, for a phase that adds them on purpose; without the flag it prints what is published now."
+    },
+    {
+      "from": "TODO.md#the open items",
+      "to": "TODO.md#the open items",
+      "kind": "roadmap",
+      "phase": 19,
+      "version": "86a67515870f02a042c4c27cc33d44a8500e0eb6",
+      "disposition": "remove",
+      "note": "Twenty-seven open items, each with its nested lines: eighteen from `## Interactive Build Mode` and its four level 3 sections (eight sculpt tools, three starter worlds, five export formats, two game mode builder), three from `## Post Interactive Build`, three that were already queued in `## Current` with a `From:` naming the sculpt section, and the three builder faults in `## User Feedback` - `extrude-water-on-top`, `extrude-paint-on-top` and `build-water-spot-removal`. `repo-content-skills` and the two `User only` video items stay with the simulator, by D6. Four `After:` lines named items that did not move and were dropped with the change written into the item. The simulator removes the twenty-seven by its own turn, from the inbox item this phase sent it, and never by a turn here."
+    },
+    {
+      "from": "TODO.md#the finished items",
+      "to": "TODO.md#the finished items",
+      "kind": "roadmap",
+      "phase": 19,
+      "version": "86a67515870f02a042c4c27cc33d44a8500e0eb6",
+      "disposition": "keep",
+      "note": "The ten items in the simulator's `## Complete`, copied rather than moved so the record travels with the code and stays where it was earned as well: the five region sculpt tools, and the five palette tile drawing items whose artwork and whose `assertTheTile` reading are both in this package. Each carries its own `From:` line as it was archived with, and a nested `**Ported**` line saying it was copied. They land in this repository's `## Complete`, which is the shape mcp-todo reads."
     }
   ],
   "renames": {

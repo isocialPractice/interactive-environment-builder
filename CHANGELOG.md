@@ -430,6 +430,17 @@ file. The format is based on
   page made itself, a labelled diagram of the builder's screen, and a picture a
   link to the site shows. The tool that takes them is `tools/shots.mjs`, and the
   record it writes is what the suite holds the pages against.
+- The roadmap the builder came with, carried over whole and written as this
+  repository's own: the sculpt tools still to be drawn, the starter worlds, the
+  export formats, the game mode builder and the three faults somebody found in
+  the builder itself, each kept in the wording it was written in, with a line of
+  its own wherever it named something that stayed behind. The work already
+  finished is copied across beside them rather than moved, so the history
+  travels with the code and stays where it was earned as well. With them, what
+  the last three phases left for later - the five other ways a view is moved,
+  the three explore wants and the six a game's own tools want - and the
+  package's own two debts: the largest module divided along what it does, and
+  the cases the port deferred to a module that has since arrived.
 
 ### Changed
 
