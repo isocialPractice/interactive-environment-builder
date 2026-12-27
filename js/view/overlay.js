@@ -19,7 +19,7 @@ import {
 } from '../build-mode.js';
 import {
     isExtrudeTool, isPaintTool, isEraseTool, isSculptTool, isStrokeTool,
-    insertsTemplate, insertsCity, placesStartPoint, strokeStamp, buildTool
+    insertsTemplate, insertsCity, placesStartPoint, strokeStamp
 } from '../build-tools.js';
 import {
     placementOutline, projectOutline, strokeOutline, strokeGumball, snapGridRuns, snapGridStep,
@@ -43,6 +43,7 @@ import { groupStrips, groupLots, groupReach, keepStripOnCanvas, arrivalHeading }
 import { objectFootprint } from '../objects.js';
 import { startKnobPoint, startDiscLoop } from '../start-point.js';
 import { unitsPerPixel, viewBearing } from '../build-camera.js';
+import { drawHostTool } from './host-tools.js';
 import { screenPoint, projector, distanceFromCamera } from './projection.js';
 import { pickCanvasPoint, snapSteps } from './canvas.js';
 import { canvasSize, groundAt, LASSO_PALETTE_TOOL } from './session.js';
@@ -127,7 +128,7 @@ export function drawBuildOverlay(view) {
     const live  = buildModeTool(view.builder);
     const brush = isStrokeTool(live) ? strokeValues(view.builder) : null;
     if (brush && view.strokeDrawing) {
-        const stamp = strokeStamp(buildTool(live), brush, view.strokeDrawing.scale);
+        const stamp = strokeStamp(view.tools.row(live), brush, view.strokeDrawing.scale);
         const runs  = strokeRibbon({ points: view.strokeDrawing.points, stamp })
             .flatMap(loop => screenRegion(view, loop, true, width, height));
         fillRegion(ctx, runs, strokeTrailColour(live, brush, view.strokeDrawing));
@@ -216,6 +217,16 @@ export function drawBuildOverlay(view) {
         : held ? gumballFor(view, chosen, width, height) : null;
     if (view.gumball) strokeGumball(ctx, view.gumball, view.gumballDrag?.handle ?? view.gumballHover);
 
+    // What a game's own tool asked to be drawn, if the live tool is one and it
+    // has a `draw` handler. Over the builder's own shapes and under the
+    // marquee, which is on the screen rather than on the ground.
+    //
+    // The handler is called here, once a frame, and what it put on the overlay
+    // is drawn at once and cleared by the next frame - so a shape from last
+    // frame can never be left on the glass, and a tool cannot draw anything the
+    // builder did not ask it for this frame. See `js/view/host-tools.js`.
+    drawHostShapes(view, ctx, width, height);
+
     // The marquee last, over everything: it is a gesture on the screen rather
     // than anything on the ground, and what it is being drawn over is what it
     // is selecting.
@@ -229,10 +240,69 @@ export function drawBuildOverlay(view) {
     const start = buildStartPoint(view.builder);
     const layout = start ? startLayout(view, start, width, height) : null;
     if (layout) {
-        const knob = placesStartPoint(live) && !confirmOpen(view.builder) && layout.knob != null;
+        const knob = placesStartPoint(live, view.tools?.rows) && !confirmOpen(view.builder) && layout.knob != null;
         strokeStartPoint(ctx, layout, { knob, lit: view.startTurning != null });
         if (knob) view.startKnob = layout.knob;
     }
+}
+
+/**
+ * The shapes a game's own tool asked for, each drawn as the builder's own
+ * shape of that kind.
+ *
+ * Five kinds and no more, and that is the whole of what a host's tool may put
+ * on the glass: an outline round a placement, a region of the ground, a line, a
+ * label and a ghost of something about to be placed. A host hands shapes and
+ * never a canvas context, so a tool cannot draw outside the overlay, cannot
+ * leave anything behind and cannot reach the page - which is the same reason
+ * its panel is rows of data rather than markup.
+ *
+ * A shape whose figures are wrong is skipped rather than throwing: this runs
+ * inside the frame, and a frame that threw would take the whole canvas down
+ * over a label at a point that was not a point.
+ */
+function drawHostShapes(view, ctx, width, height) {
+    for (const shape of drawHostTool(view)) {
+        try {
+            if (shape.kind === 'outline' || shape.kind === 'ghost') {
+                const drawn = screenOutline(view, shape.placement, width, height);
+                strokeOutline(ctx, drawn, shape.kind === 'ghost' ? DRAWING_OUTLINE : CHOSEN_OUTLINE);
+                continue;
+            }
+            if (shape.kind === 'footprint') {
+                const runs = screenRegion(view, footprintLoop(shape.footprint), true, width, height);
+                strokePaths(ctx, runs, DRAWING_OUTLINE);
+                continue;
+            }
+            if (shape.kind === 'line') {
+                strokePaths(ctx, screenRegion(view, [
+                    [shape.from.x, shape.from.z], [shape.to.x, shape.to.z]
+                ], false, width, height), DRAWING_OUTLINE);
+                continue;
+            }
+            if (shape.kind === 'label') {
+                const spot = screenRegion(view, [[shape.at.x, shape.at.z]], false, width, height)[0]?.[0];
+                if (spot) strokeLabel(ctx, spot, shape.text);
+            }
+        } catch {
+            // A shape the view could not place is a shape not drawn, and the
+            // frame goes on. The tool is not stopped for it: nothing was
+            // changed, so there is nothing to undo and nothing to tell.
+        }
+    }
+}
+
+/** A tool's own words at a point of the ground, in the drawing outline's colour. */
+function strokeLabel(ctx, at, text) {
+    if (text === '') return;
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeText(text, at.x, at.y - 6);
+    ctx.fillStyle = DRAWING_OUTLINE.colour;
+    ctx.fillText(text, at.x, at.y - 6);
 }
 
 /**

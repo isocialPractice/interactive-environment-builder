@@ -21,7 +21,7 @@ import {
     levelPickArmed, takeLevelPick, takeEyeDropperColor
 } from '../build-mode.js';
 import {
-    isExtrudeTool, isSculptTool, isStrokeTool, strokeStamp, strokeStep, buildTool,
+    isExtrudeTool, isSculptTool, isStrokeTool, strokeStamp, strokeStep,
     gathersStroke, gathersRelease
 } from '../build-tools.js';
 import {
@@ -393,7 +393,7 @@ export function strokePress(view, e) {
         // as the scale is: a sculpt brush's own `SPACING` in pixels at this
         // scale, and the flat pixel step for the tools that have no spacing
         // row. See `strokeStep`.
-        step: strokeStep(buildTool(tool), strokeValues(view.builder) ?? {}, scale)
+        step: strokeStep(view.tools.row(tool), strokeValues(view.builder) ?? {}, scale)
     };
 }
 
@@ -433,7 +433,7 @@ export function finishStroke(view, drawn, released) {
         const end = pickCanvasPoint(view, released.x, released.y);
         if (end != null) drawn.points.push([end.x, end.z]);
     }
-    const stamp = strokeStamp(buildTool(drawn.tool), strokeValues(view.builder), drawn.scale);
+    const stamp = strokeStamp(view.tools.row(drawn.tool), strokeValues(view.builder), drawn.scale);
     if (!layStroke(view.builder, drawn.points, stamp, {
         size: canvasSize(view), alt: drawn.alt, ctrl: drawn.ctrl, shift: drawn.shift,
         pointer: { type: drawn.type, pressure: drawn.pressure }

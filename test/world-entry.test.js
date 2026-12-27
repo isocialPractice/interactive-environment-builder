@@ -36,6 +36,7 @@ import { environmentDocument, environmentText, readEnvironmentDocument } from '.
 import { START_HEIGHT_FEET } from '../js/start-point.js';
 import { vehicleRegistry, vehicleIds, NO_VEHICLES } from '../js/vehicles.js';
 import { VEHICLE_TOOL } from '../js/build-tools.js';
+import { WITH_VEHICLE_TILE } from './fixtures/vehicle-tile.js';
 import {
     createBuildState, openBuildMode, beginCanvas, chooseBuildTool, loadCanvas,
     buildStartPoint, setBuildStartPoint, turnBuildStartPoint, writeBuildStartPoint, clearBuildStartPoint,
@@ -59,7 +60,7 @@ const KINDS = () => vehicleRegistry([
 
 /** A canvas with the vehicle tile live and those three kinds registered. */
 function vehicleCanvas(environment = 'highlands') {
-    const state = createBuildState();
+    const state = createBuildState(WITH_VEHICLE_TILE);
     setRegisteredVehicles(state, KINDS());
     openBuildMode(state, BUILD_FROM_TITLE);
     beginCanvas(state, environment);
@@ -68,7 +69,7 @@ function vehicleCanvas(environment = 'highlands') {
 }
 
 test('a session is handed the kinds a game registered, and one handed none knows no kind', () => {
-    const bare = createBuildState();
+    const bare = createBuildState(WITH_VEHICLE_TILE);
     assert.equal(registeredVehicles(bare), NO_VEHICLES, 'a session starts with none');
 
     const state = vehicleCanvas();
@@ -77,7 +78,7 @@ test('a session is handed the kinds a game registered, and one handed none knows
 
     // A game that registers nothing still builds a world: it is the card that
     // goes, not the canvas.
-    const none = createBuildState();
+    const none = createBuildState(WITH_VEHICLE_TILE);
     openBuildMode(none, BUILD_FROM_TITLE);
     beginCanvas(none, 'highlands');
     chooseBuildTool(none, VEHICLE_TOOL);
@@ -121,7 +122,7 @@ test('a kind is chosen from the ones the game registered, and none is chosen unt
 });
 
 test('the world\'s own entry is not changed off a canvas, or under a question', () => {
-    const off = createBuildState();
+    const off = createBuildState(WITH_VEHICLE_TILE);
     setRegisteredVehicles(off, KINDS());
     assert.equal(setBuildStartPoint(off, [0, 0]), false);
     assert.equal(chooseBuildVehicle(off, 'city-car'), false);
@@ -181,7 +182,7 @@ test('the start point and the vehicle go with the world: saved, kept on the way 
  * still only what the game registered, which the case above holds.
  */
 test('a canvas opens with the entry it was kept or saved with, and carries a kind it does not know', () => {
-    const state = createBuildState();
+    const state = createBuildState(WITH_VEHICLE_TILE);
     setRegisteredVehicles(state, KINDS());
     openBuildMode(state, undefined, {
         environment: 'lakeside', placements: [], world: [],
@@ -207,7 +208,7 @@ test('a canvas opens with the entry it was kept or saved with, and carries a kin
 
     // What is not an id at all is dropped, as a start point that is no start
     // point is.
-    const odd = createBuildState();
+    const odd = createBuildState(WITH_VEHICLE_TILE);
     setRegisteredVehicles(odd, KINDS());
     openBuildMode(odd);
     beginCanvas(odd, 'highlands', [], [], { start: { at: 'there' }, plane: 'a car' });

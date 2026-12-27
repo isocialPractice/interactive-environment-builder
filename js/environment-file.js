@@ -67,6 +67,7 @@ import { cleanStartPoint } from './start-point.js';
 import { readAsset, assetForFile, assetsUsed, refAsset, ASSET_FILE_LIMIT } from './asset-fit.js';
 import { CONDITION_NAMES, cleanWorldConditions, noConditions } from './world-conditions.js';
 import { isVehicleId } from './vehicles.js';
+import { HOST_FIELD, HOST_DATA_VERSION, readHostData, worldVersion } from './host-data.js';
 
 /**
  * Every answer this module once took from a host is closed, and the last of
@@ -111,8 +112,22 @@ import { isVehicleId } from './vehicles.js';
  * vehicle, is refused.
  */
 
-/** The version of the format this build writes, and the newest it reads. */
-export const ENVIRONMENT_VERSION = 1;
+/**
+ * The newest version of the format this build reads, and the version it writes
+ * a world that carries no game's own data as.
+ *
+ * **Two versions, and which one is written is the world's own answer.** A file
+ * that carries nothing under `host` is written as version 1, exactly as every
+ * file written before Phase 17 was, so every world the builder's own tools make
+ * still opens wherever it opens now. One that does carry something is written as
+ * version 2, so a reader from before that phase says the file was saved by a
+ * newer version instead of calling it broken - which is what a reader does with
+ * a field it does not know. See `worldVersion` in `js/host-data.js` and D10.
+ */
+export const ENVIRONMENT_VERSION = HOST_DATA_VERSION;
+
+/** The version a world with nothing of a game's own in it is still written as. */
+export const ENVIRONMENT_BASE_VERSION = 1;
 
 /**
  * The most a file may hold, in characters, checked before it is parsed - so a
@@ -127,7 +142,7 @@ export const ENVIRONMENT_NAME_LIMIT = 60;
 /** The fields a file may carry at its top, the first three of which it must. */
 export const DOCUMENT_FIELDS = Object.freeze([
     '$schema', 'format', 'version', 'name', 'savedAt', 'base', 'elements', 'placements',
-    'start', 'plane', 'conditions', 'assets'
+    'start', 'plane', 'conditions', 'assets', HOST_FIELD
 ]);
 export const DOCUMENT_REQUIRED = Object.freeze(['format', 'version', 'base']);
 
@@ -225,9 +240,10 @@ export function environmentDocument(world, {
     const start = cleanStartPoint(world?.start);
     const used = assetsUsed(world);
     const assets = used.map(id => library.find(asset => asset.id === id)).filter(Boolean).map(assetForFile);
+    const hostField = readHostData(world?.[HOST_FIELD], HOST_FIELD, []);
     return {
         format,
-        version: ENVIRONMENT_VERSION,
+        version: worldVersion({ ...world, [HOST_FIELD]: hostField }, ENVIRONMENT_BASE_VERSION),
         name: cleanName(name) || defaultEnvironmentName(base),
         savedAt: String(savedAt),
         base,
@@ -242,7 +258,13 @@ export function environmentDocument(world, {
         ...(start ? { start } : {}),
         ...(world?.plane != null && isVehicle(world.plane, assets) ? { plane: world.plane } : {}),
         ...(noConditions(world?.conditions) ? {} : { conditions: cleanWorldConditions(world.conditions) }),
-        ...(assets.length > 0 ? { assets } : {})
+        ...(assets.length > 0 ? { assets } : {}),
+        // Last, and only where there is any: a game's own data, written back
+        // exactly as it was read, every game's entry included - see D10 and
+        // `js/host-data.js`. A world holding none is a version 1 document with
+        // no such field at all, which is byte for byte what was written before
+        // the field existed.
+        ...(hostField == null ? {} : { [HOST_FIELD]: hostField })
     };
 }
 
@@ -339,6 +361,7 @@ export function readEnvironmentDocument(text, options = {}) {
         const start = readStart(document.start, problems);
         const conditions = readConditions(document.conditions, problems);
         const assets = readAssets(document.assets, problems);
+        const hostField = readHostData(document[HOST_FIELD], HOST_FIELD, problems);
         const carried = new Set(assets.map(asset => asset.id));
         // A reference to a model is refused by name, as it always was: the file
         // is what carries the model, so the file can say it has not got it.
@@ -363,7 +386,13 @@ export function readEnvironmentDocument(text, options = {}) {
                 ...(start ? { start } : {}),
                 ...(document.plane != null ? { plane: document.plane } : {}),
                 ...(noConditions(conditions) ? {} : { conditions }),
-                ...(assets.length > 0 ? { assets } : {})
+                ...(assets.length > 0 ? { assets } : {}),
+                // Every game's entry, this one's and a stranger's alike. The
+                // builder carries what it does not know and writes it back
+                // untouched, which is rule 2 of `js/host-data.js`: a world made
+                // in one game opens in another, is edited, and is saved with
+                // the first game's data still in it.
+                ...(hostField == null ? {} : { [HOST_FIELD]: hostField })
             },
             name: cleanName(name) || defaultEnvironmentName(document.base),
             savedAt,
@@ -578,6 +607,17 @@ function readPlacement(placement, where, problems, groups) {
         if (read[key] != null && !isFootprint(read[key])) problems.push(`${where}: ${key} is not a region`);
     }
     if (read.seed != null && !Number.isFinite(read.seed)) problems.push(`${where}: seed is not a number`);
+
+    // A game's own data on the placed thing, held to plain JSON and carried
+    // whoever's name it is under - see `js/host-data.js`. A placement whose
+    // field is wrong refuses the file rather than being read without it: a
+    // checkpoint whose order was dropped is a race that runs the wrong way
+    // round, which is worse than a file that says it is broken.
+    if (read[HOST_FIELD] != null) {
+        const data = readHostData(read[HOST_FIELD], `${where}: ${HOST_FIELD}`, problems);
+        if (data == null) delete read[HOST_FIELD];
+        else read[HOST_FIELD] = data;
+    }
 
     // The outliner's three. A name is held to its length the way a world's is,
     // and either box has to be the one value it is ever written as: a `false`

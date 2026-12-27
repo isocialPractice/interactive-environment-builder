@@ -13,7 +13,7 @@ import {
     toggleSculptFlyout, closeSculptFlyout
 } from '../build-mode.js';
 import {
-    paletteTools, BUILT_TOOLS, isPaletteBar, toolMark, toolName, ACCEPT_TOOL, SCULPT_TOOL,
+    paletteTools, BUILT_TOOLS, isPaletteBar, toolMark, ACCEPT_TOOL, SCULPT_TOOL,
     BUILDER_ART, artAddress
 } from '../build-tools.js';
 import {
@@ -25,6 +25,7 @@ import {
 } from '../build-palette.js';
 import { builderToolKeys, BUILDER_SETTINGS_FROM_BUILDER } from '../builder-settings.js';
 import { keyLabel } from '../support/keys.js';
+import { callHostTool, clearHostShapes, leaveHostTool } from './host-tools.js';
 import { cancelLasso, cancelStroke } from './drags.js';
 
 /**
@@ -54,7 +55,7 @@ export function markImage(src, art = BUILDER_ART) {
  * names none.
  */
 export function paletteToolKeys(view) {
-    const tools = builderToolKeys(view.builderSettings);
+    const tools = builderToolKeys(view.builderSettings, view.tools);
     return tools.on ? tools.keys : {};
 }
 
@@ -73,7 +74,8 @@ export function paletteToolKeys(view) {
  */
 export function toolTileName(view, id, keyed = null) {
     const key = (keyed ?? paletteToolKeys(view))[id];
-    return key == null ? toolName(id) : `${toolName(id)} (${keyLabel(key)})`;
+    const named = view.tools.name(id);
+    return key == null ? named : `${named} (${keyLabel(key)})`;
 }
 
 /**
@@ -81,7 +83,7 @@ export function toolTileName(view, id, keyed = null) {
  * button named for its tool. Drawn when the list changes rather than every
  * frame; which one is live is marked on them by the screen.
  */
-export function drawPalette(view, built = BUILT_TOOLS) {
+export function drawPalette(view, built = view.tools?.built ?? BUILT_TOOLS) {
     const palette = view.elements.palette;
     palette.replaceChildren();
 
@@ -117,18 +119,27 @@ export function drawPalette(view, built = BUILT_TOOLS) {
     });
     palette.append(gear);
 
-    for (const tool of paletteTools(built)) {
+    for (const tool of paletteTools(built, view.tools?.rows)) {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.dataset.tool = tool.id;
         // The tool's own mark, and its name where a pointer resting on it and a
         // screen reader find it - or, for the bar across the foot, its words,
         // which are its name.
-        if (isPaletteBar(tool.id)) {
+        if (isPaletteBar(tool.id, view.tools?.rows)) {
             tile.className = 'palette-bar';
             tile.textContent = tool.label;
         } else {
-            tile.append(markImage(toolMark(tool.id), view.art));
+            // A host's tool that named no mark has none, and its tile carries
+            // its words, as the bar does: a game is not made to draw art
+            // before its tool can be pressed.
+            const mark = toolMark(tool.id, view.tools?.rows);
+            if (mark == null) {
+                tile.classList.add('palette-worded');
+                tile.textContent = tool.label;
+            } else {
+                tile.append(markImage(mark, view.art));
+            }
         }
         // A tile that is a group of tools rather than a tool carries the wedge
         // in its corner that opens them, and answers a long press on the tile
@@ -323,6 +334,10 @@ export function onPaletteClick(view, id) {
     if (!buildModeDrawing(view.builder)) return;
 
     const pending = editPending(view.builder);
+    // The tool being left, told it is being left, before anything is chosen -
+    // so a game's own tool can put down what it was holding while it is still
+    // the live tool and its context still answers about it.
+    const leaving = buildModeTool(view.builder);
     // Any tile pressed shuts the group's flyout: the choice it offered has been
     // made another way, and a flyout left standing beside a tile that is no
     // longer live is a menu nobody asked for.
@@ -332,6 +347,19 @@ export function onPaletteClick(view, id) {
     else if (pending && !draftPending(view.builder)) view.draftKept();
     if (buildModeTool(view.builder) !== view.lassoDrawing?.mode) cancelLasso(view);
     if (buildModeTool(view.builder) !== view.strokeDrawing?.tool) cancelStroke(view);
+
+    // A game's own tool told it stopped being live, and the one chosen told it
+    // became live. Both only where the tool actually changed, and `leave` is
+    // called while the tool it names is still what the context answers about,
+    // which is why it is read above and called here rather than inside
+    // `chooseBuildTool` - that module never knows a handler exists.
+    const live = buildModeTool(view.builder);
+    if (live !== leaving) {
+        if (leaving != null) leaveHostTool(view, leaving);
+        view.hostDrag = null;
+        clearHostShapes(view);
+        callHostTool(view, 'enter');
+    }
 
     view.syncOverlays();
 }

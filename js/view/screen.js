@@ -18,7 +18,7 @@ import {
     buildModeShowing, buildModePicking, buildModeDrawing, buildModeTool, buildConfirm,
     acceptToolName, buildSculptTool, sculptFlyoutOpen, CONFIRM_HEADINGS
 } from '../build-mode.js';
-import { ACCEPT_TOOL, SCULPT_TOOL, buildTool, artAddress } from '../build-tools.js';
+import { ACCEPT_TOOL, SCULPT_TOOL, artAddress } from '../build-tools.js';
 import { sculptToolName, sculptTileMark } from '../sculpt-tools.js';
 import { paletteFolded, paletteFoldName } from '../build-palette.js';
 import { builderSettingsShowing } from '../builder-settings.js';
@@ -155,7 +155,7 @@ export function syncPalette(view) {
             if (mark && art && mark.getAttribute('src') !== art) mark.setAttribute('src', art);
             const named = `${toolTileName(view, SCULPT_TOOL)}: ${sculptToolName(chosen)}`;
             tile.setAttribute('aria-label', named);
-            tile.title = `${named} - ${buildTool(SCULPT_TOOL).hint}`;
+            tile.title = `${named} - ${view.tools.row(SCULPT_TOOL)?.hint ?? ''}`;
             // Whether the group is open, said where the popup was declared in
             // `drawPalette`. The same two terms the flyout is drawn on, so what
             // is announced is what is on the screen rather than what the session

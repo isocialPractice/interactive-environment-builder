@@ -917,3 +917,127 @@ test('the wheel reads the scheme: which way it comes nearer, and what it closes 
         clear();
     });
 });
+
+// --- A game's own tools, through the mount ---------------------------------------------
+
+/**
+ * Phase 17: a game hands its own definitions to the mount, and everything that
+ * is drawn from the tool list is drawn from the list the mount is holding.
+ *
+ * What is held here is the wiring rather than the tools themselves - those are
+ * `test/custom-tools.test.js` and `test/host-tools.test.js`. The five surfaces
+ * a tool shows up on are the palette, the control reference, the `TOOL KEYS`
+ * rows, the keys and the dock, and a tool that reached four of them would be a
+ * tile the fifth cannot describe.
+ */
+const HOST_TOOL = {
+    id: 'demo:thing',
+    label: 'INSERT THING',
+    hint: 'Place a thing',
+    key: 'Digit4',
+    after: 'city',
+    handlers: {
+        press(context) {
+            context.step('thing', () => context.add({
+                type: 'object', prefab: 'demo:thing',
+                recipe: { parts: [{ shape: 'box', size: [1, 2, 1], at: [0, 1, 0], color: 0xb4b4b4 }] },
+                config: { at: [0, 0], heading: 0, scale: 1 }
+            }));
+            return true;
+        },
+        panel: () => ({ status: 'Press the ground.' })
+    }
+};
+
+test('a tool a game hands the mount reaches the palette, the keys, the list and the settings', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim, { tools: [HOST_TOOL] });
+
+        const tiles = handle.elements.palette.children.slice(2).map((tile) => tile.dataset.tool);
+        assert.ok(tiles.includes('demo:thing'), 'the palette draws its tile');
+        assert.equal(tiles[tiles.indexOf('city') + 1], 'demo:thing', 'after the tile it named');
+        assert.equal(tiles.at(-1), 'files', 'and the bar is still across the foot');
+
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === 'demo:thing');
+        assert.equal(tile.textContent, 'INSERT THING', 'a tool with no art of its own carries its words');
+        assert.equal(tile.title, 'Insert thing (4) - Place a thing',
+            'and is named for a resting pointer the way every tile is, with its key beside it');
+
+        const rows = handle.elements.buildHelpRows.children.map((row) => row.textContent);
+        assert.ok(rows.some((row) => row.includes('Choose Insert thing')), 'the control reference has its row');
+
+        const keyRows = handle.session.builderSettings.entries.filter((entry) => entry.id === 'toolKey:demo:thing');
+        assert.equal(keyRows.length, 1, 'and the settings have a row to move its key on');
+        clear();
+    });
+});
+
+test('a game\'s own tool is chosen by its key and by its tile, through the one answer', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim, { tools: [HOST_TOOL] });
+
+        const tile = (id) => handle.elements.palette.children.find((each) => each.dataset.tool === id);
+
+        shim.win.fire('keydown', key('Digit4'));
+        assert.equal(buildModeTool(handle.session.builder), 'demo:thing', 'its own key makes it live');
+        assert.equal(tile('demo:thing').getAttribute('aria-pressed'), 'true', 'and the column says which is live');
+
+        tile(SELECT_TOOL).fire('click', { detail: 1, target: tile(SELECT_TOOL) });
+        assert.equal(buildModeTool(handle.session.builder), SELECT_TOOL, 'and another tile takes it back');
+        assert.equal(tile('demo:thing').getAttribute('aria-pressed'), 'false');
+        clear();
+    });
+});
+
+test('a press on the ground with a game\'s own tool live reaches its handler', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim, { tools: [HOST_TOOL] });
+        const session = handle.session;
+
+        shim.win.fire('keydown', key('Digit4'));
+        assert.equal(buildModeTool(session.builder), 'demo:thing');
+
+        const down = press();
+        renderer.domElement.fire('pointerdown', down);
+        assert.equal(session.builder.placements.length, 1, 'the handler placed its thing');
+        assert.ok(down.prevented, 'and the press was taken');
+
+        renderer.domElement.fire('pointerup', press({ type: 'pointerup', buttons: 0 }));
+        assert.equal(session.hostDrag, null, 'the drag it opened is closed on the release');
+        clear();
+    });
+});
+
+test('a tool added after the mount is drawn, and one taken away leaves nothing behind', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim, {});
+        const tiles = () => handle.elements.palette.children.slice(2).map((tile) => tile.dataset.tool);
+        assert.equal(tiles().includes('demo:thing'), false);
+
+        assert.equal(handle.tools.add(HOST_TOOL), true);
+        assert.ok(tiles().includes('demo:thing'), 'the palette is drawn again with it');
+        assert.ok(handle.elements.buildHelpRows.children.map((row) => row.textContent)
+            .some((row) => row.includes('Choose Insert thing')), 'and so is the control reference');
+        assert.equal(handle.session.builderSettings.entries.some((entry) => entry.id === 'toolKey:demo:thing'), true);
+
+        assert.equal(handle.tools.remove('demo:thing'), true);
+        assert.equal(tiles().includes('demo:thing'), false, 'and everything loses it together');
+        assert.equal(handle.elements.buildHelpRows.children.map((row) => row.textContent)
+            .some((row) => row.includes('Choose Insert thing')), false);
+        assert.equal(handle.session.builderSettings.entries.some((entry) => entry.id === 'toolKey:demo:thing'), false);
+        clear();
+    });
+});
+
+test('a built-in a game left out is on no surface at all', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim, { without: ['runway'] });
+        const tiles = handle.elements.palette.children.slice(2).map((tile) => tile.dataset.tool);
+        assert.equal(tiles.includes('runway'), false, 'no tile');
+        assert.equal(handle.elements.buildHelpRows.children.map((row) => row.textContent)
+            .some((row) => row.includes('Choose Runway')), false, 'no row on the list');
+        assert.equal(handle.session.builderSettings.entries.some((entry) => entry.id === 'toolKey:runway'), false,
+            'and no row to move its key on');
+        clear();
+    });
+});

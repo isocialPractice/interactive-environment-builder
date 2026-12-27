@@ -39,7 +39,8 @@ import {
 } from './support/panel-fields.js';
 import { keyLabel } from './support/keys.js';
 import { SELECT_HOLD_MODIFIERS, DEFAULT_SELECT_HOLD, selectHoldModifier } from './build-mode.js';
-import { TOOL_KEY_POOL, toolKeys, toolName, buildTool } from './build-tools.js';
+import { TOOL_KEY_POOL } from './build-tools.js';
+import { BUILTIN_TOOLS } from './custom-tools.js';
 import {
     NAVIGATION_CONTROLS, NAVIGATION_CONTROL_IDS, NAVIGATION_STYLES, NAVIGATION_STYLE_IDS,
     NAVIGATION_PRESSES, NAVIGATION_KEY_POOL, NAVIGATION_KEY_SETS, NAVIGATION_SCHEMES,
@@ -368,15 +369,20 @@ const NAVIGATION_STYLE_OPTIONS = Object.freeze(NAVIGATION_STYLES.map(style => Ob
  * with it, so it brings its row with it too. From Phase 17 that includes a
  * tool a game adds.
  */
-const TOOL_KEY_OPTIONS = Object.freeze(toolKeys().map(entry => Object.freeze({
-    id: toolKeyOption(entry.id),
-    tool: entry.id,
-    label: buildTool(entry.id)?.label ?? entry.id.toUpperCase(),
-    note: `the key that makes ${toolName(entry.id)} live on a canvas`,
-    group: TOOL_KEYS_GROUP,
-    default: entry.key,
-    values: TOOL_KEY_VALUES
-})));
+function toolKeyOptions(tools = BUILTIN_TOOLS) {
+    return tools.keyEntries().map(entry => Object.freeze({
+        id: toolKeyOption(entry.id),
+        tool: entry.id,
+        label: tools.row(entry.id)?.label ?? entry.id.toUpperCase(),
+        note: `the key that makes ${tools.name(entry.id)} live on a canvas`,
+        group: TOOL_KEYS_GROUP,
+        default: entry.key,
+        values: TOOL_KEY_VALUES
+    }));
+}
+
+/** The rows for the package's own tools, which is what the screen has by default. */
+const TOOL_KEY_OPTIONS = Object.freeze(toolKeyOptions());
 
 /**
  * The screen's options in the order they are drawn: `ALL` over the three
@@ -502,10 +508,19 @@ export const BUILDER_OPTIONS = Object.freeze([
  * rather than a thing a person sets, which is why it is an argument here and
  * not a row on the screen.
  */
-export function builderOptionsFor({ schemes = NAVIGATION_SCHEMES } = {}) {
-    return Object.freeze(BUILDER_OPTIONS.map(option => option.id === NAVIGATION_PROGRAM_OPTION
-        ? Object.freeze({ ...option, values: navigationProgramValues(schemes) })
-        : option));
+export function builderOptionsFor({ schemes = NAVIGATION_SCHEMES, tools = BUILTIN_TOOLS } = {}) {
+    // A `TOOL KEYS` row for each tool that carries a key, the host's own among
+    // them, and none for a built-in the host left out: the rows are the mount's
+    // tools, as the palette is, so a tool a game added is a row a person can
+    // move its key on and a tool it dropped is not a row at all.
+    return Object.freeze([
+        ...BUILDER_OPTIONS
+            .filter(option => toolKeyOptionTool(option.id) == null)
+            .map(option => option.id === NAVIGATION_PROGRAM_OPTION
+                ? Object.freeze({ ...option, values: navigationProgramValues(schemes) })
+                : option),
+        ...toolKeyOptions(tools)
+    ]);
 }
 
 export function isBuilderSettingsCloseKey(code) {
@@ -546,6 +561,19 @@ export function readBuilderSettings(storage, options = BUILDER_OPTIONS, key = BU
 
         for (const option of options) {
             if (isOptionValue(option.id, stored[option.id], options)) values[option.id] = stored[option.id];
+        }
+
+        // A key stored for a tool this mount does not have is carried through
+        // rather than dropped: a game that defines a tool for one kind of level
+        // only, or a person who opens a second builder with a shorter palette,
+        // should find their key where they left it when the tool is back. It is
+        // carried and not read: nothing reads a value no option declares, and
+        // `writeBuilderSettings` writes what it was handed, so leaving it in
+        // `values` is the whole of what keeps it in the storage.
+        for (const [id, value] of Object.entries(stored)) {
+            if (id in values) continue;
+            if (toolKeyOptionTool(id) == null || !TOOL_KEY_POOL.includes(value)) continue;
+            values[id] = value;
         }
     } catch {
         return defaultBuilderSettings(options);
@@ -1071,10 +1099,10 @@ export function builderSelectHold(state) {
  * that has not been moved, so a caller never has to fall back to the
  * declaration itself.
  */
-export function builderToolKeys(state) {
+export function builderToolKeys(state, tools = BUILTIN_TOOLS) {
     const values = state?.values ?? {};
     const keys = {};
-    for (const entry of toolKeys()) {
+    for (const entry of tools.keyEntries()) {
         const stored = values[toolKeyOption(entry.id)];
         keys[entry.id] = TOOL_KEY_POOL.includes(stored) ? stored : entry.key;
     }

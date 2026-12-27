@@ -16,6 +16,8 @@ import {
     buildStartPoint, setBuildStartPoint, turnBuildStartPoint, endBuildEditRun,
     dropDraft, insertObject, pickablePlacements, sculptGestureLive
 } from '../build-mode.js';
+import { hostToolLive, callHostTool } from './host-tools.js';
+import { insertHostCard } from '../host-tools.js';
 import {
     SELECT_TOOL, dropsAtClick, isStrokeTool, insertsTemplate, insertsCity, placesStartPoint
 } from '../build-tools.js';
@@ -175,8 +177,25 @@ export function onCanvasPress(view, e) {
         else if (e.button === 0 && extrudeStage(view.builder) === EXTRUDE_SURFACES) surfacePress(view, e);
         else if (e.button === 0 && isStrokeTool(tool)) strokePress(view, e);
         else if (e.button === 0 && insertsTemplate(tool)) insertAt(view, e);
-        else if (e.button === 0 && placesStartPoint(tool)) startPointAt(view, e);
+        else if (e.button === 0 && placesStartPoint(tool, view.tools?.rows)) startPointAt(view, e);
         else if (e.button === 0 && insertsCity(tool)) cityAt(view, e);
+        // A card of a game's own data tool, put down where the click landed -
+        // the same answer Insert City's click gives, through the same shape of
+        // call. A tool made of data writes no handler, so this is read before
+        // the handlers below it.
+        else if (e.button === 0 && hostCardAt(view, e)) e.preventDefault();
+        // A tool a game wrote itself, last of the tools' own presses and first
+        // of nothing: every press above is the builder's own, and a host's tool
+        // is handed what is left over, which is exactly what the builder hands
+        // its own. A press it takes captures the pointer, so its drag and its
+        // release reach it even once the pointer has left the canvas.
+        else if (e.button === 0 && hostToolLive(view)) {
+            if (callHostTool(view, 'press', e)) {
+                e.preventDefault();
+                view.renderer.domElement.setPointerCapture(e.pointerId);
+                view.hostDrag = { pointer: e.pointerId };
+            }
+        }
         // Select's plain left press picks what it is let go of over, and under
         // most schemes it is not also an orbit: only the builder's own turns the
         // view on it. So the press is taken as a click with no gesture behind
@@ -335,6 +354,26 @@ export function cityAt(view, e) {
 }
 
 /**
+ * A click with a game's own data tool armed: its chosen card placed on the
+ * ground under the pointer, lined up with the view to the nearest ten degrees -
+ * or the one in hand put down there instead - and the ground drawn again with
+ * it. A click over the sky, or with no card chosen, places nothing.
+ *
+ * True when the card was placed or moved, which is what the press reads to
+ * decide whether it was answered.
+ */
+export function hostCardAt(view, e) {
+    const point = pickCanvasPoint(view, e.clientX, e.clientY);
+    if (!point || !insertHostCard(view.builder, point, arrivalHeading(viewBearing(view.buildCamera)), {
+        size: canvasSize(view)
+    })) return false;
+
+    redrawCanvas(view);
+    view.syncOverlays();
+    return true;
+}
+
+/**
  * A click with the vehicle tool live: the start point put on the ground under
  * the pointer - or moved there, there being only one - and written out on the
  * dock. A click over the sky puts it nowhere.
@@ -402,8 +441,18 @@ export function onCanvasDrag(view, e) {
         return;
     }
 
+    if (view.hostDrag && e.pointerId === view.hostDrag.pointer) {
+        callHostTool(view, 'drag', e);
+        return;
+    }
+
     const drag = view.canvasDrag;
-    if (!drag || e.pointerId !== drag.pointer) return;
+    if (!drag || e.pointerId !== drag.pointer) {
+        // The pointer moving over the ground with nothing held, which is the
+        // one call a host's tool is handed that is not a button's.
+        if (drag == null && hostToolLive(view)) callHostTool(view, 'move', e);
+        return;
+    }
 
     if (drag.clicks != null && !drag.travelled) {
         if (!travelledPast(drag.start, { x: e.clientX, y: e.clientY }, drag.type)) return;
@@ -517,6 +566,14 @@ export function onCanvasRelease(view, e) {
         const drawn = view.strokeDrawing;
         cancelStroke(view);
         if (e.type === 'pointerup') finishStroke(view, drawn, { x: e.clientX, y: e.clientY });
+        return;
+    }
+
+    if (view.hostDrag && e.pointerId === view.hostDrag.pointer) {
+        view.hostDrag = null;
+        // Let go of, the gesture is finished; cancelled or taken away, the
+        // tool is told it was cancelled instead, so nothing is left half done.
+        callHostTool(view, e.type === 'pointerup' ? 'release' : 'cancel', e);
         return;
     }
 

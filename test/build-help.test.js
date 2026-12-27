@@ -19,11 +19,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, DEFAULT_BUILD_KEYS, buildHelpRows, buildHelpLines,
+    HELP_KEY, HELP_HINT, BUILD_HELP_ROWS, COMMAND_HELP_ROWS, commandHelpRows,
+    DEFAULT_BUILD_KEYS, defaultBuildKeys, buildHelpRows, buildHelpLines,
     reservedBuildKeys,
     createHelpState, isHelpKey, toggleHelp, expandHelp, applyHelpKey
 } from '../js/build-help.js';
-import { CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS, BUILDER_OPEN_KEYS } from '../js/build-mode.js';
+import { WITH_VEHICLE } from './fixtures/vehicle-tile.js';
+import { CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS } from '../js/build-mode.js';
 import { CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS, cameraGesture } from '../js/build-camera.js';
 import { NAVIGATION_SCHEME_IDS, navigationScheme } from '../js/navigation.js';
 import { historyKey, UNDO_COMBOS, REDO_COMBOS } from '../js/build-history.js';
@@ -266,8 +268,6 @@ test('the builder list reads as the input and then what it does', () => {
         'Click (Runway) - Place the Chosen Template',
         'Click (Insert city) - Place the Chosen Building, Road or Park',
         'Shift+Click (Insert city) - Place a Road Without Snapping',
-        'Click (Insert plane) - Put the Start Point There',
-        'Drag (Insert plane) - Turn the Start Point by Its Knob',
         'Drag (Free paint) - Paint a Stroke',
         'Click (Free paint) - Take a Colour With the Eye Dropper',
         'Drag (Erase) - Erase Through a Stroke',
@@ -297,7 +297,6 @@ test('the builder list reads as the input and then what it does', () => {
         'X - Choose Extrude',
         '3 - Choose Sculpt',
         'J - Choose Insert city',
-        '1 - Choose Insert plane',
         '2 - Choose Save / load',
         'Right Click - Offer Deselect, on the Selection',
         'Drag a Handle - Move or Shape What Is in Hand',
@@ -360,16 +359,28 @@ test('the keys the builder reserves are read off the rows, with the whole pool i
  * phase which opens the tool list finds the two lines that name it rather than
  * discovering them by reading sixty-four rows.
  */
-test('two lines of the list are the vehicle tile\'s, which Phase 17 hands to a game', () => {
-    const lines = buildHelpLines();
+test('the vehicle tile\'s three lines are the game\'s, and are there only when the game adds it', () => {
+    // Phase 17 handed the tile to the game, and its lines went with it. With
+    // the tile not mounted the list says nothing about it at all.
+    const bare = buildHelpLines();
+    assert.deepEqual(bare.filter(line => line.input.includes('(Insert plane)')), []);
+    assert.deepEqual(bare.filter(line => line.action === 'Choose Insert plane'), []);
+    assert.deepEqual(COMMAND_HELP_ROWS.filter(row => row.click === 'plane' || row.drag === 'plane' || row.tool === 'plane'), []);
+
+    // With it mounted the three are back, each naming the tile by the id a
+    // world file carries - read off the mount's own list rather than written
+    // out here, which is what makes a tool a game adds a tool the list
+    // describes.
+    const lines = buildHelpLines(defaultBuildKeys(WITH_VEHICLE), undefined, WITH_VEHICLE);
     const own = lines.filter(line => line.input.includes('(Insert plane)'));
     assert.deepEqual(own.map(line => line.action),
         ['Put the Start Point There', 'Turn the Start Point by Its Knob']);
 
     assert.equal(lines.filter(line => line.action === 'Choose Insert plane').length, 1,
         'and the key that chooses the tile, which is the third');
-    assert.equal(BUILD_HELP_ROWS.filter(row => row.click === 'plane' || row.drag === 'plane' || row.tool === 'plane').length, 3,
-        'three rows in all, each naming the tile by the id a world file carries');
+    assert.equal(commandHelpRows(WITH_VEHICLE)
+        .filter(row => row.click === 'plane' || row.drag === 'plane' || row.tool === 'plane').length, 3,
+        'three rows in all');
 });
 
 /**
@@ -380,6 +391,9 @@ test('two lines of the list are the vehicle tile\'s, which Phase 17 hands to a g
 test('a key moved is a line that moves with it, and a switch off is a line that goes', () => {
     assert.equal(DEFAULT_BUILD_KEYS.hold.on, true);
     assert.deepEqual(Object.keys(DEFAULT_BUILD_KEYS.tools.keys), toolKeys().map(entry => entry.id));
+    // And a mount with a tool of its own has that tool's key among them, which
+    // is how its line is drawn and how the key can be moved.
+    assert.ok('plane' in defaultBuildKeys(WITH_VEHICLE).tools.keys);
 
     const moved = buildHelpLines({
         hold: { on: true, key: 'Alt' },

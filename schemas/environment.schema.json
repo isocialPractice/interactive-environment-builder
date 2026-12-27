@@ -4,7 +4,11 @@
   "title": "Interactive environment",
   "description": "A world built with the interactive environment builder: the environment it was built on, that environment's own elements as they were kept, and the placements committed over them. Read by js/environment-file.js, which refuses a file this schema refuses and clamps every range a file sets to the bounds its element declares.",
   "type": "object",
-  "required": ["format", "version", "base"],
+  "required": [
+    "format",
+    "version",
+    "base"
+  ],
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -13,13 +17,16 @@
     },
     "format": {
       "description": "What the file is, so a JSON file that is something else is refused by name. The package writes the first of these; the rest are names earlier writers wrote, which the reader still accepts. A game may write a name of its own, and hand the reader its own list.",
-      "enum": ["interactive-environment", "pilot-matter.environment"]
+      "enum": [
+        "interactive-environment",
+        "pilot-matter.environment"
+      ]
     },
     "version": {
-      "description": "The version of the format the file was written in.",
+      "description": "The version of the format the file was written in. A file that carries nothing under `host` is written as 1, exactly as every file written before that field existed; one that does carry something is written as 2, so a reader of the older version says the file was saved by a newer builder rather than calling it broken.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 1
+      "maximum": 2
     },
     "name": {
       "description": "The world's name, as the builder and the game's own list show it.",
@@ -33,27 +40,48 @@
     },
     "base": {
       "description": "The environment the world was built on: one of the builder's canvases.",
-      "enum": ["highlands", "river-basin", "canyon-country", "dune-sea", "lakeside", "blank-canvas"]
+      "enum": [
+        "highlands",
+        "river-basin",
+        "canyon-country",
+        "dune-sea",
+        "lakeside",
+        "blank-canvas"
+      ]
     },
     "elements": {
       "description": "The environment's own elements, as they were kept - their ranges as the builder left them.",
       "type": "array",
-      "items": { "$ref": "#/$defs/row" }
+      "items": {
+        "$ref": "#/$defs/row"
+      }
     },
     "placements": {
       "description": "What was built over the environment, in the order it was committed.",
       "type": "array",
-      "items": { "$ref": "#/$defs/placement" }
+      "items": {
+        "$ref": "#/$defs/placement"
+      }
     },
     "start": {
       "description": "Where this world is entered from: at the point, on the heading, at the height above the ground there. Left out, a world is entered wherever the game enters one.",
       "type": "object",
-      "required": ["at"],
+      "required": [
+        "at"
+      ],
       "additionalProperties": false,
       "properties": {
-        "at": { "$ref": "#/$defs/point" },
-        "heading": { "description": "A compass heading in degrees, read round the compass to 0 to 359.", "type": "number" },
-        "heightFeet": { "description": "The height above the ground under the point, in feet, held to the band the start point declares.", "type": "number" }
+        "at": {
+          "$ref": "#/$defs/point"
+        },
+        "heading": {
+          "description": "A compass heading in degrees, read round the compass to 0 to 359.",
+          "type": "number"
+        },
+        "heightFeet": {
+          "description": "The height above the ground under the point, in feet, held to the band the start point declares.",
+          "type": "number"
+        }
       }
     },
     "plane": {
@@ -66,47 +94,107 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "hour": { "description": "The hour of the day this world opens at, 0 to 24.", "type": "number", "minimum": 0, "maximum": 24 },
-        "dayTurns": { "description": "Whether the day moves on while this world is played. False holds it at the hour above.", "type": "boolean" },
-        "weather": { "description": "The cloud, rain and lightning this world is played in.", "enum": ["clear", "cloudy", "stormy"] },
-        "fog": { "description": "How far into the distance this world is visible: 0.25 is clear air and 2 is thick.", "type": "number", "minimum": 0.25, "maximum": 2 },
-        "seaLevel": { "description": "The height the sea rests at on this world, 0 to 600. It sets the level of the world's own water and leaves drawn water where its stroke settled.", "type": "number", "minimum": 0, "maximum": 600 }
+        "hour": {
+          "description": "The hour of the day this world opens at, 0 to 24.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "dayTurns": {
+          "description": "Whether the day moves on while this world is played. False holds it at the hour above.",
+          "type": "boolean"
+        },
+        "weather": {
+          "description": "The cloud, rain and lightning this world is played in.",
+          "enum": [
+            "clear",
+            "cloudy",
+            "stormy"
+          ]
+        },
+        "fog": {
+          "description": "How far into the distance this world is visible: 0.25 is clear air and 2 is thick.",
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 2
+        },
+        "seaLevel": {
+          "description": "The height the sea rests at on this world, 0 to 600. It sets the level of the world's own water and leaves drawn water where its stroke settled.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 600
+        }
       }
     },
     "assets": {
       "description": "The models the world uses that a player loaded, carried whole so the file opens on another computer. Nothing in them is run: they are decoded and read by the page's loaders.",
       "type": "array",
       "maxItems": 64,
-      "items": { "$ref": "#/$defs/asset" }
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "host": {
+      "$ref": "#/$defs/hostData"
     }
   },
   "$defs": {
     "elementType": {
-      "enum": ["mountain", "canyon", "desert", "grass", "sand", "water", "river", "forest", "town", "extrude", "snow", "paint", "runway"]
+      "enum": [
+        "mountain",
+        "canyon",
+        "desert",
+        "grass",
+        "sand",
+        "water",
+        "river",
+        "forest",
+        "town",
+        "extrude",
+        "snow",
+        "paint",
+        "runway"
+      ]
     },
     "point": {
       "description": "A point on the canvas, east and south of its middle, in world units.",
       "type": "array",
-      "items": { "type": "number" },
+      "items": {
+        "type": "number"
+      },
       "minItems": 2,
       "maxItems": 2
     },
     "shade": {
       "type": "object",
-      "required": ["light", "dark"],
+      "required": [
+        "light",
+        "dark"
+      ],
       "properties": {
-        "light": { "type": "number" },
-        "dark": { "type": "number" }
+        "light": {
+          "type": "number"
+        },
+        "dark": {
+          "type": "number"
+        }
       }
     },
     "row": {
       "description": "One of the environment's own elements. Its label and its note are read off the element.",
       "type": "object",
-      "required": ["type", "config"],
+      "required": [
+        "type",
+        "config"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "type": { "$ref": "#/$defs/elementType" },
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/elementType"
+        },
         "config": {
           "description": "The element's ranges as the world draws them.",
           "type": "object"
@@ -118,38 +206,72 @@
         "shades": {
           "description": "How far either end of each gradient is drawn from its base colour.",
           "type": "object",
-          "additionalProperties": { "$ref": "#/$defs/shade" }
+          "additionalProperties": {
+            "$ref": "#/$defs/shade"
+          }
         }
       }
     },
     "region": {
       "description": "A region a placement covers: one of the kinds the builder draws - disc, ring, stroke, rect, ellipse, polygon, path - or two combined, or one set down moved, turned and stretched.",
       "type": "object",
-      "required": ["kind"],
+      "required": [
+        "kind"
+      ],
       "properties": {
-        "kind": { "enum": ["disc", "ring", "stroke", "rect", "ellipse", "polygon", "path", "combine", "placed"] },
+        "kind": {
+          "enum": [
+            "disc",
+            "ring",
+            "stroke",
+            "rect",
+            "ellipse",
+            "polygon",
+            "path",
+            "combine",
+            "placed"
+          ]
+        },
         "profile": {
           "description": "Which curve the region's weight falls along across its feather, from its edge to the ring inside it. Left out for the eased curve every region falls along unless it asks for another.",
-          "enum": ["smooth", "linear", "sphere", "tip"]
+          "enum": [
+            "smooth",
+            "linear",
+            "sphere",
+            "tip"
+          ]
         }
       }
     },
     "placement": {
       "description": "Something the builder placed: an element, an erase batch, a template's group of members, or an object standing on the ground. A placement may carry more than the fields named here, which the builder adds as it needs to.",
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
         "type": {
           "anyOf": [
-            { "$ref": "#/$defs/elementType" },
-            { "enum": ["erase", "sculpt", "group", "object"] }
+            {
+              "$ref": "#/$defs/elementType"
+            },
+            {
+              "enum": [
+                "erase",
+                "sculpt",
+                "group",
+                "object"
+              ]
+            }
           ]
         },
         "config": {
           "description": "The element's ranges, each held to its bounds when the file is read, and the point it was dropped at. An object's are its point, its heading in degrees and its scale, held to 0.5 to 3.",
           "type": "object",
           "properties": {
-            "at": { "$ref": "#/$defs/point" }
+            "at": {
+              "$ref": "#/$defs/point"
+            }
           }
         },
         "prefab": {
@@ -158,14 +280,46 @@
           "minLength": 1,
           "maxLength": 60
         },
-        "recipe": { "$ref": "#/$defs/recipe" },
+        "recipe": {
+          "$ref": "#/$defs/recipe"
+        },
         "tool": {
           "description": "A sculpt stroke's tool, by its id: which of the sculpt group's tools drew it, and so what its region does to the ground.",
-          "enum": ["raise", "smooth", "flatten", "slope", "terrace", "pinch", "smudge", "dig", "canyon", "ridge", "cliff", "river-bed", "crater", "noise", "thermal", "hydraulic", "dunes", "hills", "plateau", "coastline", "stamps", "grade", "copy"]
+          "enum": [
+            "raise",
+            "smooth",
+            "flatten",
+            "slope",
+            "terrace",
+            "pinch",
+            "smudge",
+            "dig",
+            "canyon",
+            "ridge",
+            "cliff",
+            "river-bed",
+            "crater",
+            "noise",
+            "thermal",
+            "hydraulic",
+            "dunes",
+            "hills",
+            "plateau",
+            "coastline",
+            "stamps",
+            "grade",
+            "copy"
+          ]
         },
-        "footprint": { "$ref": "#/$defs/region" },
-        "clip": { "$ref": "#/$defs/region" },
-        "seed": { "type": "number" },
+        "footprint": {
+          "$ref": "#/$defs/region"
+        },
+        "clip": {
+          "$ref": "#/$defs/region"
+        },
+        "seed": {
+          "type": "number"
+        },
         "name": {
           "description": "The placement's own name, as the outliner shows it. Left out for one never named, which the outliner then shows by its type.",
           "type": "string",
@@ -190,98 +344,432 @@
           "type": "array",
           "items": {
             "allOf": [
-              { "$ref": "#/$defs/placement" },
-              { "properties": { "type": { "not": { "const": "group" } } } }
+              {
+                "$ref": "#/$defs/placement"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "not": {
+                      "const": "group"
+                    }
+                  }
+                }
+              }
             ]
           }
+        },
+        "host": {
+          "$ref": "#/$defs/hostData"
         }
       },
       "allOf": [
         {
-          "if": { "properties": { "type": { "const": "group" } } },
-          "then": { "required": ["template"] }
+          "if": {
+            "properties": {
+              "type": {
+                "const": "group"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "template"
+            ]
+          }
         },
         {
-          "if": { "properties": { "type": { "const": "object" } } },
-          "then": { "required": ["prefab", "recipe"] }
+          "if": {
+            "properties": {
+              "type": {
+                "const": "object"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "prefab",
+              "recipe"
+            ]
+          }
         },
         {
-          "if": { "properties": { "type": { "const": "sculpt" } } },
-          "then": { "required": ["tool", "footprint"] }
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sculpt"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "tool",
+              "footprint"
+            ]
+          }
         }
       ]
     },
     "recipe": {
       "description": "A building as parts of simple shapes, in metres in its own frame - x across, y up from the ground, z the way it faces - copied into an object when it is placed; or a reference to a model the file carries in assets, by its id and its size. Read whole or refused: a part out of its bounds is not guessed at.",
       "type": "object",
-      "anyOf": [{ "required": ["parts"] }, { "required": ["asset", "size"] }],
+      "anyOf": [
+        {
+          "required": [
+            "parts"
+          ]
+        },
+        {
+          "required": [
+            "asset",
+            "size"
+          ]
+        }
+      ],
       "additionalProperties": false,
       "properties": {
-        "parts": { "type": "array", "minItems": 1, "maxItems": 400, "items": { "$ref": "#/$defs/part" } },
-        "solid": { "description": "False for something that is passed through rather than collided with, such as a park.", "type": "boolean" },
-        "plinth": { "description": "The colour of the plinth it stands on where the ground falls away under it, as a number, 0xrrggbb.", "type": "integer", "minimum": 0, "maximum": 16777215 },
-        "drape": { "description": "True for something laid over the ground, every corner on the ground under it, rather than stood on it: a road.", "type": "boolean" },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 400,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "solid": {
+          "description": "False for something that is passed through rather than collided with, such as a park.",
+          "type": "boolean"
+        },
+        "plinth": {
+          "description": "The colour of the plinth it stands on where the ground falls away under it, as a number, 0xrrggbb.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215
+        },
+        "drape": {
+          "description": "True for something laid over the ground, every corner on the ground under it, rather than stood on it: a road.",
+          "type": "boolean"
+        },
         "connectors": {
           "description": "Where a road joins another: each a point in its own frame and the compass heading that leads out of the piece there.",
           "type": "array",
           "maxItems": 8,
           "items": {
             "type": "object",
-            "required": ["at", "heading"],
+            "required": [
+              "at",
+              "heading"
+            ],
             "additionalProperties": false,
             "properties": {
-              "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-              "heading": { "type": "number" }
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "heading": {
+                "type": "number"
+              }
             }
           }
         },
-        "asset": { "description": "A loaded model this recipe refers to, by its id: one of the file's assets.", "type": "string", "pattern": "^a-[0-9a-f]{16}$" },
-        "size": { "description": "A referred-to model's size in metres: across, up and along.", "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3 }
+        "asset": {
+          "description": "A loaded model this recipe refers to, by its id: one of the file's assets.",
+          "type": "string",
+          "pattern": "^a-[0-9a-f]{16}$"
+        },
+        "size": {
+          "description": "A referred-to model's size in metres: across, up and along.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
       }
     },
     "asset": {
       "description": "A model a player loaded: its file's bytes as base64, the SHA-256 of them its id is drawn from, and how the step after loading took it.",
       "type": "object",
-      "required": ["id", "name", "format", "hash", "data", "raw", "scale", "up", "facing", "color", "height", "uses", "fliesLike", "section"],
+      "required": [
+        "id",
+        "name",
+        "format",
+        "hash",
+        "data",
+        "raw",
+        "scale",
+        "up",
+        "facing",
+        "color",
+        "height",
+        "uses",
+        "fliesLike",
+        "section"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^a-[0-9a-f]{16}$" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "format": { "enum": ["glb", "gltf", "obj", "stl", "svg"] },
-        "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "data": { "description": "The file's own bytes, as base64.", "type": "string" },
-        "raw": { "description": "The model's size in its own units.", "type": "object", "required": ["x", "y", "z"], "properties": { "x": { "type": "number", "minimum": 0 }, "y": { "type": "number", "minimum": 0 }, "z": { "type": "number", "minimum": 0 } } },
-        "triangles": { "type": "integer", "minimum": 0 },
-        "scale": { "description": "Its units to metres.", "type": "number", "exclusiveMinimum": 0 },
-        "up": { "enum": ["y", "z"] },
-        "facing": { "enum": ["+z", "-z", "+x", "-x"] },
-        "color": { "type": "integer", "minimum": 0, "maximum": 16777215 },
-        "height": { "description": "How high a plan is drawn, in metres.", "type": "number", "exclusiveMinimum": 0 },
-        "uses": { "description": "The roles a model may be put to, under the names every file already written uses: as a vehicle, as a town's building, as a strip's surface.", "type": "object", "required": ["plane", "city", "runway"], "properties": { "plane": { "type": "boolean" }, "city": { "type": "boolean" }, "runway": { "type": "boolean" } } },
-        "fliesLike": { "description": "Which of the game's registered vehicles a model loaded as one of them travels like, by that vehicle's id, or the empty string for no kind named - which is what a model loaded in a game that registered no vehicles travels like. The field keeps the name every file already written uses; what the id may be is the game's own.", "type": "string" },
-        "section": { "enum": ["skylines", "factory", "residential", "commercial", "infrastructure", "parks"] }
+        "id": {
+          "type": "string",
+          "pattern": "^a-[0-9a-f]{16}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "format": {
+          "enum": [
+            "glb",
+            "gltf",
+            "obj",
+            "stl",
+            "svg"
+          ]
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "data": {
+          "description": "The file's own bytes, as base64.",
+          "type": "string"
+        },
+        "raw": {
+          "description": "The model's size in its own units.",
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0
+            },
+            "z": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "triangles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "description": "Its units to metres.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "up": {
+          "enum": [
+            "y",
+            "z"
+          ]
+        },
+        "facing": {
+          "enum": [
+            "+z",
+            "-z",
+            "+x",
+            "-x"
+          ]
+        },
+        "color": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215
+        },
+        "height": {
+          "description": "How high a plan is drawn, in metres.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "uses": {
+          "description": "The roles a model may be put to, under the names every file already written uses: as a vehicle, as a town's building, as a strip's surface.",
+          "type": "object",
+          "required": [
+            "plane",
+            "city",
+            "runway"
+          ],
+          "properties": {
+            "plane": {
+              "type": "boolean"
+            },
+            "city": {
+              "type": "boolean"
+            },
+            "runway": {
+              "type": "boolean"
+            }
+          }
+        },
+        "fliesLike": {
+          "description": "Which of the game's registered vehicles a model loaded as one of them travels like, by that vehicle's id, or the empty string for no kind named - which is what a model loaded in a game that registered no vehicles travels like. The field keeps the name every file already written uses; what the id may be is the game's own.",
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "skylines",
+            "factory",
+            "residential",
+            "commercial",
+            "infrastructure",
+            "parks"
+          ]
+        }
       }
     },
     "part": {
       "description": "One part of a recipe - a box, a wedge (a roof's triangular prism), a cylinder, a cone, or a ribbon (a flat strip along a line, such as a road) - its base standing on the point it names.",
       "type": "object",
-      "required": ["shape", "at", "color"],
+      "required": [
+        "shape",
+        "at",
+        "color"
+      ],
       "additionalProperties": false,
       "properties": {
-        "shape": { "enum": ["box", "cylinder", "cone", "wedge", "ribbon"] },
-        "at": { "description": "Where the part's base stands, in metres: x, y and z.", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
-        "color": { "description": "The colour as a number, 0xrrggbb.", "type": "integer", "minimum": 0, "maximum": 16777215 },
-        "turn": { "description": "A turn about the part's upright, in degrees.", "type": "number" },
-        "size": { "description": "A box's or a wedge's width, height and depth, in metres.", "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3 },
-        "ridge": { "description": "Where a wedge's ridge runs: down its middle, or along its +x edge.", "enum": ["middle", "edge"] },
-        "radius": { "type": "number", "exclusiveMinimum": 0 },
-        "top": { "description": "A cylinder's radius at its top, where it narrows.", "type": "number", "minimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 },
-        "segments": { "description": "How many sides a cylinder or a cone is drawn with.", "type": "integer", "minimum": 3, "maximum": 32 },
-        "points": { "description": "A ribbon's line, as [x, z] points in metres.", "type": "array", "minItems": 2, "maxItems": 200, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } },
-        "width": { "description": "A ribbon's width, in metres.", "type": "number", "exclusiveMinimum": 0 },
-        "closed": { "description": "True for a ribbon carried round and back to its start.", "type": "boolean" }
+        "shape": {
+          "enum": [
+            "box",
+            "cylinder",
+            "cone",
+            "wedge",
+            "ribbon"
+          ]
+        },
+        "at": {
+          "description": "Where the part's base stands, in metres: x, y and z.",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "description": "The colour as a number, 0xrrggbb.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215
+        },
+        "turn": {
+          "description": "A turn about the part's upright, in degrees.",
+          "type": "number"
+        },
+        "size": {
+          "description": "A box's or a wedge's width, height and depth, in metres.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "ridge": {
+          "description": "Where a wedge's ridge runs: down its middle, or along its +x edge.",
+          "enum": [
+            "middle",
+            "edge"
+          ]
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "top": {
+          "description": "A cylinder's radius at its top, where it narrows.",
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "segments": {
+          "description": "How many sides a cylinder or a cone is drawn with.",
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 32
+        },
+        "points": {
+          "description": "A ribbon's line, as [x, z] points in metres.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "width": {
+          "description": "A ribbon's width, in metres.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "closed": {
+          "description": "True for a ribbon carried round and back to its start.",
+          "type": "boolean"
+        }
       }
+    },
+    "hostData": {
+      "description": "A game's own data, filed under a name the game chose: at most whatever that game's own tool keeps, as plain data. Nothing in it is read by the builder and nothing in it is ever run, and a builder that does not know a name keeps that name's data and writes it back as it was read, so a world made in one game opens in another and is saved with the first game's data untouched.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/hostValue"
+      },
+      "minProperties": 1
+    },
+    "hostValue": {
+      "description": "Plain data: an object, a list, text, a finite number, true, false or null, and nothing else. What comes out of a JSON reader is never anything else, so a value that is anything else is a value no file could have carried.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/hostValue"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hostValue"
+          }
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

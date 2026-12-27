@@ -355,7 +355,7 @@ export function applyBuilderSettings(view) {
     // command rows rather than written out, with the host's own list after them.
     view.buildNavigation = builderNavigation(view.builderSettings, {
         reserved: [
-            ...reservedCommandKeys({ keys: builderToolKeys(view.builderSettings) }),
+            ...reservedCommandKeys({ keys: builderToolKeys(view.builderSettings, view.tools), tools: view.tools }),
             ...(view.navigation?.reserve ?? [])
         ]
     });
@@ -418,7 +418,13 @@ export function chooseBuilderSettingsEntry(view, id, step = 1) {
  * from.
  */
 export function builderKeys(view) {
-    return { hold: builderSelectHold(view.builderSettings), tools: builderToolKeys(view.builderSettings) };
+    return {
+        hold: builderSelectHold(view.builderSettings),
+        // The mount's own tools, so a tool a game added has its key here and
+        // its line on the list - which is the whole of how a game's tile is
+        // described to the person using it.
+        tools: builderToolKeys(view.builderSettings, view.tools)
+    };
 }
 
 // --- The element editor ---------------------------------------------------------
@@ -602,7 +608,7 @@ export function drawBuildHelp(view) {
     const rows = view.elements.buildHelpRows;
     rows.replaceChildren();
 
-    for (const line of buildHelpLines(builderKeys(view), view.buildNavigation ?? undefined)) {
+    for (const line of buildHelpLines(builderKeys(view), view.buildNavigation ?? undefined, view.tools)) {
         const row = document.createElement('div');
         row.dataset.buildHelpRow = line.id;
         row.textContent = line.text;

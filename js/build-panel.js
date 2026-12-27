@@ -37,9 +37,10 @@ import {
     assetLibrary, assetStep, chosenLibraryAsset, starterWorlds, chosenStarterWorld,
     canUndoBuild, canRedoBuild, buildSnap, placementSelectable, confirmOpen, editPending, selectHeld, liveTool,
     selectedIndices, manySelected, selectedPlacements, worldConditionValues, buildConditions,
-    registeredVehicles,
+    registeredVehicles, sessionTools, toolStartValues,
     SNAP_GRID, SNAP_ANGLE
 } from './build-mode.js';
+import { BUILTIN_TOOLS } from './custom-tools.js';
 import { starterWorldPicture } from './starter-worlds.js';
 import { placementHidden, placementLocked, placementNamed, PLACEMENT_NAME_LIMIT } from './outliner.js';
 import {
@@ -49,14 +50,14 @@ import {
 import { isGroup, groupConfig, GROUP_RANGES, offeredTemplates, stripTemplate } from './templates.js';
 import { LASSO_HEADING, lassoRows, lassoTool, lassoToolArt, lassoToolName } from './lasso.js';
 import {
-    BUILD_TOOLS, SELECT_TOOL, toolForElement, derivedValues, buildTool, isCoverTool, isPaintTool, isEraseTool,
-    isExtrudeTool, isSculptTool, isStrokeTool, toolRanges, COVER_BRUSH, PAINT_BRUSH, insertsTemplate, isPaletteBar,
-    choosesVehicle, placesStartPoint, toolModes, insertsCity
+    BUILD_TOOLS, SELECT_TOOL, toolForElement, derivedValues, isCoverTool, isPaintTool, isEraseTool,
+    isExtrudeTool, isSculptTool, isStrokeTool, toolRanges, COVER_BRUSH, PAINT_BRUSH, insertsTemplate,
+    choosesVehicle, placesStartPoint, insertsCity, sectionInRole, SECTION_VEHICLE, SECTION_START_POINT
 } from './build-tools.js';
 import { isObject, objectConfig, OBJECT_RANGES } from './objects.js';
 import { prefabById, prefabsIn, PREFAB_CATEGORIES } from './prefabs.js';
 import { startRanges, startRowValues } from './start-point.js';
-import { modeIs } from './mode-types.js';
+import { modeType } from './mode-types.js';
 import { defaultEnvironmentName, ENVIRONMENT_NAME_LIMIT } from './environment-file.js';
 import { isErase, ERASE_RANGES } from './environment/erase.js';
 import {
@@ -197,26 +198,28 @@ export const DOCK_VEHICLE = 'plane';
 export const DOCK_START = 'start';
 
 /**
- * The tile's two sections: the kinds a world may be travelled in,
- * `Insert asset<flight:plane>`, and where it is entered from,
- * `Insert config<flight:start-point>`.
+ * The tile's two sections, by the role each declares: the kinds a world may be
+ * travelled in, an `Insert asset` section in the role `SECTION_VEHICLE`, and
+ * where it is entered from, an `Insert config` section in `SECTION_START_POINT`.
+ *
+ * The ids are the dock's own and are not the host's: a dock reads a press back
+ * against the section it drew, and the host's own section ids are its own. The
+ * `plane` here is the simulator's word for the first of them, kept because a
+ * press on a card is read against it on a session that is still open.
  */
 export const VEHICLE_SECTION = 'plane';
 export const START_SECTION = 'start';
 
 /**
- * What the kinds are headed.
+ * What the kinds are headed where the host's section names no heading.
  *
- * It is the simulator's word, parked here with the rest of the tile's words -
- * its label, its heading, its key, its mark and its two subjects - because
- * Phase 17 of the port takes the row off the tool list and hands all of them
- * back to the game that registers the tile. What changed in the port is that
- * the word is a constant rather than written into the section, so there is one
- * place to take it from when that happens. A game registering cars reads
- * `SELECT PLANE` over its cars until then, which is the same thing its tile
- * reading `INSERT PLANE` already says.
+ * Until Phase 17 this was the simulator's own word, parked here with the rest
+ * of the tile's words because the row was parked on the tool list. The row is
+ * the host's now - `vehicleTool({ vehicleHeading })` - so the word here is the
+ * neutral one a game that says nothing gets, and a game registering cars reads
+ * it over its cars.
  */
-export const VEHICLE_SECTION_HEADING = 'SELECT PLANE';
+export const VEHICLE_SECTION_HEADING = 'SELECT VEHICLE';
 
 /**
  * What the section says where there is nothing on it to press: no kind
@@ -235,6 +238,34 @@ export const DOCK_CLEAR_START = Object.freeze({ id: 'clear-start', label: 'CLEAR
 /** Insert City's panel, each of its categories a section of it. */
 export const DOCK_CITY = 'city';
 
+/**
+ * The dock a tool a game wrote itself is drawn in, and the id a section of one
+ * carries.
+ *
+ * One kind for every host tool rather than one per tool, because what the
+ * renderer has to know is only that these rows are a host's: they are the panel
+ * primitives like every other row, drawn by the same renderer, and the dock
+ * reads a press on one back against the section it drew. What is in them is the
+ * tool's own.
+ */
+export const DOCK_HOST = 'host';
+export const hostSectionId = (section) => `${DOCK_HOST}:${section}`;
+
+/**
+ * The id a press on one of a game's own answers carries, and the reading of it
+ * back: the dock reads a press against the id it drew, and a game's own ids are
+ * its own, so they are carried under the one prefix rather than loose among the
+ * builder's. `hostAction` gives back `{ section, action }`, or null for an id
+ * that is not a host's.
+ */
+export const hostActionId = (section, action) => `${DOCK_HOST}!${section}!${action}`;
+
+export function hostAction(id) {
+    if (typeof id !== 'string' || !id.startsWith(`${DOCK_HOST}!`)) return null;
+    const [, section, ...rest] = id.split('!');
+    return rest.length > 0 ? { section, action: rest.join('!') } : null;
+}
+
 /** The id a category's section goes by on Insert City's panel. */
 export function citySection(category) {
     return `city:${category}`;
@@ -250,7 +281,7 @@ export function citySection(category) {
  * lead the panel, with the accept and cancel that settle it.
  */
 function cityContent(state, holder, context) {
-    const tool = buildTool(buildModeTool(state));
+    const tool = sessionTools(state).row(buildModeTool(state));
     const chosen = buildCityPrefab(state);
     const open = buildCitySection(state);
     const draft = draftPending(state) ? buildDraft(state) : null;
@@ -478,7 +509,7 @@ export const DOCK_CANCEL = Object.freeze({ id: 'cancel', label: 'CANCEL' });
  */
 function filesContent(state, context) {
     if (assetStep(state)) return assetContent(state, context);
-    const tool = buildTool(buildModeTool(state));
+    const tool = sessionTools(state).row(buildModeTool(state));
     const library = assetLibrary(state);
     const chosen = chosenLibraryAsset(state);
     const shipped = starterWorlds(state);
@@ -684,8 +715,13 @@ function assetContent(state, context) {
  * Each section carries the mode type it is, off the tool's declaration.
  */
 function vehicleContent(state, context, altitude) {
-    const tool = buildTool(buildModeTool(state));
-    const modes = toolModes(tool?.id);
+    const tools = sessionTools(state);
+    const tool = tools.row(buildModeTool(state));
+    // The two sections by their role rather than by their subject: the subject
+    // is the host's own word for what its players travel in, and the role is
+    // what the builder runs the section on. See `SECTION_ROLES`.
+    const chosenSection = sectionInRole(tool?.id, SECTION_VEHICLE, tools.rows);
+    const startSection = sectionInRole(tool?.id, SECTION_START_POINT, tools.rows);
     const vehicles = registeredVehicles(state);
     const chosen = buildVehicle(state) ?? defaultVehicleId(vehicles);
     const cards = [
@@ -702,10 +738,10 @@ function vehicleContent(state, context, altitude) {
     // `js/start-point.js`.
     const heights = vehicleStart(vehicles, chosen);
     const start = dockSection(
-        START_SECTION, DOCK_START, 'SELECT STARTING POINT',
+        START_SECTION, DOCK_START, startSection?.heading ?? 'SELECT STARTING POINT',
         point ? startRanges(altitude, heights) : {}, holder, context
     );
-    start.mode = modes.find(type => modeIs(type, 'insert', 'config', 'flight:start-point')) ?? null;
+    start.mode = startSection?.mode ?? null;
     // Under the rows it clears and above the line that says which ground the
     // height is measured from, which is where a section's answers go: it acts
     // on what is above it and is explained below.
@@ -722,9 +758,9 @@ function vehicleContent(state, context, altitude) {
         actions: [],
         sections: [
             {
-                id: VEHICLE_SECTION, kind: DOCK_VEHICLE, heading: VEHICLE_SECTION_HEADING, folds: false, open: true,
+                id: VEHICLE_SECTION, kind: DOCK_VEHICLE, heading: chosenSection?.heading ?? VEHICLE_SECTION_HEADING, folds: false, open: true,
                 holder: { config: {} }, rows: [],
-                mode: modes.find(type => modeIs(type, 'insert', 'asset', 'flight:plane')) ?? null,
+                mode: chosenSection?.mode ?? null,
                 shapes: [{ row: 'vehicles', tools: cards }],
                 // The line is there only where there is nothing to press: a
                 // game that registered no kinds, and whose people have loaded
@@ -944,8 +980,8 @@ export function selectionHeading(placements = []) {
  * what it takes and how much - `TARGET`, `ALL` or one element, and `STRENGTH`
  * - then the paint brush it is drawn with.
  */
-export function strokeRanges(id) {
-    const tool = buildTool(id);
+export function strokeRanges(id, tools = BUILTIN_TOOLS) {
+    const tool = tools.row(id);
     // Sculpt's are the brush, which is every one of the group's tools' first
     // rows and is all a caller holding only the tile's id can know. Which
     // nested tool is live decides the rest, so the panel and its holder read
@@ -1042,9 +1078,101 @@ export function dockContent(state, options = {}) {
     return { ...content, bar, actions: [...content.actions, DOCK_DESELECT] };
 }
 
+/**
+ * What the dock shows for a tool a game wrote itself: a section for each one it
+ * declared, then the rows its own `panel` handler asked for.
+ *
+ * **A game hands rows and never markup.** Each row is one of Phase 6's panel
+ * primitives - a stepped figure, a choice, a toggle, a field of text, a button,
+ * a card or a note - described as data, and the renderer draws it exactly as it
+ * draws the builder's own. So every tool's panel looks alike, works from the
+ * keyboard, and cannot carry a script; the words a game supplies go on the page
+ * as text, because that is all a renderer drawing rows can do with them.
+ *
+ * `hostPanel` is what the tool's `panel` handler returned, handed in by
+ * `syncDock`: calling a game's handler is the view layer's, so a handler that
+ * throws is caught where every other one is - see `js/view/host-tools.js`.
+ *
+ * Each declared section is drawn by its kind:
+ *
+ * - an **`asset`** section is its cards, in the order it declared them, with
+ *   the one chosen lit, over the rows it named;
+ * - a **`config`** section is the fields of the one value the world holds, with
+ *   a way to clear it;
+ * - a **`data`** section is answers on the section itself, the way SAVE / LOAD's
+ *   five are: a file is started from the panel and is nothing on the canvas.
+ *
+ * A section in a role the builder runs itself - the vehicle's and the start
+ * point's - never reaches here: `panelContent` answers those before this, which
+ * is what makes `vehicleTool(...)` a definition that needs no panel of its own.
+ */
+function hostContent(state, holder, context, hostPanel = null) {
+    const tools = sessionTools(state);
+    const id = buildModeTool(state);
+    const tool = tools.row(id);
+    const values = toolStartValues(state, id);
+    const draft = draftPending(state) ? buildDraft(state) : null;
+
+    // Every range the tool declares, resolved against where its panel was left,
+    // so a row that has never been touched reads its own default rather than
+    // nothing at all - which is what `resolveConfig` does for every element the
+    // builder's own panels draw. A row drawn over a value that is not there is
+    // the one way a host's panel could take the dock down.
+    const declared = Object.assign({}, ...tools.sections(id).map(section => section.ranges), hostPanel?.ranges ?? {});
+    const held = { config: resolveConfig({ ranges: declared }, values), shades: {}, base: {} };
+
+    const sections = tools.sections(id).map(section => {
+        const part = dockSection(
+            hostSectionId(section.id), DOCK_HOST, section.heading ?? modeType(section.mode).toUpperCase(),
+            section.ranges, held, context
+        );
+        part.mode = section.mode;
+        if (section.cards.length > 0) {
+            part.shapes = [{
+                row: section.id,
+                tools: section.cards.map(card => ({
+                    id: card.id,
+                    label: card.label ?? card.id,
+                    name: card.name ?? card.label ?? card.id,
+                    art: card.art ?? null,
+                    live: card.id === values[section.id]
+                }))
+            }];
+        }
+        // The section's own answers, under the rows they act on, which is
+        // where a section's answers go - the pinned bar is only ever what
+        // settles a draft. A `data` section's are what starts its file.
+        if (section.actions.length > 0) {
+            part.actions = section.actions.map(action => ({
+                id: hostActionId(section.id, action.id),
+                label: action.label,
+                title: action.title ?? action.label,
+                disabled: action.disabled === true
+            }));
+        }
+        if (section.status != null) part.status = { text: String(section.status) };
+        return part;
+    });
+
+    return {
+        kind: DOCK_HOST,
+        heading: tool?.heading ?? tool?.label ?? '',
+        ranges: hostPanel?.ranges ?? {},
+        holder: draft ? holder ?? draftHolderFor(draft) ?? held : held,
+        rows: hostPanel?.ranges ? panelRows(hostPanel.ranges, held, context) : [],
+        nudges: [],
+        // A draft in hand is settled on the pinned bar, as every tool's is: the
+        // bar is only ever what settles a draft, so a tool with nothing in hand
+        // pins nothing.
+        actions: draft ? [DOCK_ACCEPT, DOCK_CANCEL] : [],
+        sections,
+        ...(hostPanel?.status == null ? {} : { status: { text: String(hostPanel.status) } })
+    };
+}
+
 /** What the dock shows for a live tool with no panel of its own: its heading, and the bar under it. */
 function emptyContent(state) {
-    const tool = buildTool(buildModeTool(state));
+    const tool = sessionTools(state).row(buildModeTool(state));
     return {
         kind: DOCK_TOOL, heading: tool?.heading ?? tool?.label ?? '', ranges: {}, holder: { config: {} },
         rows: [], nudges: [], actions: [], sections: []
@@ -1052,7 +1180,10 @@ function emptyContent(state) {
 }
 
 /** What the dock shows before the answer every panel gets while something is selected - see `dockContent`. */
-function panelContent(state, { camera = null, fov, holder = null, context = {}, open = [], outliner = false, size = 0, altitude = 'feet' } = {}) {
+function panelContent(state, {
+    camera = null, fov, holder = null, context = {}, open = [], outliner = false, size = 0, altitude = 'feet',
+    hostPanel = null
+} = {}) {
     if (!buildModeDrawing(state)) return null;
 
     const select = buildModeTool(state) === SELECT_TOOL && camera != null;
@@ -1064,9 +1195,15 @@ function panelContent(state, { camera = null, fov, holder = null, context = {}, 
     if (isExtrudeTool(buildModeTool(state))) return extrudeContent(state, holder, context, size);
     if (isSculptTool(buildModeTool(state))) return sculptContent(state, holder, context);
     if (insertsTemplate(buildModeTool(state))) return stripContent(state, holder, context);
-    if (isPaletteBar(buildModeTool(state))) return filesContent(state, context);
-    if (choosesVehicle(buildModeTool(state)) || placesStartPoint(buildModeTool(state))) return vehicleContent(state, context, altitude);
+    if (sessionTools(state).isBar(buildModeTool(state))) return filesContent(state, context);
+    if (choosesVehicle(buildModeTool(state), sessionTools(state).rows)
+        || placesStartPoint(buildModeTool(state), sessionTools(state).rows)) return vehicleContent(state, context, altitude);
     if (insertsCity(buildModeTool(state))) return cityContent(state, holder, context);
+    // A tool a game wrote itself, after every tool of the builder's own: its
+    // declared sections as data, and the rows its own `panel` handler asked for
+    // - handed in by the view layer, which is where a handler may be called and
+    // where one that throws is caught. See `hostContent`.
+    if (sessionTools(state).isHost(buildModeTool(state))) return hostContent(state, holder, context, hostPanel);
 
     // A draft in hand takes the panel, because the draft is what is being
     // worked - except for Select's own pick, which is a draft standing on a
@@ -1240,7 +1377,7 @@ function coverContent(state, holder, context, kind = DOCK_COVER) {
     const ranges = strokeRanges(id);
     return {
         kind,
-        heading: buildTool(id).heading,
+        heading: sessionTools(state).row(id).heading,
         ranges,
         holder: held,
         rows: panelRows(ranges, held, context),
@@ -1280,7 +1417,7 @@ function paintContent(state, holder, context) {
 
     return {
         kind: DOCK_PAINT,
-        heading: buildTool(id).heading,
+        heading: sessionTools(state).row(id).heading,
         ranges,
         holder: held,
         rows: [],
@@ -1447,7 +1584,7 @@ function stripContent(state, holder, context) {
     const ranges = draft ? panelRanges(draft) : {};
     return {
         kind: DOCK_STRIP,
-        heading: buildTool(buildModeTool(state)).heading,
+        heading: sessionTools(state).row(buildModeTool(state)).heading,
         shapes: [{
             row: 'templates',
             tools: [

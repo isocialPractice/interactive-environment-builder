@@ -20,11 +20,30 @@
         position: fixed; inset: 0; display: grid; place-items: center;
         color: #9fb0c4; font: 15px/1.6 system-ui, sans-serif; text-align: center; padding: 24px;
     }
+    /*
+     * The one line this page writes on top of the builder: which of the tiles
+     * are the page's own rather than the builder's, and where the guide to
+     * making one is. It sits bottom left, clear of the tool column on the left
+     * and the dock on the right.
+     */
+    #ours {
+        position: fixed; left: 72px; bottom: 12px; margin: 0; max-width: 46ch;
+        color: #9fb0c4; font: 12px/1.5 system-ui, sans-serif;
+    }
+    #ours a { color: #7fb4ea; }
 </style>
 </head>
 <body>
 <div id="world"></div>
 <p id="saying">Making a world...</p>
+<p id="ours">
+    Three of the tiles are this page's own, not the builder's: INSERT ROVER,
+    INSERT FLAG and FENCE. They are written out of nothing but what the package
+    publishes, in
+    <a href="https://github.com/isocialPractice/interactive-environment-builder/tree/main/examples/tools">examples/tools</a>,
+    and the guide to making one is
+    <a href="https://isocialpractice.github.io/interactive-environment-builder/custom-tools.html">Tools of your own</a>.
+</p>
 
 <!--
     `three` comes from a CDN at the version `package.json` names as its peer,
@@ -56,6 +75,14 @@
  * the vehicle tile and the start point have a kind to offer; a way to look
  * round what has been built, with the tools away, is Phase 18's.
  *
+ * **Three of the tiles on the palette are this page's own**, not the builder's:
+ * INSERT ROVER, INSERT FLAG and FENCE. They are in `examples/tools/`, they are
+ * written out of nothing but what the package publishes, and they are there to
+ * be read and copied - the guide is `docs/custom-tools.md`. The first is the
+ * ready-made vehicle tile; the second is a tool made of data, which is a list
+ * of cards and no code at all; the third is a tool written by hand, which drags
+ * a line and stands posts along it.
+ *
  * **The presses that move the view are yours to choose**, on the builder's own
  * settings - the gear on the palette, or `O` - under `NAVIGATION`. It opens on
  * the builder's own table, and `3D PROGRAM` steps through eleven others, one
@@ -74,6 +101,10 @@ import { drawWorld, mountBuilder, BUILD_FROM_TITLE } from './js/index.js';
 // game that only reads worlds can ask what a world is travelled in without
 // pulling the editor in. `docs/host.md` registers them from the same entry.
 import { vehicleRegistry } from './js/environment/index.js';
+// And this page's own three tiles. Nothing in them is the builder's, and
+// nothing in them reaches a path into `js/`: they import the package's entry,
+// as a game that installed the package would - see `examples/tools/index.js`.
+import { DEMO_TOOLS } from './examples/tools/index.js';
 
 const saying = document.getElementById('saying');
 
@@ -105,7 +136,7 @@ document.getElementById('world').append(renderer.domElement);
 // and mounts the builder over what it drew.
 const world = drawWorld(scene, { environment: 'highlands' });
 
-const builder = mountBuilder({ renderer, scene, camera, world, vehicles });
+const builder = mountBuilder({ renderer, scene, camera, world, vehicles, tools: DEMO_TOOLS });
 
 // The worlds this repository ships, from `worlds/index.json`. One request for
 // all of them, and the cards the dock draws come off the list.

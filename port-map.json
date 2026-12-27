@@ -3475,6 +3475,114 @@
       "version": null,
       "disposition": "new",
       "note": "Navigation as a page of the documentation site: the twelve camera controls with the names each goes by, the four styles, the twelve schemes with the page each was checked against, the three cells the documentation did not settle, the note that a scheme is named for a program because it follows its presses and for no other reason, the two rules a scheme is held to, the rows on the builder's settings, what a host may say, and the five things left for the roadmap."
+    },
+    {
+      "from": null,
+      "to": "js/custom-tools.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "How a game makes a tool of its own: defineTool, which checks one definition and freezes it, refusing a wrong field by name; toolSet, which is a mount's whole list - the built-in tools the game left in, the tools it defined, each in its place on the palette and on a key nothing else holds; and BUILTIN_TOOLS, the package's own tools alone, which every reader handed no set falls back to, so a mount given no tools is the builder exactly as Phase 14 left it. The simulator has no module of this: its tool list is one frozen table in js/build-tools.js read by name, which is finding 8 of the plan. A set belongs to a mount and never to the module, so two builders on one page share no tool list."
+    },
+    {
+      "from": null,
+      "to": "js/vehicle-tool.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The vehicle tile as a definition a host hands the mount, made out of nothing but the public parts: defineTool and two sections in the words of js/mode-types.js, the first in the role SECTION_VEHICLE and the second in SECTION_START_POINT, with the id, the words, the key, the mark and the two subjects all the host's. It replaces the row Phase 9 parked on BUILD_TOOLS with the simulator's own words on it, which Phase 17 takes off. The simulator adds the tile with vehicleTool({ id: 'plane', label: 'INSERT PLANE', ... }) at the switch, which is Phase 20's rehearsal and Phase 22's item."
+    },
+    {
+      "from": null,
+      "to": "js/host-data.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The one optional part D10 gives a game's own tool, `host`, on the world and on a placed thing: what a name may be, what a value may be - plain JSON and nothing a reader could run - the read and the write that keep a stranger's entry untouched, the version a world is written as, and the two reads the runtime gains so a game finds what its own tool made without loading the builder. The simulator has no module of this: its file's field list is closed and a reader refuses a field it does not know, which is what the plan's D10 was asked about. A file carrying none is written as version 1, exactly as before, so no world already saved changes by a byte."
+    },
+    {
+      "from": null,
+      "to": "js/host-tools.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The context a game's own handler is called with, and the three rules it enforces: a change outside a step is refused, a handler that throws is caught - the step undone, Select chosen, the line said, the game told through an event - and a step is one step however much it changed. The simulator has no module of this: every tool it has is its own, written into its main.js, so there was never a stranger's handler to contain. The pure half is here; the pointer, the overlay and the camera are filled in by js/view/host-tools.js."
+    },
+    {
+      "from": null,
+      "to": "js/view/host-tools.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The half of a game's own tool context that reaches the screen - the pointer as a ray against the ground, the five shapes it may put on the overlay, and where the view stands - and the calls the pointer, the keys and the overlay make into its handlers. The simulator has no module of this: every tool it has is written into its own main.js, so there was never a stranger's handler to hand a context to. A host hands shapes and never a canvas context, so a tool cannot draw outside the overlay, cannot leave anything behind and cannot reach the page."
+    },
+    {
+      "from": null,
+      "to": "examples/tools/flag.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The demo page's own tool made of data: three cards and two declared rows, with no handler at all, and one point the world holds under the page's own name. Written to be read and copied, which is why it imports the package's entry by the relative path a game writes as the package's name. Every word in it is a placeholder."
+    },
+    {
+      "from": null,
+      "to": "examples/tools/fence.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The demo page's own tool written by hand: press, drag a line, release, and posts stand along it at the spacing its panel sets, previewed on the overlay while the line is dragged and gone again with one undo. The worked example of the three rules in js/host-tools.js - every change inside a step, a handler that throws costing its own gesture, and a panel described as rows rather than markup."
+    },
+    {
+      "from": null,
+      "to": "examples/tools/index.js",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The three tiles the demo page adds: the two above and the ready-made vehicle tile under the page's own words, which is what the simulator's own INSERT PLANE becomes for a host. The page hands these to mountBuilder as `tools`."
+    },
+    {
+      "from": null,
+      "to": "docs/custom-tools.md",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The guide: a tool in twenty lines, the cheatsheet of every field of a definition, every field of a section, every part of the context and every handler, the two shapes a tool comes in, where a game's own data goes in the world file, the keys, leaving a built-in out, adding and taking away after the mount, the drawing, and the vehicle tile. The simulator has no page of this: its tools are its own, written into its main.js."
+    },
+    {
+      "from": null,
+      "to": "docs/api/index.md",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "Every name the package publishes, by the subpath it is on, with the parts a game's own tool is made of grouped by what each is for. Written beside docs/api/names.json, which tools/public-names.mjs records and test/public-names.test.js holds both ways round: from this phase a public name is dropped or renamed only with a major version."
+    },
+    {
+      "from": null,
+      "to": "docs/api/names.json",
+      "kind": "schema",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "The record itself: every name on every entry, sorted, with the count beside each list."
+    },
+    {
+      "from": null,
+      "to": "tools/public-names.mjs",
+      "kind": "module",
+      "phase": 17,
+      "version": null,
+      "disposition": "new",
+      "note": "Reads the entries and writes the record. `node tools/public-names.mjs --write` records the names again, for a phase that adds them on purpose; without the flag it prints what is published now."
     }
   ],
   "renames": {

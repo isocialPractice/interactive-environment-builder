@@ -86,6 +86,71 @@ export * from './mode-types.js';
 // Phase 14 brings.
 export * from './build-tools.js';
 export * from './build-palette.js';
+
+// And how a game makes a tool of its own out of them, which is what Phase 17
+// opened: one definition checked and frozen, a mount's whole list, and the
+// vehicle tile made again from nothing but the names above and below it.
+//
+// `js/vehicle-tool.js` is here as the proof rather than as a convenience. The
+// owner's ask was for a tool like the simulator's own vehicle tile to be
+// makeable by a game out of "the source code, methods, properties, classses,
+// objects" of this package; if that tile could not be made that way, the public
+// parts would be short, and the answer would be to add to them rather than to
+// keep a private way round.
+export * from './custom-tools.js';
+export * from './vehicle-tool.js';
+export * from './host-tools.js';
+
+// And the parts a tool of a game's own is **made** of, named one at a time.
+//
+// The owner's ask of 12-25-26 was that a tool like the simulator's own vehicle
+// tile be makeable by a game "using the source code, methods, properties,
+// classses, objects, etc." of this package. Most of those parts are already on
+// this entry whole - the panel's rows, the typed values, the tools' own tables,
+// the lasso's regions, Extrude's shapes, the gumball's arithmetic, the pointer's
+// answers and the session itself. These are the ones that were not, because
+// they are the environment runtime's: a game that only reads worlds reaches
+// them on `/environment`, and a game that writes a tool needs them here too.
+//
+// Named rather than starred, because the runtime entry and this one both carry
+// the version and the format's names: a star would drop one copy of each, in
+// silence, which is the failure `test/entry.test.js` was written for. The list
+// is `docs/api/index.md`, and a case there holds the two equal - from this phase
+// a public name is dropped only with a major version.
+export {
+    // What a declared range is, which is what a section's `ranges` are written
+    // in and what the renderer draws a row from.
+    scalar, choice, toggle, color, getElement, isElementId, resolveConfig, ELEMENTS_BY_ID
+} from './environment/elements.js';
+export {
+    // A thing standing on the ground: what a card's recipe becomes, and the
+    // bounds a tool holds one inside.
+    OBJECT_TYPE, OBJECT_RANGES, placeObject, objectConfig, objectFootprint, keepObjectOnCanvas
+} from './objects.js';
+export {
+    // A group of them, which is what a card places when it puts down more than
+    // one thing at once.
+    GROUP_TYPE, GROUP_RANGES, placeTemplate, groupConfig, groupReach
+} from './templates.js';
+export {
+    // The catalogue a card may name instead of carrying a recipe of its own.
+    prefabById, prefabsIn, PREFAB_CATEGORIES, readRecipe, recipeBounds
+} from './prefabs.js';
+export {
+    // A region of the ground: what the lasso draws, what a footprint is, and
+    // the arithmetic a tool does on one.
+    isFootprint, footprintBounds, footprintWeight, footprintReach, moveFootprint, combineFootprints
+} from './environment/footprints.js';
+export {
+    // The kinds a game registered its players travelling in, which the
+    // ready-made vehicle tile offers as cards.
+    vehicleRegistry, vehicleCards, vehicleIds, isVehicleId, vehicleKnown
+} from './vehicles.js';
+export {
+    // And the part of the file a tool keeps what it makes in - D10.
+    HOST_FIELD, HOST_DATA_VERSION, isHostName, hostNameOf, isHostValue,
+    readHostData, copyHostData, hostDataOf, withHostData, hasHostData, worldVersion, hostPlacements
+} from './host-data.js';
 export * from './lasso.js';
 export * from './extrude.js';
 export * from './sculpt-tools.js';

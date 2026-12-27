@@ -82,7 +82,13 @@ const STANDING_IN = {
     // that, so the document builds its own half and the panel decorates it -
     // which is one name more on this module and none fewer on the editor,
     // whose `elementRow` is still its own.
-    file: ['fileRow'],
+    // Phase 17 adds the second, for D10: the source writes one version and
+    // reads one, so the version a world is written as was the version, full
+    // stop. With `host` there are two - 1 for a world carrying nothing of a
+    // game's own, which is every world the builder's own tools make, and 2 for
+    // one that does - and `ENVIRONMENT_VERSION` had to stay the newest the
+    // reader reads, because that is what every caller of it means by it.
+    file: ['fileRow', 'ENVIRONMENT_BASE_VERSION'],
     io: ['ENVIRONMENT_FILE_DESCRIPTION', 'environmentFileTypes'],
     // `js/asset-fit.js` had a stand-in table of its own and never exported it,
     // which is why it was never named here: the runtime entry re-exports it and
@@ -119,7 +125,18 @@ const STANDING_IN = {
     // kinds a game registered are handed in the way the loaded models and the
     // shipped worlds already were, with a getter beside the setter. Neither
     // closes in a later phase: what a car is stays the game's.
-    buildMode: ['setRegisteredVehicles', 'registeredVehicles'],
+    //
+    // Phase 17 adds three more, and they are the tool list handed to a session
+    // for the same reason: the source declares its tools in one frozen table
+    // and reads it by name, so a game adding one of its own had nowhere in it
+    // to put it. A session now carries the list it was mounted with, and a game
+    // that earns a tool part way through, or has one for one kind of level
+    // only, says so through the other two. They do not close in a later phase:
+    // what a game's own tool is stays the game's.
+    buildMode: [
+        'setRegisteredVehicles', 'registeredVehicles',
+        'sessionTools', 'addSessionTool', 'removeSessionTool',
+    ],
     // Phase 15, and a host option rather than a stand-in: where a game keeps
     // the art. The source's art is beside its own page, so it never had to ask;
     // a package's is beside the package, which is somewhere else the moment a
@@ -127,7 +144,16 @@ const STANDING_IN = {
     // answers it, declared beside the one place the folder is written down.
     // It does not close in a later phase - where a game serves art from stays
     // the game's - and `docs/host.md` carries the row.
-    buildTools: ['artAddress'],
+    // Phase 17, and the four are what opening the list took: the two roles a
+    // section may declare, the table that says which kind each role has to be,
+    // and the reader that finds a tool's section in a role. The source needs
+    // none of them, because the one tool that asks these questions is its own
+    // and is declared on its own list under its own words - so both questions
+    // could be asked of the mode subject. With the subject back in a host's
+    // hands a question asked of it would be a question only that one host could
+    // answer yes to. They do not close in a later phase: a role is how the
+    // builder knows which of its own pieces of machinery runs a host's section.
+    buildTools: ['artAddress', 'SECTION_VEHICLE', 'SECTION_START_POINT', 'SECTION_ROLES', 'sectionInRole'],
 };
 
 /**

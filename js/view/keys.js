@@ -22,8 +22,9 @@ import {
     isSelectHoldKey, strokeValues, setStrokeValues, buildSculptTool,
     sculptBrushLive, sculptGestureLive, copySelected, pasteClipboard, buildClipboard
 } from '../build-mode.js';
-import { toolForKey } from '../build-tools.js';
+
 import { isEraseSelectionKey, isCopyKey, isPasteKey } from '../build-select.js';
+import { callHostTool } from './host-tools.js';
 import { historyKey, HISTORY_UNDO } from '../build-history.js';
 import {
     isBuildMoveKey, isFlyKey, isReframeKey, isFrameKey, isFrameAllKey,
@@ -279,6 +280,17 @@ export function onBuilderKey(view, e) {
         // and reading them here means a key that joins the canvas later wins
         // rather than quietly losing to a tool.
         if (pressChoosesTool(view, e)) return;
+
+        // And, last of all, the live tool's own `key` handler, where that tool
+        // is a game's: the keys nothing else on the canvas reads. Everything
+        // above is the builder's, the tool keys included, so a game's tool
+        // cannot take a key the builder answers to, however it was written - and
+        // Escape is not reachable here at all, having been read as a leave long
+        // before this line.
+        if (!isCanvasLeaveKey(e.code) && callHostTool(view, 'key', e)) {
+            e.preventDefault();
+            return;
+        }
     }
 
     // The picker is the builder's first screen rather than a gate in front of
@@ -387,10 +399,10 @@ export function pressChoosesTool(view, e) {
     // changing under somebody's hand.
     if (view.canvasLooking != null && isFlyKey(e.code, view.buildNavigation ?? undefined)) return false;
 
-    const { on, keys } = builderToolKeys(view.builderSettings);
+    const { on, keys } = builderToolKeys(view.builderSettings, view.tools);
     if (!on) return false;
 
-    const id = toolForKey(e.code, keys);
+    const id = view.tools.forKey(e.code, keys);
     if (id == null || editPending(view.builder)) return false;
 
     e.preventDefault();

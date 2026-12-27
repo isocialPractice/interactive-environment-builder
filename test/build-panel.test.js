@@ -31,7 +31,7 @@ import {
     createBuildState, openBuildMode, beginCanvas, startDraft, acceptDraft, BUILD_FROM_TITLE,
     selectPlacement, chooseBuildTool, dropDraft, requestLeave, answerConfirm, worldRows, CONFIRM_YES,
     setRegisteredVehicles, chooseBuildVehicle, setBuildStartPoint, setStarterWorlds, chooseStarterWorld,
-    toggleBuildSnap, markBuildEdit
+    toggleBuildSnap
 } from '../js/build-mode.js';
 import {
     createEditorState, canvasWorld, keepBuiltWorld, editorPlacements, builtWorld
@@ -44,6 +44,9 @@ import {
 import {
     BUILD_TOOLS, VEHICLE_TOOL, SCULPT_TOOL, toolForElement, toolPlacement, buildTool, isBuiltTool
 } from '../js/build-tools.js';
+import { toolSet } from '../js/custom-tools.js';
+import { vehicleTool } from '../js/vehicle-tool.js';
+import { WITH_VEHICLE, WITH_VEHICLE_TILE } from './fixtures/vehicle-tile.js';
 import { vehicleRegistry, NO_VEHICLES } from '../js/vehicles.js';
 import { ERASE_TYPE, ERASE_RANGES } from '../js/environment/erase.js';
 import { SCULPT_TYPE, SCULPT_TOOL_IDS, sculptRanges } from '../js/environment/sculpt.js';
@@ -52,8 +55,8 @@ import { getElement, isElementId } from '../js/environment/elements.js';
 import { getEnvironment, buildEnvironment, environmentElements } from '../js/environment/presets.js';
 import { DEFAULT_SIZE } from '../js/environment/elements.js';
 
-function onCanvas() {
-    const state = createBuildState();
+function onCanvas(tools = undefined) {
+    const state = createBuildState(tools);
     openBuildMode(state, BUILD_FROM_TITLE);
     beginCanvas(state, 'highlands');
     return state;
@@ -271,9 +274,13 @@ test('the panels the artwork heads are headed the artwork\'s way', () => {
     assert.deepEqual(headings, {
         select: 'SELECTION MODE', mountain: 'BUILD MOUNTAINS', grass: 'BUILD GRASS', sand: 'BUILD SAND',
         water: 'BUILD WATER', snow: 'BUILD SNOW', runway: 'INSERT RUNWAY', paint: 'FREE PAINT', erase: 'ERASE',
-        extrude: 'EXTRUDE SHAPE', sculpt: 'SCULPT TERRAIN', city: 'INSERT CITY', plane: 'INSERT PLANE',
+        extrude: 'EXTRUDE SHAPE', sculpt: 'SCULPT TERRAIN', city: 'INSERT CITY',
         files: 'SAVE / LOAD'
     });
+    // And the vehicle tile's, which Phase 17 handed back to the game: it is
+    // headed whatever the definition says, and the simulator's definition says
+    // the word its artwork draws.
+    assert.equal(WITH_VEHICLE.row(VEHICLE_TOOL).heading, 'INSERT PLANE');
     assert.equal(toolForElement('water').id, 'water');
     assert.equal(toolForElement('forest'), null);
 });
@@ -405,7 +412,9 @@ const CARS = vehicleRegistry([
 
 /** A canvas with the vehicle tile live, and whatever registry is handed in. */
 function onVehicleTile(vehicles = CARS) {
-    const state = onCanvas();
+    // With the tile a game's own from Phase 17, a canvas that has it is a
+    // canvas mounted with it - which is what every case below is about.
+    const state = onCanvas(WITH_VEHICLE_TILE);
     setRegisteredVehicles(state, vehicles);
     chooseBuildTool(state, VEHICLE_TOOL);
     return state;
@@ -440,16 +449,25 @@ test('a kind chosen is the card that is live, and the one the world is written w
 });
 
 /**
- * The band the heading carries is the simulator's word, parked with the rest of
- * the tile's words until Phase 17 hands them back with the row. What this holds
- * is that it is one constant rather than written into the section, so there is
- * one place to take it from then.
+ * The band over the cards is the host's own word, off the section it declared -
+ * `vehicleTool({ vehicleHeading })`. Until Phase 17 it was a constant here with
+ * the simulator's word in it, because the row was on the package's own list;
+ * the constant is still the fallback, and is the neutral word now.
  */
-test('the vehicle section is headed by the one word the tile parks', () => {
+test('the vehicle section is headed by the word the tile\'s own section carries', () => {
     const shown = dockContent(onVehicleTile(), { camera: createBuildCamera(DEFAULT_SIZE), fov: DEFAULT_FOV });
     const kinds = shown.sections.find(section => section.id === VEHICLE_SECTION);
-    assert.equal(kinds.heading, VEHICLE_SECTION_HEADING);
-    assert.equal(shown.heading, buildTool(VEHICLE_TOOL).heading, 'and the panel by the tile\'s own');
+    assert.equal(kinds.heading, 'SELECT PLANE', 'the simulator\'s own, off the definition it hands over');
+    assert.equal(shown.heading, WITH_VEHICLE.row(VEHICLE_TOOL).heading, 'and the panel by the tile\'s own');
+
+    // And a game that says nothing about either reads the neutral word, which
+    // is what the constant is for now that the row is a host's.
+    const plain = onCanvas({ tools: toolSet({ tools: [vehicleTool()] }) });
+    chooseBuildTool(plain, VEHICLE_TOOL);
+    const neutral = dockContent(plain, { camera: createBuildCamera(DEFAULT_SIZE), fov: DEFAULT_FOV })
+        .sections.find(section => section.id === VEHICLE_SECTION);
+    assert.equal(VEHICLE_SECTION_HEADING, 'SELECT VEHICLE');
+    assert.equal(neutral.heading, 'SELECT VEHICLE');
 });
 
 /**

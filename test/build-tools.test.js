@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
     BUILD_TOOLS, BUILD_TOOL_IDS, BUILT_TOOLS, SELECT_TOOL, ACCEPT_TOOL, FILES_TOOL, VEHICLE_TOOL, CITY_TOOL,
     isBuildTool, isBuiltTool, isChoosableTool, paletteTools, isPaletteBar, toolMark,
-    toolModes, toolDoes, insertsTemplate, placesStartPoint, choosesVehicle,
+    toolModes, toolDoes, insertsTemplate, choosesVehicle,
     buildTool, dropsAtClick, derivedValues, droppedPlacement, toolPlacement,
-    SCULPT_TOOL, isSculptTool, isStrokeTool, toolBrush, strokeStamp,
+    SCULPT_TOOL,
     STROKE_SAMPLE_PIXELS, strokeStep, gathersStroke, gathersRelease
 } from '../js/build-tools.js';
 import { modeType } from '../js/mode-types.js';
@@ -13,29 +13,34 @@ import { SCULPT_TOOL_IDS } from '../js/environment/sculpt.js';
 import { getElement } from '../js/environment/elements.js';
 
 /**
- * The host's own cases, as the plan has this phase take them: the list comes
- * across closed and in the order it stands in, and Phase 17 is what opens it.
+ * The host's own cases, as the plan had Phase 9 take them. Phase 9 brought the
+ * list across closed, with the vehicle tile parked on it under the simulator's
+ * own words; Phase 17 opened the list and took that row off it, so what is
+ * declared here is the builder's own fifteen and the vehicle tile is
+ * `vehicleTool(...)` - see `test/custom-tools.test.js`, which runs the row's
+ * own cases against the definition.
  *
  * Two names changed and nothing else did. `PLANE_TOOL` is `VEHICLE_TOOL` and
  * `choosesPlane` is `choosesVehicle`, because no name this package publishes is
  * named for flight - `test/vehicles.test.js` holds that, and `isPlaneId` went
- * the same way in Phase 8. The tile's id, key, mark, words and two mode
- * subjects are the simulator's and stay as they are: a world already saved
- * carries the id, a person's moved key is stored under it, and Phase 17 hands
- * the rest back to the host with the row itself.
+ * the same way in Phase 8. The tile's id, key, mark and words are the
+ * simulator's and stay as they are: a world already saved carries the id and a
+ * person's moved key is stored under it, so the ready-made definition still
+ * answers to all four.
  *
  * The tour's twelve, in the order it walks them and the palette stacks them,
- * with the palette's later art's three - Insert City beside Extrude, the
- * vehicle tile beside the way out, and the SAVE / LOAD bar across the foot -
- * and Sculpt, which the art draws no tile for at all and which therefore takes
- * the place that reads: beside Extrude, the other tool that changes the
- * ground's shape rather than what is laid on it.
+ * with the palette's later art's two that are still here - Insert City beside
+ * Extrude and the SAVE / LOAD bar across the foot - and Sculpt, which the art
+ * draws no tile for at all and which therefore takes the place that reads:
+ * beside Extrude, the other tool that changes the ground's shape rather than
+ * what is laid on it.
  */
-test('the tools are the tour\'s twelve, the later art\'s three and Sculpt, in the palette\'s order', () => {
+test('the tools are the tour\'s twelve, the later art\'s two and Sculpt, in the palette\'s order', () => {
     assert.deepEqual(BUILD_TOOL_IDS, [
         'select', 'lasso', 'mountain', 'grass', 'sand', 'water',
-        'snow', 'runway', 'paint', 'erase', 'extrude', 'sculpt', 'city', 'plane', 'accept', 'files'
+        'snow', 'runway', 'paint', 'erase', 'extrude', 'sculpt', 'city', 'accept', 'files'
     ]);
+    assert.equal(BUILD_TOOL_IDS.includes(VEHICLE_TOOL), false, 'and the vehicle tile is a host\'s, not a row here');
     assert.equal(BUILD_TOOL_IDS[0], SELECT_TOOL, 'Select is the first');
     assert.equal(BUILD_TOOLS.filter(tool => !tool.bar).at(-1).id, ACCEPT_TOOL, 'the way out is the last tile');
     assert.deepEqual(BUILD_TOOLS.filter(tool => tool.bar).map(tool => tool.id), [FILES_TOOL], 'and the one bar is after it');
@@ -52,8 +57,8 @@ test('the bar has no mark - it is its words - and every tile has one', () => {
 });
 
 test('a built bar is drawn after the way out, and never before it', () => {
-    assert.deepEqual(paletteTools([FILES_TOOL, ACCEPT_TOOL, 'plane', SELECT_TOOL]).map(tool => tool.id),
-        [SELECT_TOOL, 'plane', ACCEPT_TOOL, FILES_TOOL]);
+    assert.deepEqual(paletteTools([FILES_TOOL, ACCEPT_TOOL, CITY_TOOL, SELECT_TOOL]).map(tool => tool.id),
+        [SELECT_TOOL, CITY_TOOL, ACCEPT_TOOL, FILES_TOOL]);
 });
 
 // --- Mode types ----------------------------------------------------------------------
@@ -71,7 +76,6 @@ test('every tool that inserts, loads or saves declares what each of its sections
         // restated: a sculpt tool declared there is a mode type here.
         sculpt: SCULPT_TOOL_IDS.map(id => `Sculpt terrain<${id}>`),
         city:   ['Insert asset<city>'],
-        plane:  ['Insert asset<flight:plane>', 'Insert config<flight:start-point>'],
         files:  ['Save data<file>', 'Load data<file>', 'Load data<asset>']
     });
     assert.equal(written.sculpt[0], 'Sculpt terrain<raise>', 'and Raise and lower is the first of them');
@@ -88,7 +92,6 @@ test('Insert Runway places a template because of what it is declared to do', () 
     assert.equal(toolDoes('runway', 'insert', 'asset', 'runway'), true);
     assert.equal(toolDoes('runway', 'insert', 'asset'), true, 'an asset of any subject');
     assert.equal(toolDoes('city', 'insert', 'asset', 'runway'), false, 'an asset of another subject is not a runway');
-    assert.equal(toolDoes('plane', 'insert', 'config', 'flight:start-point'), true);
     assert.equal(toolDoes('files', 'load', 'data', 'asset'), true);
     assert.equal(toolDoes('files', 'insert', 'asset'), false);
 });
@@ -107,11 +110,10 @@ test('the palette draws only the tools that work', () => {
     for (const tool of paletteTools()) assert.ok(isBuiltTool(tool.id));
 });
 
-test('today the palette is the tour\'s twelve, Sculpt, Insert City, Insert Plane and SAVE / LOAD - every tool declared, built', () => {
-    assert.deepEqual(BUILT_TOOLS, [SELECT_TOOL, 'lasso', 'mountain', 'grass', 'sand', 'water', 'snow', 'runway', 'paint', 'erase', 'extrude', SCULPT_TOOL, CITY_TOOL, VEHICLE_TOOL, ACCEPT_TOOL, FILES_TOOL]);
+test('today the palette is the tour\'s twelve, Sculpt, Insert City and SAVE / LOAD - every tool declared, built', () => {
+    assert.deepEqual(BUILT_TOOLS, [SELECT_TOOL, 'lasso', 'mountain', 'grass', 'sand', 'water', 'snow', 'runway', 'paint', 'erase', 'extrude', SCULPT_TOOL, CITY_TOOL, ACCEPT_TOOL, FILES_TOOL]);
     assert.deepEqual(BUILD_TOOL_IDS.filter(id => !BUILT_TOOLS.includes(id)), [], 'nothing declared and left undrawn');
     assert.equal(isChoosableTool(CITY_TOOL), true, 'and Insert City is a tool a canvas can be worked with: its panel is the catalogue');
-    assert.equal(isChoosableTool(VEHICLE_TOOL), true, 'and Insert Plane is a tool a canvas can be worked with: its panel is the plane and the start point');
     assert.equal(isChoosableTool(FILES_TOOL), true, 'and SAVE / LOAD is a tool a canvas can be worked with: its panel is the files');
     assert.equal(isChoosableTool('mountain'), true, 'Mountain is a mode a canvas can be worked with');
     assert.equal(isChoosableTool('lasso'), true, 'and so is the lasso, which draws the selection');

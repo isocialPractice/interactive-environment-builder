@@ -26,7 +26,7 @@ import {
     DOCK_SELECT, DOCK_DRAFT, DOCK_WORLD, DOCK_LASSO, DOCK_COVER, DOCK_PAINT, DOCK_ERASE,
     DOCK_EXTRUDE, DOCK_SCULPT, DOCK_STRIP, DOCK_ACCEPT, DOCK_CANCEL, DOCK_DESELECT,
     DOCK_DEFAULT_BRUSH, DOCK_LOAD_ENVIRONMENT, DOCK_SAVE_ENVIRONMENT, FILES_NAME_FIELD,
-    DOCK_VEHICLE, DOCK_START, DOCK_CLEAR_START, DOCK_CITY, DOCK_FILES, DOCK_LOAD_ASSET,
+    DOCK_VEHICLE, DOCK_START, DOCK_CLEAR_START, DOCK_CITY, DOCK_HOST, hostAction, DOCK_FILES, DOCK_LOAD_ASSET,
     DOCK_REMOVE_ASSET, DOCK_ASSET, DOCK_ADD_ASSET, DOCK_CANCEL_ASSET, ASSET_NAME_FIELD,
     DOCK_OUTLINER, OUTLINER_SECTION, DOCK_UNDO, DOCK_REDO, DOCK_LOAD_STARTER,
     DOCK_SELECTION, DOCK_CONDITIONS, DOCK_DUPLICATE, DOCK_ERASE_SELECTION
@@ -39,6 +39,8 @@ import { startFromRows } from '../start-point.js';
 import { writeCameraField, nudgeBuildCamera } from '../build-camera.js';
 import { canvasCursor, redrawCanvas } from './canvas.js';
 import { canvasSize } from './session.js';
+import { hostToolPanel, callHostTool } from './host-tools.js';
+import { chooseHostCard } from '../host-tools.js';
 import { cancelLasso, currentStrokeHolder } from './drags.js';
 
 /**
@@ -57,7 +59,12 @@ export function syncDock(view, canvas = null) {
                 : currentDraftHolder(view),
             open: [...view.worldOpen],
             outliner: view.outlinerOpen,
-            altitude: view.heightUnit()
+            altitude: view.heightUnit(),
+            // What a game's own tool asked its panel to be, where the live tool
+            // is one: its handler is called here, in the layer where a handler
+            // that throws is caught, and what it returned is handed down as
+            // data - see `hostContent` in `js/build-panel.js`.
+            hostPanel: hostToolPanel(view)
         })
         : null;
     view.dockView.render(view.dockShown);
@@ -152,6 +159,15 @@ export function onDockShape(view, id) {
     }
     if (view.dockShown?.kind === DOCK_STRIP) {
         if (!chooseStripTemplate(view.builder, id)) return;
+        if (draftPending(view.builder)) redrawCanvas(view);
+        view.syncOverlays();
+        return;
+    }
+    // A card of a game's own tool, armed the way Insert City's prefab is: the
+    // next click on the ground puts it down, and a card pressed with the thing
+    // it placed in hand swaps that thing for this one where it stands.
+    if (view.dockShown?.kind === DOCK_HOST) {
+        if (!chooseHostCard(view.builder, id)) return;
         if (draftPending(view.builder)) redrawCanvas(view);
         view.syncOverlays();
         return;
@@ -380,6 +396,16 @@ export function onDockNudge(view, id, sign) {
  * which always drops it - and the ground drawn again from what is kept.
  */
 export function onDockAction(view, id) {
+    // A game's own answer, read before the builder's: its id carries the
+    // section it was drawn on, which the tool is handed with it. Asked first
+    // because a game's ids are its own and could be anything, and the prefix
+    // is what keeps them out of the builder's own.
+    const own = hostAction(id);
+    if (own != null) {
+        callHostTool(view, 'action', { hostAction: own, section: own.section, action: own.action });
+        return;
+    }
+
     if (id === DOCK_DESELECT.id) {
         if (deselect(view.builder)) view.syncOverlays();
         return;

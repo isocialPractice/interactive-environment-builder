@@ -36,7 +36,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1469` and `fail 0`, and the package's entry says which
+   It reports `pass 1544` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -64,8 +64,10 @@ The full documentation is on the
 | Page | What it answers |
 | --- | --- |
 | [What a game supplies](docs/host.md) | Everything a game hands the builder: the one call that mounts it, the renderer, its vehicles, its keys, its storage and its own tools. |
+| [Tools of your own](docs/custom-tools.md) | How a game adds a tile the package has never heard of: a list of cards and no code, or handlers handed one context object, and where its own data goes in the world file. |
+| [The public names](docs/api/index.md) | Everything the package publishes, by the subpath it is on, recorded - because a game writes its own tools out of them. |
 | [The world file](docs/format.md) | What a built world is saved as, how it is read back, and what a game may put its own name on. |
-| [The tools](docs/tools.md) | The sixteen tools, the sub-palettes under three of them, and everything a canvas answers to. |
+| [The tools](docs/tools.md) | The fifteen tools the builder ships, the sub-palettes under three of them, and everything a canvas answers to. |
 | [Navigation](docs/navigation.md) | Which press moves the view: the camera controls, the twelve schemes one for each 3D program the builder follows, the styles, and what a game may say about them. |
 | [The boundary](docs/boundary.md) | Which code is the package's and which is a game's, and what each of the package's layers may import. |
 

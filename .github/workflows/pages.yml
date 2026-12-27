@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p _site/demo/assets
           cp index.html _site/demo/
-          cp -r js css worlds schemas _site/demo/
+          cp -r js css worlds schemas examples _site/demo/
           cp -r assets/builder _site/demo/assets/
 
       - name: Upload the site

@@ -13,6 +13,13 @@
  * 4. a module imports across a layer the table forbids;
  * 5. the imports make a cycle.
  *
+ * **From Phase 17 it reads `examples/` as well**, under one rule of its own: a
+ * file there may import the package's entry and nothing else of `js/`. The
+ * examples are a game's own tools, written to be read and copied, and a game
+ * reaches this package by its name rather than by a path into its insides - so
+ * an example that reached into `js/` would be teaching the one thing
+ * `docs/custom-tools.md` says not to do. See `EXAMPLE_ENTRIES`.
+ *
  * It is run by `test/boundary.test.js`, so `npm test` runs it, and it can be
  * run on its own for the list:
  *
@@ -66,6 +73,23 @@ export const ENTRY_PARTS = 'js/entry-parts.js';
 export const TOP_ENTRIES = Object.freeze([TOP_ENTRY, ENTRY_PARTS]);
 
 /**
+ * The files under `examples/` that stand for the package's name.
+ *
+ * An example is read as a game's own file, so what it may import of this
+ * package is what a game may: the entry. A game writes the package's name;
+ * these write the relative path to the same two files, because the examples are
+ * served from this repository and nothing here is installed. Anything else
+ * under `js/` is a path into the package's insides, which is the one thing a
+ * host should never write.
+ *
+ * `js/entry-parts.js` is here as well as `js/index.js` because a tool definition
+ * needs no renderer: a game keeping its tools in files that load with nothing
+ * installed imports the `/editor` subpath, which is that file. See
+ * `js/index.js`.
+ */
+export const EXAMPLE_ENTRIES = Object.freeze([TOP_ENTRY, ENTRY_PARTS]);
+
+/**
  * Three folders whose contents are a layer outright, read in order.
  */
 const LAYER_FOLDERS = Object.freeze([
@@ -89,6 +113,7 @@ const LAYER_FOLDERS = Object.freeze([
 export const FLAT_LAYERS = Object.freeze({
   // The runtime: what a built world is, and the file it is kept in.
   'environment-file.js': 'environment',
+  'host-data.js': 'environment',
   'objects.js': 'environment',
   'templates.js': 'environment',
   'prefabs.js': 'environment',
@@ -116,16 +141,19 @@ export const FLAT_LAYERS = Object.freeze({
   'build-picking.js': 'build',
   'build-select.js': 'build',
   'build-tools.js': 'build',
+  'custom-tools.js': 'build',
   'builder-settings.js': 'build',
   'element-editor.js': 'build',
   'extrude.js': 'build',
   'gumball.js': 'build',
+  'host-tools.js': 'build',
   'lasso.js': 'build',
   'mode-types.js': 'build',
   'navigation.js': 'build',
   'properties-panel.js': 'build',
   'sculpt-tools.js': 'build',
   'typed-value.js': 'build',
+  'vehicle-tool.js': 'build',
 
   // The view: what reaches the document, the pointer or the browser's storage.
   // `environment-io.js` is here and not with the runtime it sits beside,
@@ -227,6 +255,7 @@ export function specifiersOf(source) {
  */
 export function checkBoundary(root = ROOT) {
   const modules = modulesUnder(join(root, 'js'), root);
+  const examples = modulesUnder(join(root, 'examples'), root);
   const problems = [];
   const graph = new Map();
 
@@ -269,8 +298,27 @@ export function checkBoundary(root = ROOT) {
     graph.set(module, edges);
   }
 
+  // The examples, under the one rule of their own. They are not a layer and
+  // are not in the graph: nothing under `js/` may import one, so an example
+  // cannot be part of a cycle in the package.
+  for (const example of examples) {
+    const source = readFileSync(join(root, example), 'utf8');
+    for (const { specifier, line } of specifiersOf(source)) {
+      const where = `${example}:${line}`;
+      if (!specifier.startsWith('.')) {
+        problems.push(`${where} imports '${specifier}', which an example may not name`);
+        continue;
+      }
+      const target = slash(relative(root, resolve(dirname(join(root, example)), specifier)));
+      if (target.startsWith('examples/')) continue;
+      if (!EXAMPLE_ENTRIES.includes(target)) {
+        problems.push(`${where} imports '${specifier}', which reaches into the package: an example imports its entry`);
+      }
+    }
+  }
+
   problems.push(...cyclesIn(graph).map((cycle) => `cycle: ${cycle.join(' -> ')}`));
-  return { modules, problems: problems.sort() };
+  return { modules, examples, problems: problems.sort() };
 }
 
 /** Every cycle in the graph, each as the run of modules that closes it. */
@@ -296,12 +344,13 @@ function cyclesIn(graph) {
 const runDirectly = process.argv[1]
   && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (runDirectly) {
-  const { modules, problems } = checkBoundary();
+  const { modules, examples, problems } = checkBoundary();
+  const counted = `${modules.length} module${modules.length === 1 ? '' : 's'} and ${examples.length} example${examples.length === 1 ? '' : 's'}`;
   if (problems.length === 0) {
-    console.log(`boundary: ${modules.length} module${modules.length === 1 ? '' : 's'}, no problems`);
+    console.log(`boundary: ${counted}, no problems`);
   } else {
     for (const problem of problems) console.error(problem);
-    console.error(`boundary: ${problems.length} problem${problems.length === 1 ? '' : 's'} in ${modules.length} modules`);
+    console.error(`boundary: ${problems.length} problem${problems.length === 1 ? '' : 's'} in ${counted}`);
     process.exitCode = 1;
   }
 }

@@ -30,6 +30,7 @@ import { PALETTE_FOLD_MARK, BUILDER_SETTINGS_MARK, BUILDER_SETTINGS_NAME } from 
 import { LASSO_ART } from '../js/lasso.js';
 import { EXTRUDE_ART } from '../js/extrude.js';
 import { sculptToolArt, TOOL_FLYOUT_MARK } from '../js/sculpt-tools.js';
+import { VEHICLE_TOOL_MARK } from '../js/vehicle-tool.js';
 import { BUILT_SCULPT_TOOLS } from '../js/environment/sculpt.js';
 import { cardThumbnail } from '../js/build-picker.js';
 import { BUILDER_ENVIRONMENTS } from '../js/environment/presets.js';
@@ -67,6 +68,9 @@ function modulesUnder(folder) {
 function namedArt() {
     const addresses = [
         ...BUILD_TOOLS.filter((tool) => !tool.bar).map((tool) => toolMark(tool.id)),
+        // The vehicle tile's, which Phase 17 took off the list above: the
+        // drawing still ships, and the ready-made definition is what names it.
+        VEHICLE_TOOL_MARK,
         ...BUILT_SCULPT_TOOLS.map((id) => sculptToolArt(id)),
         ...BUILDER_ENVIRONMENTS.map((environment) => cardThumbnail(environment.id)),
         PALETTE_FOLD_MARK, BUILDER_SETTINGS_MARK, LASSO_ART, EXTRUDE_ART, TOOL_FLYOUT_MARK,

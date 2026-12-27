@@ -17,6 +17,7 @@ import {
 import {
     SELECT_TOOL, ACCEPT_TOOL, BUILD_TOOLS, BUILD_TOOL_IDS, BUILT_TOOLS, mindsLasso
 } from '../js/build-tools.js';
+import { VEHICLE_TILE } from './fixtures/vehicle-tile.js';
 import { getElement, resolveConfig } from '../js/environment/elements.js';
 
 /**
@@ -511,7 +512,7 @@ test('a canvas begun from the picker begins from nothing built', () => {
 const TOUR_MINDS_LASSO = {
     select: false, lasso: false, mountain: true, grass: true, sand: true, water: true,
     snow: true, runway: false, paint: true, erase: true, extrude: true, sculpt: true,
-    city: false, plane: false, accept: false, files: false
+    city: false, accept: false, files: false
 };
 
 test('which tools mind the lasso is the tour\'s own column', () => {
@@ -521,6 +522,10 @@ test('which tools mind the lasso is the tour\'s own column', () => {
         assert.equal(mindsLasso(tool.id), TOUR_MINDS_LASSO[tool.id]);
     }
     assert.equal(mindsLasso('hammer'), false, 'and a name that is no tool minds nothing');
+    // The vehicle tile's column, which Phase 17 handed to the game with the
+    // row: a tile that chooses what a world is travelled in is the same with a
+    // selection as without one, so the ready-made definition says so.
+    assert.equal(VEHICLE_TILE.mindsLasso, false);
 });
 
 // --- The two confirms ---------------------------------------------------------------

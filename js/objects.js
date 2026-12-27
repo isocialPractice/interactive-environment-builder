@@ -286,6 +286,13 @@ export function standingObjects(placements = [], { groundAt = () => 0, originX =
             key: recipeKey(placement.recipe),
             recipe: placement.recipe,
             prefab: placement.prefab ?? null,
+            // The placement itself, carried so the drawing can hand it to a
+            // game that draws its own things its own way - see `drawn` in
+            // `objectGroup`. It is the one field here that is not geometry, and
+            // it is a reference rather than a copy: nothing in the drawing
+            // writes it, and copying every placement once per tile would be a
+            // copy of the whole world on every join.
+            placement,
             x: at[0] + originX,
             z: at[1] + originZ,
             yaw: -heading * Math.PI / 180,

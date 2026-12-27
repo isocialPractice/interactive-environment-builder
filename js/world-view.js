@@ -53,14 +53,22 @@ export function drawWorld(scene, {
     conditions = null,
     canvas = false,
     fog = DEFAULT_FOG,
-    weather = DEFAULT_PRECIPITATION
+    weather = DEFAULT_PRECIPITATION,
+    /**
+     * How a game draws a thing one of its own tools placed: handed the
+     * placement, it gives back the object to show, and nothing for one to be
+     * drawn the way everything else is. A game that says nothing has every
+     * thing drawn from its recipe, which is every game until one asks - see
+     * `docs/custom-tools.md`.
+     */
+    drawn = null
 } = {}) {
     const sky = new Sky(scene, { cycle: playedDay(conditions) });
     // Built beside the sky rather than inside it: the weather reads the hour
     // off the cycle and hands a strike back to it, which is two things talking
     // rather than one thing doing both.
     const weatherLayer = new Weather(scene, sky);
-    const terrain = new Terrain(scene, environment, seaLevelled(world, conditions));
+    const terrain = new Terrain(scene, environment, seaLevelled(world, conditions), { drawn });
 
     if (canvas === true) {
         terrain.setCanvas(true);

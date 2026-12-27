@@ -175,7 +175,7 @@ test('the sea level sets the world\'s own water and leaves drawn water where its
 // --- The file and the schema ---------------------------------------------------
 
 test('the file carries the conditions a world names, between its vehicle and its models', () => {
-    assert.deepEqual(DOCUMENT_FIELDS.slice(-3), ['plane', 'conditions', 'assets']);
+    assert.deepEqual(DOCUMENT_FIELDS.slice(-4), ['plane', 'conditions', 'assets', 'host']);
     assert.deepEqual(CONDITION_FIELDS, CONDITION_NAMES);
 
     const bare = environmentDocument({ environment: 'highlands', placements: [], world: [] });

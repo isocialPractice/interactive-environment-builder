@@ -91,7 +91,15 @@ async function run() {
     const { BUILDER_ELEMENT_IDS } = await import('/js/view/markup.js');
     const { PICKER_START_ID } = await import('/js/build-picker.js');
     const { DOCK_ACCEPT } = await import('/js/build-panel.js');
-    const { onDockAction } = await import('/js/view/dock.js');
+    const { onDockAction, onDockShape } = await import('/js/view/dock.js');
+    // The demo page's own three tiles, which is what a game hands the mount -
+    // and the same three the live page carries. They are loaded from
+    // `examples/`, by the relative path a game would write as the package's
+    // name, because that is the one thing about them worth proving in a browser:
+    // that a tool written out of nothing but what the package publishes is a
+    // tile that answers a press.
+    const { DEMO_TOOLS, DEMO, flagTool, fenceTool } = await import('/examples/tools/index.js');
+    const { hostDataOf } = await import('/js/host-data.js');
 
     // --- The smallest host there can be ---------------------------------
     const scene = new THREE.Scene();
@@ -102,7 +110,7 @@ async function run() {
     document.getElementById('canvas-container').append(renderer.domElement);
 
     const world = drawWorld(scene, { environment: WORLD });
-    const builder = mountBuilder({ renderer, scene, camera, world });
+    const builder = mountBuilder({ renderer, scene, camera, world, tools: DEMO_TOOLS });
 
     let frames = 0;
     let drawing = true;
@@ -406,6 +414,70 @@ async function run() {
     press('KeyY', { ctrlKey: true });
     await drawn();
     check('and Ctrl+Y brings it forward again', builder.session.builder.placements.length === before);
+
+    // --- A game's own tools ------------------------------------------------------
+    //
+    // The three tiles the demo page adds, worked the way a person works them:
+    // chosen by a click and by their own key, used, and undone. Two of them are
+    // the page's own - a tool made of data and a tool written by hand - and the
+    // third is the ready-made vehicle tile, which is a game's from Phase 17.
+    step("a game's own tools");
+
+    for (const tool of DEMO_TOOLS) {
+        check(`the page's own ${tool.id} has a tile`, tile(tool.id) != null);
+        const key = builder.tools.list.keyFor(tool.id);
+        check(`and ${tool.id} is on a key`, typeof key === 'string' && key !== '');
+        press(key);
+        await drawn();
+        check(`and its key makes it live`, buildModeTool(builder.session.builder) === tool.id);
+        tile(SELECT_TOOL).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        await drawn();
+    }
+
+    // The data tool: a card pressed on the dock, then a click on the ground.
+    tile(flagTool.id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
+    check('a tool made of data draws its cards on the dock',
+        document.querySelector(`[data-shape="${flagTool.sections[0].cards[0].id}"]`) != null);
+    onDockShape(builder.session, flagTool.sections[0].cards[0].id);
+    await drawn();
+    pointer(renderer.domElement, 'pointerdown', { clientX: 620, clientY: 420 });
+    pointer(renderer.domElement, 'pointerup', { clientX: 620, clientY: 420 });
+    await drawn();
+    const placed = buildDraft(builder.session.builder);
+    check('and a click on the ground places the chosen card', placed != null);
+    check("with the card's own data on it", placed != null && hostDataOf(placed, DEMO) != null);
+    onDockAction(builder.session, DOCK_ACCEPT.id);
+    await drawn();
+
+    // The hand-written tool: a line dragged, and the posts it stands.
+    const beforeFence = builder.session.builder.placements.length;
+    tile(fenceTool.id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
+    pointer(renderer.domElement, 'pointerdown', { clientX: 500, clientY: 430 });
+    for (let x = 540; x <= 700; x += 40) {
+        pointer(renderer.domElement, 'pointermove', { clientX: x, clientY: 430 });
+    }
+    await drawn();
+    check('a tool written by hand draws its gesture on the overlay', inked() > 0);
+    pointer(renderer.domElement, 'pointerup', { clientX: 700, clientY: 430 });
+    await drawn();
+    const fenced = builder.session.builder.placements.length - beforeFence;
+    check('and the release puts down what it was dragging', fenced > 1);
+
+    // One step for one gesture, which is the rule the whole thing hangs on.
+    press('KeyZ', { ctrlKey: true });
+    await drawn();
+    check('and one undo takes the whole of it',
+        builder.session.builder.placements.length === beforeFence);
+
+    // And a saved world carries what the page's own tools made.
+    const own = sessionWorld(builder.session.builder);
+    check("a world saved carries the page's own part of the file",
+        own.placements.some((placement) => hostDataOf(placement, DEMO) != null));
+
+    tile(SELECT_TOOL).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
 
     // --- A world saved -----------------------------------------------------------
     step('a world saved');

@@ -34,7 +34,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1469` and `fail 0`, and the package's entry says which
+   It reports `pass 1544` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -48,6 +48,7 @@ back, with the renderer supplied by the game.
 | Entry | What it is |
 | --- | --- |
 | `@isocialpractice/interactive-environment-builder` | The builder: what a game imports to open the editor. |
+| `@isocialpractice/interactive-environment-builder/editor` | The same, less the two names that need a renderer. A game keeping its own tool definitions in files that load with nothing installed imports this. |
 | `@isocialpractice/interactive-environment-builder/environment` | The environment runtime: what a game's own API reads a built world through. |
 | `@isocialpractice/interactive-environment-builder/drawing` | The drawing: one call that turns a world into a scene. |
 | `@isocialpractice/interactive-environment-builder/mount` | The mount: one call that puts the builder on a page, with its markup, its handlers and its styles. |
@@ -56,7 +57,8 @@ back, with the renderer supplied by the game.
 All of them are plain ES modules with no build step. The drawing and the mount
 are the two that need a renderer, and both are on the builder's own entry as
 well, so a game that opens the builder imports one thing; the runtime entry is
-pure, so a game that only reads worlds installs nothing.
+pure, so a game that only reads worlds installs nothing. Every name on every one
+of them is written down in [the public names](api/index.md).
 
 ## The demo
 
@@ -70,8 +72,10 @@ call that draws a world and one that mounts the builder over it.
 | Page | What it answers |
 | --- | --- |
 | [What a game supplies](host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
+| [Tools of your own](custom-tools.md) | How a game adds a tile the package has never heard of: a list of cards and no code, or handlers handed one context object, and where its own data goes in the world file. |
+| [The public names](api/index.md) | Everything the package publishes, by the subpath it is on, recorded - because a game writes its own tools out of them. |
 | [The world file](format.md) | What a built world is saved as, how it is read back, what it refuses, and what a game may put its own name on. |
-| [The tools](tools.md) | The sixteen tools, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |
+| [The tools](tools.md) | The fifteen tools the builder ships, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |
 | [Navigation](navigation.md) | Which press moves the view: the camera controls, the twelve schemes one for each 3D program the builder follows, the styles, and what a game may say about them. |
 | [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
 

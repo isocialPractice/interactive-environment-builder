@@ -151,11 +151,14 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `build-picker.js` | The package's | `js/build-picker.js` | The cards a canvas is chosen from. |
 | `build-picking.js` | The package's | `js/build-picking.js` | The ray and what it hits. Pure, no renderer. |
 | `build-select.js` | The package's | `js/build-select.js` | What a selection is and what it covers. |
-| `build-tools.js` | The package's | `js/build-tools.js` | The tool table. Phase 17 opens it to a host's own tools. |
+| `build-tools.js` | The package's | `js/build-tools.js` | The built-in tools, declared. Every reader of one takes the list it looks in, so a mount answers about its own tools. |
+| `custom-tools.js` | Written new here | `js/custom-tools.js` | How a game makes a tool of its own: one definition checked and frozen, and a mount's whole list built from the built-ins it left in and the tools it defined. |
 | `builder-settings.js` | The package's | `js/builder-settings.js` | The builder's own settings. Cut 1 and Cut 2 below free it of the host's. |
 | `element-editor.js` | The package's | `js/element-editor.js` | A world's elements and their ranges. |
 | `environment-file.js` | The package's | `js/environment-file.js` | The format: read and written. D3 gives it a name of its own and keeps the old one readable. |
+| `host-data.js` | Written new here | `js/host-data.js` | The part of a world file a game's own tool keeps what it makes in, under a name the game chose (D10). The runtime reads it without the builder. |
 | `environment-io.js` | The package's | `js/environment-io.js` | Reaches the browser's file pickers, so it is the view layer and not the runtime's, though its path sits beside it: a game that only reads worlds must not be able to open a file dialogue through the runtime entry. |
+| `view/host-tools.js` | Written new here | `js/view/host-tools.js` | The half of a game's own tool context that reaches the screen, and the calls the pointer, the keys and the overlay make into its handlers. |
 | `environment/elements.js` | The package's | `js/environment/elements.js` | The elements a world is made of. |
 | `environment/erase.js` | The package's | `js/environment/erase.js` | What an erasure takes out. |
 | `environment/footprinted.js` | The package's | `js/environment/footprinted.js` | An element with a footprint under it. |
@@ -165,6 +168,7 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `extrude.js` | The package's | `js/extrude.js` | The extrude tool. |
 | `ground-material.js` | The package's | `js/ground-material.js` | D8. The ground's colour held to what a colour can be. Pure. |
 | `gumball.js` | The package's | `js/gumball.js` | The handle a placement is moved and turned by. |
+| `host-tools.js` | Written new here | `js/host-tools.js` | What a tool a game wrote itself is handed: the one undo step, the reads, the four changes only a step allows, and the catch that puts a tool away when its own code throws. |
 | `lasso.js` | The package's | `js/lasso.js` | The region tools. |
 | `loaded-world.js` | The package's | `js/loaded-world.js` | The one world the browser keeps. Pure: the storage is handed in. |
 | `mode-types.js` | The package's | `js/mode-types.js` | What a tool's section does, as a verb, a kind and a subject. Already carries a host's own names. |
@@ -186,6 +190,7 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `terrain.js` | The package's | `js/terrain.js` | D8. The ground, as the mesh side of an assembled environment, laid on the tile grid. Whole: a game drives the streaming by calling `focusOn`, which is a call and not code it keeps. See [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `terrain-normals.js` | The package's | `js/terrain-normals.js` | D8. Normals over part of a mesh. Pure. |
 | `typed-value.js` | The package's | `js/typed-value.js` | A figure being typed into a field. |
+| `vehicle-tool.js` | Written new here | `js/vehicle-tool.js` | The vehicle tile, made again out of nothing but the parts a host has. Until Phase 17 it was one row of the tool table, with a game's own words on it. |
 | `water.js` | The package's | `js/water.js` | D8. The wave a surface rides on. Pure. |
 | `weather-math.js` | The package's | `js/support/precipitation.js` | The three conditions a world may be played in, and the arithmetic of the deck, the rain and the strikes. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
 | `weather.js` | The package's | `js/weather.js` | D8. The deck, the rain, the strikes and the body the light comes from, drawn. Whole: see [reading 29](#what-the-source-said-that-the-plan-did-not). |
@@ -861,7 +866,7 @@ exercised in Node; the six that do name it are read as text by
 
 ## What the source said that the plan did not
 
-Thirty-five readings changed a row above from what the first pass of this port
+Forty-two readings changed a row above from what the first pass of this port
 expected. Each is here because the next reader should not have to find it
 again. The count was written `twenty-two` from Phase 10 to Phase 12 and was
 three short for two of those phases: the number is counted off the list now
@@ -1344,6 +1349,43 @@ rather than carried on.
     not the same one under a modifier. The general reading: **where a rule
     resolves between two matches by how specific each is, the measure has to
     weigh the kinds of specificity, because one kind can contain another.**
+
+40. **A list is opened by giving every reader of it the list to read, not by
+    giving the module a second one.** The tool table came across closed and was
+    read by name in twenty places: the palette, the panel, the keys, the control
+    reference, the settings. The first shape tried for opening it was a registry
+    the mount registered into, which is one module-level list again with another
+    name on it - two builders on one page would have shared it, and a tool one
+    game defined would have been on the other's palette. What works is the
+    opposite: the list is a value the session carries, every row reader takes
+    the list it looks in as its last argument, and the module's own fifteen are
+    the default. The general reading: **a table that becomes a per-caller answer
+    stops being a module's state and becomes a parameter, and the way to know it
+    is done is that nothing reads it by name any more.**
+41. **A question asked of a name is a question only the namer can answer yes to.**
+    `choosesVehicle` and `placesStartPoint` asked whether a tool's section
+    carried the subject `flight:plane` or `flight:start-point`, which was fine
+    while the one tool that asked them was parked on the package's own list under
+    a flight simulator's words. Handing the subject back to the host made both
+    questions unanswerable for anybody else: a driving game's section reads
+    `Insert asset<mygame:car>`, and no amount of string matching makes that a
+    vehicle. So a section declares a **role** - which of the builder's own pieces
+    of machinery runs it - and the subject goes back to being what the section is
+    *called*. The general reading: **when a vocabulary becomes a stranger's to
+    write, every question the code asked of its words has to move to a field the
+    code owns.**
+42. **A format whose field list is closed needs two versions the moment one
+    field is open.** D10 gives a game one part of the file, and a reader from
+    before it refuses a field it does not know - which is the whole reason a tool
+    that wanted to keep something could not be written. Writing every file as a
+    new version would have made every world already saved read as newer than the
+    reader that wrote it; writing every file as the old version would have had
+    older readers call a perfectly good world broken. So the version is the
+    *world's* answer and not the writer's: a file carrying nothing under `host`
+    is written as version 1, byte for byte as before, and one that carries
+    something is written as version 2. The general reading: **a version number
+    is a statement about what is in a file, so a format that gains an optional
+    field gains a version that is decided per file rather than per build.**
 
 ## What this page does not decide
 

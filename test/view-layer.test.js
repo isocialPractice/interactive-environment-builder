@@ -122,16 +122,37 @@ test('every module of the layer but the mount is imported by the suite and runs'
 });
 
 test('no surface names a tool list of its own, so a game may add to it', () => {
-    // Phase 17 lets a game register a tool. A surface that read `BUILD_TOOLS`
-    // rather than the list it is handed would have to be written again.
+    // Phase 17 lets a game define a tool, and a surface that read `BUILD_TOOLS`
+    // rather than the list the mount is holding would have to be written again.
     for (const module of LAYER) {
         const source = read(module);
         const names = source.includes('BUILD_TOOLS');
         assert.equal(names, false, `${module} names the tool table rather than the list it is handed`);
     }
     // The palette is the one surface the list reaches at all, and it takes it
-    // as a parameter with the built list as its default.
-    assert.match(read('js/view/palette.js'), /export function drawPalette\(view, built = BUILT_TOOLS\)/);
+    // as a parameter whose default is the mount's own set - which is what every
+    // other surface reads through `view.tools`.
+    assert.match(read('js/view/palette.js'), /export function drawPalette\(view, built = view\.tools\?\.built \?\? BUILT_TOOLS\)/);
+});
+
+test('every surface that asks about a tool asks the mount, not the module', () => {
+    // The other half of the rule above, which the one before it cannot see: a
+    // surface may not call one of `js/build-tools.js`'s row readers with no list
+    // behind it, because the answer would then be the package's own fifteen on a
+    // mount whose palette is not those fifteen.
+    const READERS = ['buildTool', 'toolName', 'toolModes', 'toolKey', 'toolKeys', 'toolForKey', 'isBuiltTool', 'isChoosableTool'];
+    for (const module of LAYER) {
+        const source = read(module);
+        for (const reader of READERS) {
+            const called = new RegExp(String.raw`(?<![.\w])` + reader + String.raw`\(`).test(source);
+            assert.equal(called, false, `${module} calls ${reader}() on the module's own list rather than the mount's`);
+        }
+    }
+    // And the three that do take a list are handed one.
+    const palette = read('js/view/palette.js');
+    for (const call of ['paletteTools(built, view.tools?.rows)', 'isPaletteBar(tool.id, view.tools?.rows)', 'toolMark(tool.id, view.tools?.rows)']) {
+        assert.ok(palette.includes(call), `the palette does not read the mount's list for ${call}`);
+    }
 });
 
 test('the calls the surfaces make of each other are handed over rather than imported', () => {

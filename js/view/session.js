@@ -34,6 +34,7 @@ import { DEFAULT_ENVIRONMENT_ID } from '../environment/presets.js';
 import { DEFAULT_ALTITUDE_UNIT } from '../support/units.js';
 import { CANVAS_FOG, DEFAULT_TILE_REACH } from '../build-camera.js';
 import { BUILDER_ART } from '../build-tools.js';
+import { toolSet } from '../custom-tools.js';
 import { workingVectors } from './projection.js';
 import { defaultStorage } from './store.js';
 
@@ -115,8 +116,27 @@ export function createViewSession({
      * reserves. A game that says nothing gets `builder` and the whole list -
      * see `docs/navigation.md` and the rows in `docs/host.md`.
      */
-    navigation = null
+    navigation = null,
+
+    // --- The tools the game adds, and the ones it leaves out ----------------
+    /**
+     * The game's own tool definitions, as `defineTool` makes one or as plain
+     * objects this checks for it, and the built-in ids it has no use for - a
+     * driving game has no runway. A game that says nothing about either gets
+     * the package's own fifteen, which is the builder exactly as it was before
+     * a tool could be added. See `js/custom-tools.js` and
+     * `docs/custom-tools.md`.
+     */
+    tools = [],
+    without = []
 } = {}) {
+    // The mount's tool list, built before the session that carries it. The
+    // keys the host reserves are spoken for here, so a tool is never given one
+    // of them; the navigation's own are resolved against the tools rather than
+    // the other way round, as they have been since Phase 16 - a scheme never
+    // takes a key a tool is on.
+    const toolList = toolSet({ tools, without, taken: navigation?.reserve ?? [] });
+
     const view = {
         // --- The game's own ------------------------------------------------
         renderer, scene, camera, world, elements, win,
@@ -134,8 +154,16 @@ export function createViewSession({
         chosenEnvironment,
 
         // --- The builder's own states ----------------------------------------
+        /**
+         * Every tool this mount has: the built-ins the game left in and the
+         * ones it defined, in the palette's order and each on a key nothing
+         * else holds. Read by the palette, the panel, the keys, the control
+         * list and the `TOOL KEYS` rows alike, so none of them can describe a
+         * tile another has not got.
+         */
+        tools: toolList,
         /** The session: what is open, the tool in hand, the edit, the selection. */
-        builder: createBuildState(),
+        builder: createBuildState({ tools: toolList }),
         /** The canvas its picker has settled on. */
         picker: createPickerState(),
         /** The picker drawn as one cursor across its cards and the two rows under them. */
@@ -304,7 +332,7 @@ export function createViewSession({
     view.pickerState = createListState(pickerEntries(view.picker));
     const schemes = navigationSchemes({ offer: navigation?.schemes ?? null, add: navigation?.add ?? [] });
     view.navigationSchemes = schemes;
-    view.builderSettings = createBuilderSettingsState(storage, builderOptionsFor({ schemes }), {
+    view.builderSettings = createBuilderSettingsState(storage, builderOptionsFor({ schemes, tools: toolList }), {
         key: settingsKey,
         schemes,
         reservedKeys: navigation?.reserve ?? []

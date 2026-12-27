@@ -325,7 +325,12 @@ export function canvasCursor(view) {
     const tool = buildModeTool(view.builder);
     if (eyeDropperArmed(view.builder)) return 'cell';
     if (dropsAtClick(tool) || tool === LASSO_PALETTE_TOOL || isStrokeTool(tool) || insertsTemplate(tool)
-        || placesStartPoint(tool) || insertsCity(tool) || extrudeDrawing(view.builder)) return 'crosshair';
+        || placesStartPoint(tool, view.tools?.rows) || insertsCity(tool) || extrudeDrawing(view.builder)
+        // A game's own tool, which places or draws on the ground whichever
+        // shape it is: a crosshair says the next press is on the ground and not
+        // on what is standing there, which is as true of a host's tool as of
+        // the builder's own.
+        || view.tools?.isHost(tool) === true) return 'crosshair';
     return view.hovered != null ? 'pointer' : '';
 }
 

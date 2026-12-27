@@ -32,7 +32,8 @@ import { UNDO_COMBOS, REDO_COMBOS } from './build-history.js';
 import { COPY_COMBOS, PASTE_COMBOS, ERASE_SELECTION_KEYS } from './build-select.js';
 import { LIST_SELECT_KEYS } from './build-list.js';
 import { BUILDER_SETTINGS_OPEN_KEYS } from './builder-settings.js';
-import { SELECT_TOOL, SCULPT_TOOL, BUILD_TOOLS, isBuiltTool, isCoverTool, toolName, toolKeys } from './build-tools.js';
+import { SELECT_TOOL, SCULPT_TOOL, BUILD_TOOLS, isCoverTool } from './build-tools.js';
+import { BUILTIN_TOOLS } from './custom-tools.js';
 import { BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, BRUSH_STRENGTH_COMBOS } from './sculpt-tools.js';
 
 /** The key that collapses the list, and opens it again. */
@@ -47,8 +48,13 @@ export const HELP_KEY = 'KeyH';
  */
 export const HELP_HINT = 'H - CONTROL REFERENCE';
 
-/** The cover tool's ground covers that are built, in the palette's order. */
-const COVER_TOOLS = Object.freeze(BUILD_TOOLS.filter(tool => isCoverTool(tool.id) && isBuiltTool(tool.id)).map(tool => tool.id));
+/**
+ * The cover tool's ground covers, in the palette's order, as far as a mount
+ * has them: a game that left Water out has no row saying how to lay it.
+ */
+function coverTools(tools) {
+    return BUILD_TOOLS.filter(tool => isCoverTool(tool.id) && tools.isBuilt(tool.id)).map(tool => tool.id);
+}
 
 /**
  * Every row of the list, in the order it is read.
@@ -120,7 +126,10 @@ export function navigationHelpRows(scheme = NAVIGATION_SCHEMES[0]) {
  * camera's do, and because a scheme's keys have to be resolved against exactly
  * this list: a scheme never takes a key the canvas reads for one of these.
  */
-export const COMMAND_HELP_ROWS = Object.freeze([
+export function commandHelpRows(tools = BUILTIN_TOOLS) {
+    const isBuiltTool = (id) => tools.isBuilt(id);
+    const COVER_TOOLS = coverTools(tools);
+    return Object.freeze([
     // Both steps name the one thing that silences them, because a step is
     // refused while an edit is in hand and the key says nothing when it is
     // refused - the dock's dimmed `UNDO` carries `BAR_EDIT_TITLE` and is the
@@ -186,14 +195,24 @@ export const COMMAND_HELP_ROWS = Object.freeze([
     // naming fifteen keys, because the list is read a line at a time and
     // somebody looking for one tool's key should find a line about that tool.
     { id: 'select-hold', label: 'Reach Select, and Go Back on the Release', hold: true },
-    ...toolKeys().map(entry => ({ id: `tool-${entry.id}`, label: `Choose ${toolName(entry.id)}`, tool: entry.id })),
+    // A row for each tool that carries a key, the host's own among them: the
+    // list is read a line at a time, and somebody looking for one tool's key
+    // should find a line about that tool.
+    ...tools.keyEntries().map(entry => ({ id: `tool-${entry.id}`, label: `Choose ${tools.name(entry.id)}`, tool: entry.id })),
     { id: 'deselect', label: 'Offer Deselect, on the Selection', rightClick: true },
     { id: 'handle',  label: 'Move or Shape What Is in Hand', handle: true },
     { id: 'leave',   label: 'Accept Edits or Save and Exit', keys: [CANVAS_LEAVE_KEYS] },
     { id: 'answer',  label: 'Answer a Question',             keys: [LIST_SELECT_KEYS.slice(0, 1)] },
     { id: 'builder-settings', label: 'Builder Settings',     keys: [BUILDER_SETTINGS_OPEN_KEYS] },
     { id: 'help',    label: 'Collapse List',                 keys: [[HELP_KEY]] }
-].map(row => Object.freeze(row)));
+    ].map(row => Object.freeze(row)));
+}
+
+/**
+ * The rows under the package's own tools, which is the name everything that
+ * read them before a game could add one still calls them by.
+ */
+export const COMMAND_HELP_ROWS = commandHelpRows();
 
 /**
  * Every row, under a scheme: the camera's, then everything else.
@@ -202,8 +221,8 @@ export const COMMAND_HELP_ROWS = Object.freeze([
  * the name everything that read the rows before there was a scheme to read them
  * under still calls them by.
  */
-export function buildHelpRows(scheme = NAVIGATION_SCHEMES[0]) {
-    return Object.freeze([...navigationHelpRows(scheme).map(row => Object.freeze(row)), ...COMMAND_HELP_ROWS]);
+export function buildHelpRows(scheme = NAVIGATION_SCHEMES[0], tools = BUILTIN_TOOLS) {
+    return Object.freeze([...navigationHelpRows(scheme).map(row => Object.freeze(row)), ...commandHelpRows(tools)]);
 }
 
 /** The rows under the builder's own scheme, which is what a caller naming none reads. */
@@ -253,11 +272,11 @@ function combosText(combos) {
  * there is the hold that reaches Select, and a list that said `Ctrl` was off
  * would be describing a press the view does answer to.
  */
-function pressText(presses) {
-    return presses.map(pressName).join(' or ');
+function pressText(presses, tools = BUILTIN_TOOLS) {
+    return presses.map(press => pressName(press, tools)).join(' or ');
 }
 
-function pressName(press) {
+function pressName(press, tools = BUILTIN_TOOLS) {
     const mods = `${press.ctrl ? 'Ctrl+' : ''}${press.shift ? 'Shift+' : ''}${press.alt ? 'Alt+' : ''}`;
     if (press.wheel === true) return `${mods}Wheel`;
 
@@ -266,13 +285,13 @@ function pressName(press) {
         : press.with != null ? `${drag} With ${BUTTON_NAMES[press.with] ?? 'Another Button'} Held`
         : drag;
 
-    return `${mods}${button}${forTools(press.tools)}`;
+    return `${mods}${button}${forTools(press.tools, tools)}`;
 }
 
 /** The tools an input is answered by, as the line names them, or nothing for every tool. */
-function forTools(tools) {
-    if (!tools?.length) return '';
-    return ` (${tools.map(toolName).join('/')})`;
+function forTools(named, tools = BUILTIN_TOOLS) {
+    if (!named?.length) return '';
+    return ` (${named.map(id => tools.name(id)).join('/')})`;
 }
 
 /**
@@ -283,13 +302,15 @@ function forTools(tools) {
  * The keys themselves are read off the tools rather than written out, so a tool
  * added to the palette is a row here with its own key in it.
  */
-export const DEFAULT_BUILD_KEYS = Object.freeze({
-    hold:  Object.freeze({ on: true, key: DEFAULT_SELECT_HOLD }),
-    tools: Object.freeze({
-        on: true,
-        keys: Object.freeze(Object.fromEntries(toolKeys().map(entry => [entry.id, entry.key])))
-    })
-});
+export function defaultBuildKeys(tools = BUILTIN_TOOLS) {
+    return Object.freeze({
+        hold:  Object.freeze({ on: true, key: DEFAULT_SELECT_HOLD }),
+        tools: Object.freeze({ on: true, keys: Object.freeze({ ...tools.keys }) })
+    });
+}
+
+/** The same, for the package's own tools, which is what a caller naming none reads. */
+export const DEFAULT_BUILD_KEYS = defaultBuildKeys();
 
 /**
  * The builder's list, as the lines it is written on screen, in its order: each
@@ -303,24 +324,24 @@ export const DEFAULT_BUILD_KEYS = Object.freeze({
  * a tool is an extra way to reach a tile that is still there to be pressed, so
  * there is nothing to say about it once the key is gone.
  */
-export function buildHelpLines(keys = DEFAULT_BUILD_KEYS, scheme = NAVIGATION_SCHEMES[0]) {
+export function buildHelpLines(keys = DEFAULT_BUILD_KEYS, scheme = NAVIGATION_SCHEMES[0], set = BUILTIN_TOOLS) {
     const hold = keys?.hold ?? DEFAULT_BUILD_KEYS.hold;
-    const tools = keys?.tools ?? DEFAULT_BUILD_KEYS.tools;
+    const tools = keys?.tools ?? defaultBuildKeys(set).tools;
 
-    return buildHelpRows(scheme).filter(row => {
+    return buildHelpRows(scheme, set).filter(row => {
         if (row.hold === true) return hold.on !== false;
         if (row.tool != null) return tools.on !== false && tools.keys?.[row.tool] != null;
         return true;
     }).map(row => {
         const input = row.keys ? keysText(row.keys)
             : row.combos ? combosText(row.combos)
-            : row.presses ? pressText(row.presses)
+            : row.presses ? pressText(row.presses, set)
             : row.hold ? `Hold ${selectHoldModifier(hold.key)?.label ?? ''}`
             : row.tool != null ? keyLabel(tools.keys[row.tool])
-            : row.click ? `${row.held ? `${row.held}+` : ''}Click${forTools([row.click])}`
-            : row.drag ? `${row.held ? `${row.held}+` : ''}Drag${forTools([row.drag].flat())}${row.then ? `, then ${row.then}` : ''}`
+            : row.click ? `${row.held ? `${row.held}+` : ''}Click${forTools([row.click], set)}`
+            : row.drag ? `${row.held ? `${row.held}+` : ''}Drag${forTools([row.drag].flat(), set)}${row.then ? `, then ${row.then}` : ''}`
             : row.handle ? `${row.held ? `${row.held}+` : ''}Drag a Handle`
-            : row.tileHold ? `Press and Hold${forTools([row.tileHold])}`
+            : row.tileHold ? `Press and Hold${forTools([row.tileHold], set)}`
             : row.rightClick ? 'Right Click'
             : 'Wheel';
         const action = row.whileHeld != null ? `${row.label}, While ${row.whileHeld} Is Held` : row.label;
@@ -380,11 +401,11 @@ export function applyHelpKey(state, code, down, repeat = false) {
  * a game keeping clear has to keep clear of where a key could go and not only
  * of where it is.
  */
-export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_SCHEMES[0] } = {}) {
+export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_SCHEMES[0], tools = BUILTIN_TOOLS } = {}) {
     const codes = new Set();
     const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
 
-    for (const row of buildHelpRows(scheme)) {
+    for (const row of buildHelpRows(scheme, tools)) {
         for (const control of row.keys ?? []) for (const code of control) add(code);
         for (const combo of row.combos ?? []) add(combo.code);
     }
@@ -397,7 +418,7 @@ export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_
 
     for (const code of pool) add(code);
     for (const code of Object.values(keys?.keys ?? {})) add(code);
-    if (keys == null && pool.length === 0) for (const entry of toolKeys()) add(entry.key);
+    if (keys == null && pool.length === 0) for (const entry of tools.keyEntries()) add(entry.key);
 
     return Object.freeze([...codes].sort());
 }
@@ -415,11 +436,11 @@ export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_
  * It is read off the same rows for the same reason: a command the canvas gains
  * is a key navigation keeps clear of without an edit here.
  */
-export function reservedCommandKeys({ keys = null, pool = [] } = {}) {
+export function reservedCommandKeys({ keys = null, pool = [], tools = BUILTIN_TOOLS } = {}) {
     const codes = new Set();
     const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
 
-    for (const row of COMMAND_HELP_ROWS) {
+    for (const row of commandHelpRows(tools)) {
         for (const control of row.keys ?? []) for (const code of control) add(code);
         for (const combo of row.combos ?? []) add(combo.code);
     }
@@ -428,7 +449,7 @@ export function reservedCommandKeys({ keys = null, pool = [] } = {}) {
 
     for (const code of pool) add(code);
     for (const code of Object.values(keys?.keys ?? {})) add(code);
-    if (keys == null && pool.length === 0) for (const entry of toolKeys()) add(entry.key);
+    if (keys == null && pool.length === 0) for (const entry of tools.keyEntries()) add(entry.key);
 
     return Object.freeze([...codes].sort());
 }

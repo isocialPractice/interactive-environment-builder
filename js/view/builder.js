@@ -23,12 +23,16 @@
 
 import { PanelView } from './panel-view.js';
 import { ListView, followPointers, forgetPointer } from './list-view.js';
+import { setListEntries } from '../build-list.js';
 import { buildMarkup, insertStylesheet } from './markup.js';
 import { CARD_ENTRY } from '../build-picker.js';
 import {
     AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP, NAVIGATION_GROUP, TOOL_KEYS_GROUP, BUILDER_END_GROUP,
-    BUILDER_SETTINGS_FROM_BUILDER
+    BUILDER_SETTINGS_FROM_BUILDER,
+    builderOptionsFor, builderSettingsEntries, syncBuilderSettingsEntries, defaultBuilderSettings
 } from '../builder-settings.js';
+import { addSessionTool, removeSessionTool } from '../build-mode.js';
+import { drawnBy } from '../custom-tools.js';
 import { BUILD_FROM_TITLE, buildModeShowing, buildModeDrawing, buildModePicking } from '../build-mode.js';
 import { createViewSession, tell, groundAt, heldEnvironment, BUILDER_EVENTS } from './session.js';
 import { workingVectors } from './projection.js';
@@ -246,6 +250,32 @@ function listenForPanels(view) {
  * here, every element is made inside the container this mount was given, and
  * `dispose` takes off exactly what this mount put on.
  */
+/**
+ * Everything drawn from the tool list, drawn again: the palette, the group's
+ * flyout, the control list, the `TOOL KEYS` rows and the dock.
+ *
+ * It is one function because a tool added or taken away changes all five, and
+ * five surfaces redrawn one at a time is five chances to forget one - which
+ * would be a palette with a tile the keys do not answer to, or a control list
+ * describing a tile that is not there.
+ */
+function redrawTools(view) {
+    view.builderSettings.options = builderOptionsFor({
+        schemes: view.navigationSchemes,
+        tools: view.tools
+    });
+    view.builderSettings.values = { ...defaultBuilderSettings(view.builderSettings.options), ...view.builderSettings.values };
+    view.builderSettings.entries = builderSettingsEntries(view.builderSettings.options);
+    syncBuilderSettingsEntries(view.builderSettings);
+    setListEntries(view.builderSettingsListState, view.builderSettings.entries);
+
+    drawPalette(view);
+    drawFlyout(view);
+    drawBuildHelp(view);
+    applyBuilderSettings(view);
+    syncOverlays(view);
+}
+
 function makeHandle(view, elements) {
     let disposed = false;
 
@@ -309,6 +339,51 @@ function makeHandle(view, elements) {
 
         /** The events a game may listen for. */
         events: BUILDER_EVENTS,
+
+        /**
+         * The tools this builder has, and the two ways a game changes them
+         * after the mount: one earned part way through a game, or one it has
+         * for one kind of level only.
+         *
+         * `tools.list` is the set itself - every row, which of them work, where
+         * each one's key stands - and is read rather than written: a tool joins
+         * through `add` and leaves through `remove`, so the palette, the panel,
+         * the keys and the control list are all drawn again from one place.
+         *
+         * **Taking away the tool in hand chooses Select first**, so a canvas is
+         * never left live on a tool that is not there. What a tool already
+         * placed stays in the world: a world holding what a left-out tool made
+         * still draws it and still saves it.
+         */
+        tools: {
+            get list() { return view.tools; },
+            get ids() { return view.tools.ids; },
+            /**
+             * The one function to hand `drawWorld` so the things these tools
+             * placed are drawn the game's own way, or null where none of them
+             * draws its own - see `drawnBy` and `docs/custom-tools.md`.
+             *
+             * It is read off the handle rather than worked out by the mount
+             * because the drawing is the game's: a game draws its world before
+             * it mounts a builder over it, and the same world again after the
+             * builder is closed.
+             */
+            get drawn() { return drawnBy(view.tools); },
+            /** One definition added, checked by `defineTool` on the way in. */
+            add(definition) {
+                addSessionTool(view.builder, definition);
+                view.tools = view.builder.tools;
+                redrawTools(view);
+                return true;
+            },
+            /** One taken away, a built-in by its id as readily as a host's own. */
+            remove(id) {
+                if (!removeSessionTool(view.builder, id)) return false;
+                view.tools = view.builder.tools;
+                redrawTools(view);
+                return true;
+            }
+        },
 
         /** Opens the builder's own settings from a game's own settings screen. */
         openSettings(from = BUILDER_SETTINGS_FROM_BUILDER) {

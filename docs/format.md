@@ -118,14 +118,57 @@ The fetching is the game's: nothing in the package reaches a network. A list
 that is empty because the page could not reach it is a dock with no cards rather
 than an error anybody has to handle.
 
-## What is not in the file yet
+## A game's own part of the file
 
-A game that adds a tool of its own - a race's checkpoints and their order, say -
-has nowhere to keep what that tool makes. By D10 the file gains one optional
-`host` part, on a world and on a placed thing, where each game keeps its own
-data under a name it chose. A builder that does not know the name keeps the data
-and writes it back untouched, and nothing in it is ever run.
+A game that adds a tool of its own will sometimes make something the rest of the
+file has no place for: a race's checkpoints and the order they are passed in, a
+depot's stock, which team a flag belongs to. One optional part of the file is
+the game's.
 
-A file that holds none is written exactly as it is written today, so every world
-made with the builder's own tools still opens wherever it opens now. That work
-is Phase 17 of the port.
+```json
+{
+  "format": "interactive-environment",
+  "version": 2,
+  "base": "highlands",
+  "host": { "mygame": { "meetingPoint": [120, -40] } },
+  "placements": [
+    { "type": "object", "prefab": "mygame-flag-tall", "recipe": { "parts": [] },
+      "config": { "at": [60, -20], "heading": 0, "scale": 1 },
+      "host": { "mygame": { "team": "red" } } }
+  ]
+}
+```
+
+`host` is on the document and on a placed thing. Each game keeps its data under
+a name it chose - lower case words, hyphens inside a word, which is the half of
+a tool's id before the colon. Four rules hold it together:
+
+1. **Nothing in it is ever run.** It is plain JSON: objects, arrays, text,
+   finite numbers, `true`, `false` and `null`. A function, a class instance, an
+   `undefined` or a cycle is refused, on the way in and on the way out.
+2. **A reader that does not know a name keeps that name's data and writes it
+   back as it was read.** A world made in one game opens in another, is edited,
+   and is saved with the first game's data untouched.
+3. **A file that holds none is written exactly as it was written before the
+   field existed**, as `version` 1, so every world made with the builder's own
+   tools still opens wherever it opens now.
+4. **A file that does hold some is written as `version` 2**, so a reader from
+   before the field existed says the file was saved by a newer version rather
+   than calling it broken - which is what any reader here does with a field it
+   does not know.
+
+A field that is wrong refuses the file rather than being read without it: a
+checkpoint whose order was dropped is a race that runs the wrong way round,
+which is worse than a file that says it is broken.
+
+Reading it back needs no builder. The runtime entry carries both reads, so a
+game finds what its own tool made in the world it is about to run:
+
+```js
+import { hostDataOf, hostPlacements } from '@isocialpractice/interactive-environment-builder/environment';
+
+const meetingPoint = hostDataOf(world, 'mygame')?.meetingPoint;
+const flags = hostPlacements(world, 'mygame');   // [{ placement, at, data }]
+```
+
+Writing it is [tools of your own](custom-tools.md#where-your-own-data-goes).

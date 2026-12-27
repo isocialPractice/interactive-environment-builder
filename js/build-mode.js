@@ -37,9 +37,10 @@
  */
 
 import {
-    SELECT_TOOL, FILES_TOOL, isChoosableTool, buildTool, droppedPlacement, mindsLasso, isStrokeTool, isPaintTool, isEraseTool,
+    SELECT_TOOL, FILES_TOOL, droppedPlacement, isStrokeTool, isPaintTool, isEraseTool,
     isExtrudeTool, isSculptTool, toolElementRows, toolRanges, defaultBrush, toolPlacement, insertsTemplate, dropsAtClick, insertsCity
 } from './build-tools.js';
+import { BUILTIN_TOOLS } from './custom-tools.js';
 import {
     DEFAULT_EXTRUDE_TOOL, extrudeTool, EXTRUDE_DRAWING, EXTRUDE_EXTRUDING, EXTRUDE_SURFACES, EXTRUDE_STAGES,
     EXTRUDE_SURFACES_DECLARED
@@ -48,6 +49,7 @@ import {
     templateBuilt, placeTemplate, groupConfig, groupReach, keepStripOnCanvas
 } from './templates.js';
 import { getElement, isElementId, resolveConfig } from './environment/elements.js';
+import { readHostData, copyHostData, hasHostData } from './host-data.js';
 import { cleanStartPoint, placeStartPoint, turnStartPoint } from './start-point.js';
 import { placeObject, objectConfig, keepObjectOnCanvas } from './objects.js';
 import { prefabById, PREFAB_CATEGORIES } from './prefabs.js';
@@ -145,8 +147,15 @@ export const BUILD_FROM_PAUSE = 'pause';
 export const BUILD_PICKER = 'picker';
 export const BUILD_CANVAS = 'canvas';
 
-export function createBuildState() {
+export function createBuildState({ tools = BUILTIN_TOOLS } = {}) {
     return {
+        // The tools this session has: the built-in ones the game left in, and
+        // the ones it defined - see `js/custom-tools.js`. It is the session's
+        // rather than the module's, so two builders on one page share no tool
+        // list and nothing a game defines can be reached through a module. A
+        // session handed none has the package's own fifteen, which is the
+        // builder exactly as it was before a tool could be added.
+        tools,
         // Where the session is, and null while there is no session. Held as the
         // screen rather than as a pair of flags, because the builder is on
         // exactly one of its screens whenever it is open at all.
@@ -309,6 +318,19 @@ export function createBuildState() {
         // `js/build-history.js` holds one. Emptied whenever a canvas is
         // opened - there is nothing before the world a canvas opens with.
         history: createHistory(),
+        // This game's own data for the world, as D10 gives it a place in the
+        // file: `{ [a game's name]: its data }`, null for a world carrying
+        // none - which is every world the builder's own tools make. It is the
+        // session's rather than a placement's because it is the world's, so it
+        // is kept and saved with the start point and the conditions, and it
+        // carries a stranger's entry untouched as well as this game's. See
+        // `js/host-data.js` and `js/host-tools.js`.
+        host: null,
+        // The undo step a game's own tool has open, and null while none is:
+        // `{ name, changed }`. A change made outside one is refused, which is
+        // rule 1 of `js/host-tools.js` - a change nobody can undo is a change
+        // the history and the draft both lie about.
+        hostStep: null,
         // Whether the gumball's moves and turns snap, each switched on the
         // dock's bar. How far and how much is the builder's own settings,
         // handed in where a drag is read - the session holds the switch and
@@ -514,7 +536,7 @@ export function answerConfirm(state, answer) {
     else cancelDraft(state);
 
     const tool = asked.then?.tool;
-    if (tool != null && tool !== state.tool && isChoosableTool(tool)) {
+    if (tool != null && tool !== state.tool && sessionTools(state).isChoosable(tool)) {
         state.tool = tool;
         state.dropper = false;
     }
@@ -557,6 +579,10 @@ function sessionPlay(state) {
     return {
         ...(state.start ? { start: { ...state.start, at: [...state.start.at] } } : {}),
         ...(state.plane ? { plane: state.plane } : {}),
+        // And this game's own data for the world, and a stranger's, each left
+        // out while there is none - which is every world the builder's own
+        // tools make. See D10 and `js/host-data.js`.
+        ...(hasHostData({ host: state.host }) ? { host: copyHostData(state.host) } : {}),
         ...(noConditions(state.conditions) ? {} : { conditions: cleanWorldConditions(state.conditions) })
     };
 }
@@ -611,7 +637,7 @@ export function loadCanvas(state, world, name = '') {
     if (typeof world?.environment !== 'string' || world.environment === '') return false;
 
     openCanvas(state, world.environment, world.placements ?? [], world.world ?? [], world);
-    if (isChoosableTool(FILES_TOOL)) state.tool = FILES_TOOL;
+    if (sessionTools(state).isChoosable(FILES_TOOL)) state.tool = FILES_TOOL;
     state.saveName = typeof name === 'string' ? name : '';
     return true;
 }
@@ -1333,11 +1359,11 @@ export function startDraft(state, placement, tool = null) {
 export function dropDraft(state, point, { size = 0 } = {}) {
     if (!buildModeDrawing(state) || confirmOpen(state)) return false;
 
-    const tool      = buildTool(liveTool(state));
+    const tool      = sessionTools(state).row(liveTool(state));
     const placement = droppedPlacement(tool, state.toolValues?.[tool?.id], point);
     if (placement == null) return false;
 
-    const clip = mindsLasso(tool.id) ? state.selection : null;
+    const clip = sessionTools(state).mindsLasso(tool.id) ? state.selection : null;
     if (clip != null && !(footprintWeight(clip, point.x, point.z, size) > 0)) return false;
 
     if (draftPending(state)) {
@@ -1802,7 +1828,7 @@ export function strokeValues(state, id = liveTool(state)) {
     // were left - see `sculptValues`.
     if (isSculptTool(id)) return sculptValues(state);
 
-    const tool = buildTool(id);
+    const tool = sessionTools(state).row(id);
     const ranges = toolRanges(tool);
     if (!isStrokeTool(id) || ranges == null) return null;
 
@@ -1837,7 +1863,7 @@ export function setStrokeValues(state, values = {}) {
 
     const draft = state.draft;
     if (!draftPending(state) || draft.tool !== id || draft.replaces != null) return false;
-    const config = toolPlacement(buildTool(id), own(values)).config;
+    const config = toolPlacement(sessionTools(state).row(id), own(values)).config;
     if (Object.keys(config).length === 0) return false;
     draft.placement.config = { ...draft.placement.config, ...config };
     return true;
@@ -1871,7 +1897,7 @@ export function setStrokeValues(state, values = {}) {
 export function layStroke(state, points = [], stamp = {}, { size = 0, alt = false, ctrl = false, shift = false, pointer = null } = {}) {
     if (!buildModeDrawing(state) || confirmOpen(state)) return false;
 
-    const tool = buildTool(liveTool(state));
+    const tool = sessionTools(state).row(liveTool(state));
     if (!isStrokeTool(tool?.id)) return false;
     if (tool.sculpt === true) return laySculptStroke(state, points, { size, ctrl, shift, pointer });
 
@@ -1887,7 +1913,7 @@ export function layStroke(state, points = [], stamp = {}, { size = 0, alt = fals
     const pending = draftPending(state);
     if (pending && (state.draft.tool !== tool.id || state.draft.replaces != null)) return false;
 
-    const clip = pending ? state.draft.placement.clip ?? null : mindsLasso(tool.id) ? state.selection : null;
+    const clip = pending ? state.draft.placement.clip ?? null : sessionTools(state).mindsLasso(tool.id) ? state.selection : null;
     if (clip != null && !coversGround(combineFootprints('intersect', stroke, clip), size)) return false;
 
     const erasing = isEraseTool(tool.id);
@@ -1912,7 +1938,7 @@ export function layStroke(state, points = [], stamp = {}, { size = 0, alt = fals
 export function resetBrush(state) {
     if (brushIsDefault(state) || confirmOpen(state)) return false;
     if (!isPaintTool(buildModeTool(state))) return false;
-    setStrokeValues(state, defaultBrush(buildTool(liveTool(state))));
+    setStrokeValues(state, defaultBrush(sessionTools(state).row(liveTool(state))));
     return true;
 }
 
@@ -1920,7 +1946,7 @@ export function resetBrush(state) {
 export function brushIsDefault(state) {
     if (!isPaintTool(buildModeTool(state))) return false;
     const values = strokeValues(state);
-    return Object.entries(defaultBrush(buildTool(liveTool(state)))).every(([name, value]) => values[name] === value);
+    return Object.entries(defaultBrush(sessionTools(state).row(liveTool(state)))).every(([name, value]) => values[name] === value);
 }
 
 // --- The eye dropper ------------------------------------------------------------
@@ -2192,7 +2218,11 @@ export function worldSnapshot(state) {
         world: worldRows(state),
         start: state.start ? { ...state.start, at: [...state.start.at] } : null,
         plane: state.plane ?? null,
-        conditions: cleanWorldConditions(state.conditions)
+        conditions: cleanWorldConditions(state.conditions),
+        // Always present, as `start` and `plane` are and for the same reason: a
+        // step has to be able to put back the absence of a game's own data, and
+        // a field left out would read as "leave it alone".
+        host: copyHostData(state.host)
     };
 }
 
@@ -2281,6 +2311,7 @@ function applySnapshot(state, snapshot) {
     state.start = snapshot.start ? { ...snapshot.start, at: [...snapshot.start.at] } : null;
     state.plane = snapshot.plane ?? null;
     state.conditions = cleanWorldConditions(snapshot.conditions);
+    state.host = copyHostData(snapshot.host);
     state.draft = null;
     // A step back or forward is a different list of placements, so the indices
     // a selection held may now be other placements or none. Nothing is lost by
@@ -2543,6 +2574,11 @@ function openCanvas(state, environmentId, kept, world, play = null) {
     // is the narrower question - see `chooseBuildVehicle`.
     state.plane = isVehicleId(play?.plane) || refAsset(play?.plane) ? play.plane : null;
     state.conditions = cleanWorldConditions(play?.conditions);
+    // Carried whoever's name it is under, this game's and a stranger's alike:
+    // a world made in one game opens in another, is edited, and is saved with
+    // the first game's data untouched. See `js/host-data.js` rule 2.
+    state.host = readHostData(play?.host, 'host', []);
+    state.hostStep = null;
     // The environment's own rows and entry as the canvas opened with them,
     // so a change made to them since is something a file loaded over it would
     // replace.
@@ -2565,6 +2601,45 @@ function openCanvas(state, environmentId, kept, world, play = null) {
  */
 export function liveTool(state) {
     return selectHeld(state) ? SELECT_TOOL : (state?.tool ?? null);
+}
+
+/**
+ * The tools this session has, which is every question about which tools there
+ * are and what one of them is. A session made before there was such a thing -
+ * a test that built its state by hand - reads the package's own, so nothing
+ * that held a state and asked about a tool had to change when the list opened.
+ */
+export function sessionTools(state) {
+    return state?.tools ?? BUILTIN_TOOLS;
+}
+
+/**
+ * Gives the session one more tool, or takes one away, after the mount - which
+ * is how a game that earns a tool part way through, or has one for one kind of
+ * level only, says so. Returns true when the list changed.
+ *
+ * **Taking away the tool in hand chooses Select first**, so a canvas is never
+ * left live on a tool that is not there. What a tool already placed left in
+ * the world stays in it: a world holding what a tool made still draws it and
+ * still saves it, whether the tool that made it is defined this time or not.
+ */
+export function addSessionTool(state, definition) {
+    const tools = sessionTools(state).with(definition);
+    state.tools = tools;
+    return true;
+}
+
+export function removeSessionTool(state, id) {
+    const tools = sessionTools(state);
+    if (!tools.isTool(id)) return false;
+    if (liveTool(state) === id || state.tool === id) {
+        state.selectHold = null;
+        state.tool = SELECT_TOOL;
+        state.draft = null;
+        state.dropper = false;
+    }
+    state.tools = tools.withoutTool(id);
+    return true;
 }
 
 /** The tool the canvas is being worked with, and null while there is no canvas. */
@@ -2605,7 +2680,7 @@ export function buildModeTool(state) {
  * with an edit pending, is because `ACCEPT EDITS` is now asking.
  */
 export function chooseBuildTool(state, id) {
-    if (!buildModeDrawing(state) || confirmOpen(state) || !isChoosableTool(id)) return false;
+    if (!buildModeDrawing(state) || confirmOpen(state) || !sessionTools(state).isChoosable(id)) return false;
     if (toolSuspended(state)) return false;
     if (state.tool === id) {
         if (!selectHeld(state)) return false;
@@ -3112,7 +3187,7 @@ export function drawExtrudeShape(state, shape, op = 'union', { size = 0 } = {}) 
 
 /** An extrusion of `region` begun, at the stage of drawing, from where Extrude's panel was left. */
 function beginExtrusion(state, region) {
-    const tool = buildTool(liveTool(state));
+    const tool = sessionTools(state).row(liveTool(state));
     const values = { ...resolveConfig({ ranges: toolRanges(tool) }, {}), ...own(state.toolValues?.[tool.id] ?? {}) };
     delete values.level;
     const placement = toolPlacement(tool, values, placeFootprint(region));
@@ -3403,7 +3478,7 @@ export function setSculptValues(state, values = {}) {
 export function laySculptStroke(state, points = [], { size = 0, ctrl = false, shift = false, pointer = null } = {}) {
     if (!buildModeDrawing(state) || confirmOpen(state)) return false;
 
-    const tool = buildTool(liveTool(state));
+    const tool = sessionTools(state).row(liveTool(state));
     if (tool?.sculpt !== true) return false;
 
     const id = state.sculptTool;
@@ -3413,7 +3488,7 @@ export function laySculptStroke(state, points = [], { size = 0, ctrl = false, sh
     const stroke = sculptStroke(points, values);
     if (stroke == null) return false;
 
-    const clip = mindsLasso(tool.id) ? state.selection : null;
+    const clip = sessionTools(state).mindsLasso(tool.id) ? state.selection : null;
     if (clip != null && !coversGround(combineFootprints('intersect', stroke, clip), size)) return false;
 
     // The stroke before this one is the world's now: it was left in hand so it
@@ -3456,7 +3531,7 @@ export function laySculptStroke(state, points = [], { size = 0, ctrl = false, sh
 export function laySculptRegion(state, points = [], { size = 0, ctrl = false, square = false, pointer = null } = {}) {
     if (!buildModeDrawing(state) || confirmOpen(state)) return false;
 
-    const tool = buildTool(liveTool(state));
+    const tool = sessionTools(state).row(liveTool(state));
     if (tool?.sculpt !== true) return false;
 
     const id = state.sculptTool;
@@ -3470,7 +3545,7 @@ export function laySculptRegion(state, points = [], { size = 0, ctrl = false, sq
     const region = sculptRegion(id, points, values, { square });
     if (region == null) return false;
 
-    const clip = mindsLasso(tool.id) ? state.selection : null;
+    const clip = sessionTools(state).mindsLasso(tool.id) ? state.selection : null;
     if (clip != null && !coversGround(combineFootprints('intersect', region, clip), size)) return false;
 
     if (draftPending(state) && isSculpt(state.draft.placement) && state.draft.replaces == null) acceptDraft(state);

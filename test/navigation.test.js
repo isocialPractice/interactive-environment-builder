@@ -37,7 +37,17 @@ import { reservedCommandKeys } from '../js/build-help.js';
 import { SELECT_TOOL, BUILD_TOOLS, TOOL_KEY_POOL, toolKeys } from '../js/build-tools.js';
 
 /** Every tool a press may be made with, which is what the one-meaning case walks. */
-const TOOLS = BUILD_TOOLS.map(tool => tool.id);
+/**
+ * Every tool a press may be read against, with two a game defined among them -
+ * which is what Phase 17 added to this case.
+ *
+ * A game's own tool is never a scheme's: the camera's table is read first and a
+ * host's handlers are handed what is left over. So the rule below has to hold
+ * with a host's tools live exactly as it holds with the builder's own, and the
+ * way to be sure of that is to walk them here rather than to reason about it.
+ */
+const HOST_TOOLS = Object.freeze(['demo:flag', 'demo:fence']);
+const TOOLS = [...BUILD_TOOLS.map(tool => tool.id), ...HOST_TOOLS];
 
 /** A press, as an event the readers take. */
 const event = (press, extra = {}) => ({

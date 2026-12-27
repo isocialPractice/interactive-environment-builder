@@ -1,13 +1,14 @@
 # The tools, and what a canvas answers to
 
-Sixteen tools down the left of a canvas, a sub-palette under three of them, and
+Fifteen tools down the left of a canvas, a sub-palette under three of them, and
 one table of inputs that both the builder's own handlers and its control list
 are read from - so the list cannot describe a gesture the canvas does not answer
 to.
 
 A game that mounts the builder gets all of this and writes none of it. What a
 game does supply is in [what a game supplies](host.md); what each tool writes
-into a world is in [the world file](format.md).
+into a world is in [the world file](format.md). A game's own tiles stand among
+these fifteen, and making one is [tools of your own](custom-tools.md).
 
 ## The tool column
 
@@ -26,9 +27,13 @@ into a world is in [the world file](format.md).
 | EXTRUDE | `X` | Draw a shape and pull it up |
 | SCULPT | `3` | Shape the ground with a brush |
 | INSERT CITY | `J` | Place buildings, roads and parks |
-| INSERT PLANE | `1` | Choose the plane, and where a flight starts |
 | ACCEPT AND EXIT | - | Leave the builder (Esc) |
 | SAVE / LOAD | `2` | Save this world to a file, or load one |
+
+A game's own tiles stand among these, each after the tile it named and on a key
+nothing above it holds - see [tools of your own](custom-tools.md). The vehicle
+tile is one of them: it used to be a row of this table with a game's words on
+it, and it is now a definition a game asks for.
 
 The keys above are where they stand with nothing moved. A person may move one,
 and a game that already stores such a map hands it over: `toolForKey(code, keys)`
@@ -41,20 +46,22 @@ reference's own rows, so a key the builder gains is a key it reports without
 anybody editing a list. A game keeps clear of the pool rather than of where the
 keys stand now, because a key can be moved to anywhere in it.
 
-Two of the sixteen are not shapes to lay:
+Two of the fifteen are not shapes to lay:
 
 - **ACCEPT AND EXIT** leaves the builder, which is also what `Esc` does.
 - **SAVE / LOAD** is the bar across the foot of the column rather than a tile.
   It is its words, set in the page's own type, which is why it is the one row
   with no mark of its own.
 
-**INSERT PLANE** is the row that is a game's already. The words are still the
-simulator's; what changed in the port is that each of them is a constant with
-one place to take it from, and the kinds it offers are whatever the game
-registered - a car, a horse, a walking player. By D2 that one change is what
-makes a driving game, an RPG, an adventure or a first person game possible at
-all. By D10 and Phase 17 a game adds tools of its own beside it, and the list
-stops being closed.
+**The vehicle tile is a game's**, and is no longer a row of the table above.
+A game that wants it asks for the ready-made definition -
+`vehicleTool({ label: 'INSERT CAR' })` - with its own id, words, key, mark and
+both subjects, and a game that does not want it has no vehicle tile and still
+builds a world. The kinds it offers are whatever the game registered: a car, a
+horse, a walking player. By D2 that is what makes a driving game, an RPG, an
+adventure or a first person game possible at all, and the tile being a
+definition rather than a row is what proves the parts a game builds a tool out
+of are enough - it is made from nothing else.
 
 ## The three that open a sub-palette
 
@@ -109,8 +116,6 @@ the rows are named in.
 | `Click (Runway)` | Place the Chosen Template |
 | `Click (Insert city)` | Place the Chosen Building, Road or Park |
 | `Shift+Click (Insert city)` | Place a Road Without Snapping |
-| `Click (Insert plane)` | Put the Start Point There |
-| `Drag (Insert plane)` | Turn the Start Point by Its Knob |
 | `Drag (Free paint)` | Paint a Stroke |
 | `Click (Free paint)` | Take a Colour With the Eye Dropper |
 | `Drag (Erase)` | Erase Through a Stroke |
@@ -140,7 +145,6 @@ the rows are named in.
 | `X` | Choose Extrude |
 | `3` | Choose Sculpt |
 | `J` | Choose Insert city |
-| `1` | Choose Insert plane |
 | `2` | Choose Save / load |
 | `Right Click` | Offer Deselect, on the Selection |
 | `Drag a Handle` | Move or Shape What Is in Hand |

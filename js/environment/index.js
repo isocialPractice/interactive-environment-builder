@@ -67,5 +67,6 @@ export * from '../start-point.js';
 export * from '../vehicles.js';
 export * from '../asset-fit.js';
 export * from '../world-conditions.js';
+export * from '../host-data.js';
 export * from '../environment-file.js';
 export * from '../starter-worlds.js';

@@ -50,12 +50,47 @@ export const FILES_TOOL = 'files';
 /**
  * The vehicle tile: what a world is travelled in, and where a run on it starts.
  *
- * Its id is `plane` because that is what the key a person moved for this tile is
- * stored under and what the simulator's own art is named for. The kinds it
+ * **It is no longer a row on the list below.** Until Phase 17 it was, with a
+ * game's own words on it, because the list was closed and there was nowhere
+ * else for it to be. It is now `vehicleTool(...)` in `js/vehicle-tool.js`: a
+ * definition made out of nothing but the parts a host has, which a game that
+ * wants the tile hands to `mountBuilder`. A game that does not want it has no
+ * vehicle tile and still builds a world.
+ *
+ * The name is kept, and it is still the id the ready-made definition carries
+ * unless a host names another: `plane` is what the key a person moved for this
+ * tile is stored under and what the simulator's own art is named for, and an id
+ * may be plain where what a host already stored needs it to be. The kinds it
  * offers are the host's, from the registry in `js/vehicles.js`; nothing here
  * knows what a plane, a car or a horse is.
  */
 export const VEHICLE_TOOL = 'plane';
+
+/**
+ * What a section is, as against what it is called.
+ *
+ * A section's mode type says what it does to a subject in the host's own words
+ * - `Insert asset<flight:plane>`, `Insert asset<demo:car>` - and the subject is
+ * the host's to choose. What the *builder* has to know is which of its own
+ * pieces of machinery runs the section, and that is the role: `vehicle` is the
+ * world's own vehicle, chosen from the registry's cards, and `start-point` is
+ * where a run on the world begins. A section that names neither is a host's own
+ * thing or a host's own value, and the builder runs it on the general
+ * machinery - see `js/custom-tools.js` and `docs/custom-tools.md`.
+ *
+ * Until Phase 17 both questions were asked of the subject, because the one tool
+ * that asked them was parked on this list under the simulator's own words. With
+ * the subject back in the host's hands a question asked of it would be a
+ * question only that one host could answer yes to.
+ */
+export const SECTION_VEHICLE = 'vehicle';
+export const SECTION_START_POINT = 'start-point';
+
+/** Every role a section may declare, and the kind each one has to be. */
+export const SECTION_ROLES = Object.freeze({
+    [SECTION_VEHICLE]: 'asset',
+    [SECTION_START_POINT]: 'config'
+});
 
 /** Insert City: buildings, roads and parks, placed from the catalogue's cards. */
 export const CITY_TOOL = 'city';
@@ -150,7 +185,6 @@ export const BUILD_TOOLS = Object.freeze([
     { id: 'extrude',   label: 'EXTRUDE',         hint: 'Draw a shape and pull it up',                 mindsLasso: true,  key: 'KeyX', element: 'extrude', heading: 'EXTRUDE SHAPE', extrudes: true },
     { id: SCULPT_TOOL, label: 'SCULPT',          hint: 'Shape the ground with a brush',                mindsLasso: true,  key: 'Digit3', element: SCULPT_TYPE, heading: 'SCULPT TERRAIN', sculpt: true, modes: Object.freeze(SCULPT_TOOLS.map(tool => mode('sculpt', 'terrain', tool.id))) },
     { id: CITY_TOOL,   label: 'INSERT CITY',     hint: 'Place buildings, roads and parks',            mindsLasso: false, key: 'KeyJ', heading: 'INSERT CITY', modes: Object.freeze([mode('insert', 'asset', 'city')]) },
-    { id: VEHICLE_TOOL,  label: 'INSERT PLANE',    hint: 'Choose the plane, and where a flight starts', mindsLasso: false, key: 'Digit1', heading: 'INSERT PLANE', modes: Object.freeze([mode('insert', 'asset', 'flight:plane'), mode('insert', 'config', 'flight:start-point')]) },
     { id: ACCEPT_TOOL, label: 'ACCEPT AND EXIT', hint: 'Leave the builder (Esc)',                     mindsLasso: false },
     { id: FILES_TOOL,  label: 'SAVE / LOAD',     hint: 'Save this world to a file, or load one',      mindsLasso: false, key: 'Digit2', heading: 'SAVE / LOAD', bar: true, modes: Object.freeze([mode('save', 'data', 'file'), mode('load', 'data', 'file'), mode('load', 'data', 'asset')]) }
 ].map(tool => Object.freeze(tool)));
@@ -195,13 +229,21 @@ export function artAddress(address, art = BUILDER_ART) {
  * joining the palette brings no art with it. Null for a name that is no tool,
  * and for the SAVE / LOAD bar, which is its words.
  */
-export function toolMark(id) {
-    return isBuildTool(id) && !isPaletteBar(id) ? `${BUILDER_ART}/${id}.svg` : null;
+export function toolMark(id, rows = BUILD_TOOLS) {
+    const tool = buildTool(id, rows);
+    if (tool == null || tool.bar === true) return null;
+    if (typeof tool.mark === 'string' && tool.mark !== '') return tool.mark;
+    // A host's tool that named no mark has none: the tile shows its label. Only
+    // the package's own tools are drawn in the package's own art, and a tile
+    // reaching for `assets/builder/<some host's id>.svg` would be an empty tile
+    // on somebody's screen, which is the thing `test/build-art.test.js` holds
+    // the package's own addresses against.
+    return tool.host === true ? null : `${BUILDER_ART}/${id}.svg`;
 }
 
 /** True for the bar drawn across the palette's foot rather than as a tile. */
-export function isPaletteBar(id) {
-    return buildTool(id)?.bar === true;
+export function isPaletteBar(id, rows = BUILD_TOOLS) {
+    return buildTool(id, rows)?.bar === true;
 }
 
 /**
@@ -239,19 +281,25 @@ export function isPaletteBar(id) {
  * `Escape`, `Enter`, `Space`, `Delete`, `Home`, the arrows and `F2` are not
  * letters and are left out for the same reasons.
  *
- * Twelve letters for fifteen tools, so seven of the table's keys have no letter
+ * Twelve letters for fourteen tools, so six of the table's keys have no letter
  * of their own left in them and are named rather than derived: `Q` for Select,
  * whose `S`, `L` and `C` are all reserved above while `E` went to Erase and `T`
  * to Water; `B` for the band the lasso draws; `K` for Snow, whose `S`, `O` and
- * `W` are reserved and whose `N` went to Sand; `J` for Insert City; and `1`,
- * `2` and `3` for Insert Plane, SAVE / LOAD and Sculpt - the first two reached
- * once over a session rather than through a stroke, and Sculpt because by the
- * time it joined the palette there was no letter of its own left: `S`, `C`, `L`
- * and `P` are all reserved, `U` went to Mountain and `T` to Water.
+ * `W` are reserved and whose `N` went to Sand; `J` for Insert City; and `2` and
+ * `3` for SAVE / LOAD and Sculpt - the first reached once over a session rather
+ * than through a stroke, and Sculpt because by the time it joined the palette
+ * there was no letter of its own left: `S`, `C`, `L` and `P` are all reserved,
+ * `U` went to Mountain and `T` to Water.
  *
- * The other seven digits are in the pool and no tool starts on one. They are the
+ * `1` is not among them and is not spare either: the vehicle tile asks for it,
+ * and from Phase 17 that tile is a host's rather than a row here - see
+ * `js/vehicle-tool.js`. A host's tool is given the key it asks for when nothing
+ * holds it, so a game that adds the tile has `1` and one that does not leaves it
+ * free for its own.
+ *
+ * The other eight digits are in the pool and no tool starts on one. They are the
  * room a key can be moved into on the builder's settings, which otherwise would
- * have fifteen rows stepping over nothing at all.
+ * have fourteen rows stepping over nothing at all.
  */
 export const TOOL_KEY_POOL = Object.freeze([
     'KeyB', 'KeyE', 'KeyG', 'KeyI', 'KeyJ', 'KeyK',
@@ -267,14 +315,14 @@ export const TOOL_KEY_POOL = Object.freeze([
  * This is the declaration and not what a canvas reads: a person may move a key
  * on the builder's settings, and the session's own answer is `toolKeys` there.
  */
-export function toolKey(id) {
-    return buildTool(id)?.key ?? null;
+export function toolKey(id, rows = BUILD_TOOLS) {
+    return buildTool(id, rows)?.key ?? null;
 }
 
 /** Every tool that carries a key, as `{ id, key }`, in the palette's order. */
-export function toolKeys(built = BUILT_TOOLS) {
-    return BUILD_TOOLS
-        .filter(tool => tool.key != null && isChoosableTool(tool.id, built))
+export function toolKeys(built = BUILT_TOOLS, rows = BUILD_TOOLS) {
+    return rows
+        .filter(tool => tool.key != null && isChoosableTool(tool.id, built, rows))
         .map(tool => Object.freeze({ id: tool.id, key: tool.key }));
 }
 
@@ -286,35 +334,35 @@ export function toolKeys(built = BUILT_TOOLS) {
  * A tool that is not built, or the accept tool, is never the answer, however a
  * key got pointed at it.
  */
-export function toolForKey(code, keys = null, built = BUILT_TOOLS) {
+export function toolForKey(code, keys = null, built = BUILT_TOOLS, rows = BUILD_TOOLS) {
     if (typeof code !== 'string' || code === '') return null;
-    const found = (keys == null ? toolKeys(built) : Object.entries(keys).map(([id, key]) => ({ id, key })))
-        .find(entry => entry.key === code && isChoosableTool(entry.id, built));
+    const found = (keys == null ? toolKeys(built, rows) : Object.entries(keys).map(([id, key]) => ({ id, key })))
+        .find(entry => entry.key === code && isChoosableTool(entry.id, built, rows));
     return found?.id ?? null;
 }
 
 /** What each of a tool's sections does, as mode types, in the order its panel draws them. */
-export function toolModes(id) {
-    return buildTool(id)?.modes ?? [];
+export function toolModes(id, rows = BUILD_TOOLS) {
+    return buildTool(id, rows)?.modes ?? buildTool(id, rows)?.sections?.map(section => section.mode) ?? [];
 }
 
 /** True for a tool one of whose sections is the verb, the kind and, where one is asked, the subject given. */
-export function toolDoes(id, verb, kind, subject = null) {
-    return toolModes(id).some(type => modeIs(type, verb, kind, subject));
+export function toolDoes(id, verb, kind, subject = null, rows = BUILD_TOOLS) {
+    return toolModes(id, rows).some(type => modeIs(type, verb, kind, subject));
 }
 
 /**
  * A tool's name as a tile says it to a pointer resting on it and to a screen
  * reader - its label in the case the rest of the page's sentences are in.
  */
-export function toolName(id) {
-    const label = buildTool(id)?.label ?? '';
+export function toolName(id, rows = BUILD_TOOLS) {
+    const label = buildTool(id, rows)?.label ?? '';
     return label.charAt(0) + label.slice(1).toLowerCase();
 }
 
 /** True for a tool drawn only inside a live selection, which is the tour's lasso column. */
-export function mindsLasso(id) {
-    return BUILD_TOOLS.find(tool => tool.id === id)?.mindsLasso === true;
+export function mindsLasso(id, rows = BUILD_TOOLS) {
+    return rows.find(tool => tool.id === id)?.mindsLasso === true;
 }
 
 export const BUILD_TOOL_IDS = Object.freeze(BUILD_TOOLS.map(tool => tool.id));
@@ -333,16 +381,16 @@ export const BUILD_TOOL_IDS = Object.freeze(BUILD_TOOLS.map(tool => tool.id));
  * elements away through it. Extrude lifts a region drawn from its shapes, or
  * the selection, in stages - see `js/extrude.js`.
  */
-export const BUILT_TOOLS = Object.freeze([SELECT_TOOL, 'lasso', 'mountain', 'grass', 'sand', 'water', 'snow', 'runway', 'paint', 'erase', 'extrude', SCULPT_TOOL, CITY_TOOL, VEHICLE_TOOL, ACCEPT_TOOL, FILES_TOOL]);
+export const BUILT_TOOLS = Object.freeze([SELECT_TOOL, 'lasso', 'mountain', 'grass', 'sand', 'water', 'snow', 'runway', 'paint', 'erase', 'extrude', SCULPT_TOOL, CITY_TOOL, ACCEPT_TOOL, FILES_TOOL]);
 
 /** True for one of the builder's tools. */
-export function isBuildTool(id) {
-    return BUILD_TOOL_IDS.includes(id);
+export function isBuildTool(id, rows = BUILD_TOOLS) {
+    return rows.some(tool => tool.id === id);
 }
 
 /** True for a tool that works, which is a tool the palette draws. */
-export function isBuiltTool(id, built = BUILT_TOOLS) {
-    return isBuildTool(id) && built.includes(id);
+export function isBuiltTool(id, built = BUILT_TOOLS, rows = BUILD_TOOLS) {
+    return isBuildTool(id, rows) && built.includes(id);
 }
 
 /**
@@ -350,8 +398,8 @@ export function isBuiltTool(id, built = BUILT_TOOLS) {
  * but it is a way out rather than a mode, so it is never what a canvas is being
  * worked with.
  */
-export function isChoosableTool(id, built = BUILT_TOOLS) {
-    return isBuiltTool(id, built) && id !== ACCEPT_TOOL;
+export function isChoosableTool(id, built = BUILT_TOOLS, rows = BUILD_TOOLS) {
+    return isBuiltTool(id, built, rows) && id !== ACCEPT_TOOL;
 }
 
 /**
@@ -359,8 +407,8 @@ export function isChoosableTool(id, built = BUILT_TOOLS) {
  * tool is the last tile, at the foot of the column, wherever the tools between
  * are added; the SAVE / LOAD bar, once built, comes after it, across the foot.
  */
-export function paletteTools(built = BUILT_TOOLS) {
-    return BUILD_TOOLS.filter(tool => built.includes(tool.id));
+export function paletteTools(built = BUILT_TOOLS, rows = BUILD_TOOLS) {
+    return rows.filter(tool => built.includes(tool.id));
 }
 
 /** The tool that places an element, or null for an element no tool places yet. */
@@ -368,9 +416,16 @@ export function toolForElement(type) {
     return BUILD_TOOLS.find(tool => tool.element != null && tool.element === type) ?? null;
 }
 
-/** One of the twelve by its id, or null. */
-export function buildTool(id) {
-    return BUILD_TOOLS.find(tool => tool.id === id) ?? null;
+/**
+ * One tool by its id, or null.
+ *
+ * `rows` is the list looked in, and with none given it is the package's own
+ * fifteen. A mount hands its own list - the built-ins a host left in, plus the
+ * tools it defined - so every question this module answers about a tool is
+ * answered about the tools *that mount* has. See `js/custom-tools.js`.
+ */
+export function buildTool(id, rows = BUILD_TOOLS) {
+    return rows.find(tool => tool.id === id) ?? null;
 }
 
 /** True for a tool that places what it builds at a click on the ground. */
@@ -419,21 +474,33 @@ export function insertsCity(id) {
     return toolDoes(id, 'insert', 'asset', 'city');
 }
 
-/** True for the tool a click on the canvas places the start point with - `Insert config<flight:start-point>`. */
-export function placesStartPoint(id) {
-    return toolDoes(id, 'insert', 'config', 'flight:start-point');
+/**
+ * True for the tool a click on the canvas places the start point with: the one
+ * whose sections carry `Insert config` in the role `SECTION_START_POINT`.
+ *
+ * Asked of the role and not of the subject, because the subject is the host's -
+ * see `SECTION_ROLES`. The ready-made `vehicleTool(...)` declares both roles,
+ * and a host writing the tile itself declares whichever of them it wants.
+ */
+export function placesStartPoint(id, rows = BUILD_TOOLS) {
+    return sectionInRole(id, SECTION_START_POINT, rows) != null;
 }
 
 /**
- * True for the tool a world's vehicle is chosen with - `Insert asset<flight:plane>`.
- *
- * The subject is the simulator's own name, as `js/mode-types.js` sets out: a
- * host names its sections in the builder's vocabulary, and the vehicle row is
- * the one on this list that is a host's. Phase 17 hands the subject back to the
- * host with the row, and this question is asked of whatever it names then.
+ * True for the tool a world's vehicle is chosen with: the one whose sections
+ * carry `Insert asset` in the role `SECTION_VEHICLE`.
  */
-export function choosesVehicle(id) {
-    return toolDoes(id, 'insert', 'asset', 'flight:plane');
+export function choosesVehicle(id, rows = BUILD_TOOLS) {
+    return sectionInRole(id, SECTION_VEHICLE, rows) != null;
+}
+
+/**
+ * The one section of a tool declared in a role, or null for a tool that
+ * declares none in it. What the panel reads to find the heading and the mode
+ * type to draw a role's section under.
+ */
+export function sectionInRole(id, role, rows = BUILD_TOOLS) {
+    return buildTool(id, rows)?.sections?.find(section => section.role === role) ?? null;
 }
 
 /** True for the cover tool, pointed at whichever ground cover it lays. */

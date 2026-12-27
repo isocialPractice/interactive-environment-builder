@@ -342,6 +342,67 @@ file. The format is based on
   that says nothing gets the builder's own and the whole list.
 - A fifth page on the documentation site, Navigation, carrying all of the above
   and naming the page each program's rows were read from.
+- **Tools a game makes itself.** The tool list was closed: every tile was
+  declared inside the package and nothing a game wrote could join them. A game
+  now hands its own definitions to the mount and they stand on the palette
+  beside the builder's own, each after the tile it named, on a key nothing else
+  holds, with a row on the control reference and a row under `TOOL KEYS` on the
+  builder's settings. A tool belongs to the mount it was given to, so two
+  builders on one page share no tool list, and a mount given no tools is the
+  builder exactly as it was.
+- Two shapes a tool comes in. **Made of data:** a few cards and the rows they
+  step, said in the same vocabulary the builder's own sections are said in, with
+  the package doing every bit of the work its own inserting tools run on - so
+  the commonest tool a game wants is a list and no code. **Written by hand:**
+  handlers for the press, the drag, the release, the pointer's movement, the
+  keys nothing else reads, the overlay and the panel, each handed one context
+  object through which a game's code reaches the builder.
+- Three rules a game's own tool is held to, so one cannot break the builder: a
+  change outside an undo step is refused, a handler that throws is caught - the
+  step undone, Select made live, the line said, the game told through an event
+  with the error on it - and whatever a handler does inside one step, one undo
+  puts all of it back, because it was one press. A panel is described as rows of
+  data and drawn by the builder, so every tool's panel looks alike, works from
+  the keyboard, and cannot carry a script.
+- A game may leave one of the builder's own tiles out, by its id, when it has no
+  use for it - a driving game has no runway - and the palette, the keys, the
+  control reference and the settings lose it together. Never the one a canvas
+  opens on, the way out or the bar a world is saved from. A world that already
+  holds what a left-out tool made still draws it and still saves it.
+- **The vehicle tile is a game's.** It used to be the one row of the package's
+  own list that belonged to a game, carrying a flight simulator's words. It is
+  now a ready-made definition made out of nothing but what the package
+  publishes, with its id, its words, its key, its mark and both its subjects the
+  game's to set - which is the proof that the parts a game builds a tool out of
+  are enough. A game that does not ask for it has no vehicle tile and still
+  builds a world. What makes a section the vehicle's is its declared role and
+  never the word it names, so a driving game's section reads `Insert
+  asset<mygame:car>` and the builder answers it the same way.
+- **A game's own part of the world file.** One optional `host` part, on the
+  world and on a placed thing, where each game keeps what its own tools make
+  under a name it chose - a race's checkpoints, a flag's team. Nothing in it is
+  ever run, a builder that does not know a name keeps that name's data and
+  writes it back as it was read, a file holding none is written exactly as it
+  was written before the field existed, and one holding some is written as
+  version 2, so an older reader says the file was saved by a newer version
+  rather than calling it broken. The environment runtime reads it, so a game
+  finds what its own tool made without the builder being on the page.
+- How the things a game's tool placed are drawn: a function handed the placement
+  that gives back the object to show, made with the game's own renderer, with
+  the thing drawn from its recipe like everything else where it gives back
+  nothing.
+- Every name the package publishes, written down and checked both ways round -
+  a name gone, and a name published and not recorded - because a game writes its
+  own tools out of them. From here a public name is dropped or renamed only with
+  a major version.
+- Two worked tools shipped beside the demo, which are three of the tiles on the
+  live page: one made of data with three cards and a point the world holds, one
+  written by hand that drags a line and stands posts along it, and the
+  ready-made vehicle tile under the page's own words. The boundary check reads
+  them and fails on an import that reaches into the package rather than naming
+  its entry.
+- Two more pages on the documentation site: Tools of your own, which is the
+  whole guide, and The public names.
 
 ### Fixed
 

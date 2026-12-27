@@ -37,7 +37,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-    ENVIRONMENT_VERSION, ENVIRONMENT_FILE_LIMIT, ENVIRONMENT_NAME_LIMIT,
+    ENVIRONMENT_VERSION, ENVIRONMENT_BASE_VERSION, ENVIRONMENT_FILE_LIMIT, ENVIRONMENT_NAME_LIMIT,
     DOCUMENT_FIELDS, DOCUMENT_REQUIRED, ROW_FIELDS, fileRow,
     placementTypes, baseIds, cleanName, defaultEnvironmentName,
     environmentDocument, environmentText, environmentFileName, readEnvironmentDocument
@@ -127,7 +127,12 @@ test('a document is what a file holds, and shares nothing with the world it was 
     const document = environmentDocument(world, { name: 'Sample Valley', savedAt: SAVED });
     assert.deepEqual(Object.keys(document), ['format', 'version', 'name', 'savedAt', 'base', 'elements', 'placements']);
     assert.equal(document.format, ENVIRONMENT_FORMAT);
-    assert.equal(document.version, ENVIRONMENT_VERSION);
+    // Version 1, not the newest the reader reads: a world with nothing of a
+    // game's own in it is written exactly as it was before `host` existed, so
+    // every file already saved opens wherever it opens now - see D10 and
+    // `worldVersion` in `js/host-data.js`.
+    assert.equal(document.version, ENVIRONMENT_BASE_VERSION);
+    assert.equal(ENVIRONMENT_VERSION, 2, 'and the reader reads the newer one too');
     assert.equal(document.base, 'highlands');
     for (const row of document.elements) assert.deepEqual(Object.keys(row), ROW_FIELDS, 'a row\'s label and note are the element\'s, not the file\'s');
     document.placements[0].config.at[0] = 99;

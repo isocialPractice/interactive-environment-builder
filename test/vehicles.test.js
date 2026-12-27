@@ -543,17 +543,22 @@ const FLIGHT_WORDS = {
     // Where the two field kinds were read from in the source, and - from Phase
     // 12, with cut 1's other half - where the option vocabulary was read from.
     'js/support/panel-fields.js': 2,
-    // Phase 9, and the one row of the tool table that is a host's. `plane` is
-    // the tile's id - the key a person moved for it is stored under that id,
-    // and the simulator's own mark is named for it - and `flight:plane` and
-    // `flight:start-point` are the two subjects its sections are declared with,
-    // which `js/mode-types.js` above already carries as the worked example of a
-    // game naming its own. Thirteen of the twenty are that id and those
-    // subjects; the rest is the prose saying why the row is parked here and
-    // what Phase 17 does with it. The package's own names for the tool are
-    // `VEHICLE_TOOL` and `choosesVehicle`, which is why this is a count in a
-    // comment and not a name on the entry - see the third case below.
-    'js/build-tools.js': 20,
+    // Phase 9 parked the one row of the tool table that was a host's here, with
+    // the tile's id, its mark and its two mode subjects on it; Phase 17 took
+    // that row off and the count fell from twenty to eight. What is left is the
+    // id itself, `VEHICLE_TOOL`, which the ready-made definition still carries
+    // by default - a world already saved carries it and a person's moved key is
+    // stored under it - and the prose saying why. The package's own names for
+    // the tool are `VEHICLE_TOOL` and `choosesVehicle`, which is why this is a
+    // count in a comment and not a name on the entry - see the third case below.
+    'js/build-tools.js': 8,
+    // Phase 17, and the tile itself, made again out of nothing but the public
+    // parts. Every one of the five is the id `plane` or a sentence about why
+    // that plain id is the one the definition carries by default.
+    'js/vehicle-tool.js': 5,
+    // And the module the definition is made with, whose three are the one
+    // sentence saying which tile the list was opened for.
+    'js/custom-tools.js': 3,
     // Phase 10, and both counts are a plane of geometry rather than one that
     // flies. The pick is a ray read against the ground and not against a flat
     // surface at sea level, which is the whole reason the module exists, and a
@@ -579,23 +584,25 @@ const FLIGHT_WORDS = {
     // an aeroplane and imports nothing that does: what it holds is which press
     // moves a view, for twelve programs that each move one differently.
     'js/navigation.js': 4,
-    // Phase 11, and twenty-nine of the thirty-one are the one field: `plane` is
+    // Phase 11, and twenty-nine of the thirty-two are the one field: `plane` is
     // what a world file writes its vehicle under and what the session holds it
     // in, and `uses.plane` is the key that says a loaded model may be used as
     // one. The other two are the registry's own prose, as `js/vehicles.js`'s
     // five are - an aeroplane named beside a car and a horse as three of the
     // things a game's players travel in, and the five the source asked its one
-    // question of.
-    'js/build-mode.js': 31,
-    // Phase 12. Fourteen of the twenty-one are the tile's id, `plane`, which a
+    // question of. Phase 17 added the thirty-second, in the sentence saying
+    // that a world's own data is left out while there is none, beside `plane`.
+    'js/build-mode.js': 32,
+    // Phase 12, at twenty-one, and thirteen after Phase 17: the four that were
+    // the tile's two mode subjects went with the row, and so did the band over
+    // its cards, which was the simulator's word here and is the host's own
+    // heading now. Ten of the thirteen left are the tile's id, `plane`, which a
     // world file carries and a moved key is stored under: the dock's kind, its
-    // section's id, and the use key that says a loaded model may be one. Four
-    // are the two mode subjects the tile declares its sections with, as
-    // `js/mode-types.js` and `js/build-tools.js` above already carry them. Two
+    // section's id, and the use key that says a loaded model may be one. Two
     // are `fliesLike`, the field a model names the kind it travels like in.
     // The last is why a kind may declare a height band of its own, the same
     // sentence `js/start-point.js` carries.
-    'js/build-panel.js': 21,
+    'js/build-panel.js': 13,
     // Phase 12. Three are the tile's id again, in the two rows that say what a
     // click and a drag do with it live and in the question of whether it is
     // built; the fourth is the line saying that a list of a game's own controls
@@ -638,7 +645,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 84, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 89, 'and every module was read');
 });
 
 /**

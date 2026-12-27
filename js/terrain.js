@@ -38,11 +38,17 @@ import { objectGroup, disposeObjectGroup } from './object-mesh.js';
  * `setCanvas` says.
  */
 export class Terrain {
-    constructor(scene, environmentId = DEFAULT_ENVIRONMENT_ID, world = {}) {
+    constructor(scene, environmentId = DEFAULT_ENVIRONMENT_ID, world = {}, { drawn = null } = {}) {
         this.scene    = scene;
         this.size     = DEFAULT_SIZE;
         this.segments = DEFAULT_SEGMENTS;
         this.built    = null;
+
+        // How a game draws a thing its own tool placed, or null for a game that
+        // draws them all the usual way - which is every game until one asks.
+        // Handed the placement, it gives back the object to show; see `drawn`
+        // in `js/object-mesh.js` and the drawing row of `docs/custom-tools.md`.
+        this.drawn = typeof drawn === 'function' ? drawn : null;
 
         // The tiles on screen, by their place in the grid, and the tile the
         // view is over - which is the one every world question that names no
@@ -256,7 +262,8 @@ export class Terrain {
 
         const tile = {
             index, field, mesh: buildMesh(field), water: waterSurface(field), watered: false,
-            objects, objectMesh: objectGroup(objects, { groundAt: (x, z) => sampleHeight(field, x, z) })
+            objects,
+            objectMesh: objectGroup(objects, { groundAt: (x, z) => sampleHeight(field, x, z), drawn: this.drawn })
         };
         this.scene.add(tile.mesh);
         if (tile.objectMesh) this.scene.add(tile.objectMesh);

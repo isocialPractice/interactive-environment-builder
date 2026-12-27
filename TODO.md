@@ -107,6 +107,22 @@ its context survives being archived.
       schemes.
   - From: version.control = null
 
+- [ ] Verify the site's own pages deployed with a game's own tools: the home
+      page should read `pass 1544` and list seven pages rather than five, with
+      Tools of your own and The public names among them, and its entry table
+      should carry a row for `/editor`. The new guide should be live with the
+      twenty-line quickstart, the cheatsheet of every field of a definition and
+      every part of the context, and the two worked examples. The boundary page
+      should carry four more module rows - `custom-tools.js`,
+      `vehicle-tool.js`, `host-data.js`, `host-tools.js` and
+      `view/host-tools.js`. The host page's tool rows should read Done and its
+      `host` row with them, and the tools page should no longer carry the
+      vehicle tile as a row of the builder's own table. And the demo should
+      answer with three tiles that are not the builder's - INSERT ROVER, INSERT
+      FLAG and FENCE - each on its own key, with the flag's cards on the dock
+      and the fence dragging a line on the ground.
+  - From: version.control = null
+
 ## The Builder
 
 Next version: minor.

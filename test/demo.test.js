@@ -35,6 +35,7 @@ import { BUILD_TOOLS, BUILDER_ART, toolMark } from '../js/build-tools.js';
 import { PALETTE_FOLD_MARK, BUILDER_SETTINGS_MARK } from '../js/build-palette.js';
 import { LASSO_ART } from '../js/lasso.js';
 import { EXTRUDE_ART } from '../js/extrude.js';
+import { DEMO_TOOLS } from '../examples/tools/index.js';
 import { sculptToolArt, TOOL_FLYOUT_MARK } from '../js/sculpt-tools.js';
 import { BUILT_SCULPT_TOOLS } from '../js/environment/sculpt.js';
 import { cardThumbnail } from '../js/build-picker.js';
@@ -117,7 +118,18 @@ function pageAddresses() {
     const found = [];
     for (const [, address] of page.matchAll(/(?:src|href)="([^"]+)"/g)) found.push(address);
     for (const [, address] of page.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) found.push(address);
-    return found;
+    // A link is not a load. The page writes two - to the examples folder and to
+    // the guide, both of which are somewhere else by design - and a check that
+    // counted them as things the page fetches would be saying the page reaches
+    // another site when all it does is say where to read one. Everything a
+    // browser actually goes and gets is still here: every `src`, every `url()`,
+    // and the stylesheet's own `href`.
+    return found.filter((address) => !pageLinks().includes(address));
+}
+
+/** The addresses the page only points at: an anchor's, which nothing fetches. */
+function pageLinks() {
+    return [...page.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, address]) => address);
 }
 
 /**
@@ -154,8 +166,14 @@ function artNamed() {
 
 test('the page is the smallest host there can be, and imports the package rather than its parts', () => {
     const imports = pageImports();
-    assert.deepEqual(imports, ['three', './js/index.js', './js/environment/index.js'],
-        'the renderer, the builder and the registry, and nothing else');
+    assert.deepEqual(imports, [
+        'three', './js/index.js', './js/environment/index.js', './examples/tools/index.js'
+    ], 'the renderer, the builder, the registry and the page\'s own three tiles, and nothing else');
+
+    // The page's own tools are the page's: three tiles that are not the
+    // builder's, written out of nothing but what the package publishes. The
+    // boundary check is what holds that they reach no path into `js/`.
+    assert.ok(page.includes('tools: DEMO_TOOLS'), 'the page hands its own tools to the mount');
 
     // The claim the plan makes about this page: it writes no handler of the
     // builder's, no element of the builder's and no rule of the builder's.
@@ -271,4 +289,20 @@ test('the site answers for the demo, and the builder\'s entry loads from it', as
     } finally {
         await server.close();
     }
+});
+
+test('the page says which tiles are its own, and where the guide to making one is', () => {
+    // Three of the tiles on the live page are nobody's but the page's, and a
+    // visitor pressing one should be able to find out how it was made. The
+    // links are the one thing on the page that is somewhere else, and they are
+    // links rather than loads - see `pageAddresses`.
+    const said = page.match(/<p id="ours">([\s\S]*?)<\/p>/);
+    assert.ok(said, 'the page writes no line about its own tiles');
+    for (const tool of DEMO_TOOLS) {
+        assert.ok(said[1].includes(tool.label), `the line does not name ${tool.label}`);
+    }
+    assert.ok(pageLinks().some((address) => address.includes('examples/tools')), 'and does not link to them');
+    assert.ok(pageLinks().some((address) => address.includes('custom-tools')), 'and does not link to the guide');
+    assert.ok(pageLinks().every((address) => /^https:\/\//.test(address)),
+        'a link is written in full, because the page answers at two addresses');
 });

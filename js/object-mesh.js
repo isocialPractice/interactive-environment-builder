@@ -20,7 +20,7 @@ import { holdGroundColor } from './ground-material.js';
  *
  * Returns a group to add to the scene, or null for a tile standing nothing.
  */
-export function objectGroup(objects = [], { groundAt = () => 0 } = {}) {
+export function objectGroup(objects = [], { groundAt = () => 0, drawn = null } = {}) {
     if (!objects?.length) return null;
     const group = new THREE.Group();
     group.name = 'objects';
@@ -37,6 +37,32 @@ export function objectGroup(objects = [], { groundAt = () => 0 } = {}) {
     const byRecipe = new Map();
     for (const object of objects) {
         if (object.drape) continue;
+        // A thing a game's own tool placed, drawn the game's own way: `drawn`
+        // is handed the placement and gives back the object to show, or nothing
+        // to be drawn the way everything else is. One answer per thing rather
+        // than per recipe, because a game that wanted them all alike would be
+        // asking for the instancing below instead.
+        //
+        // It is the one place in the drawing a game's code runs, and it runs
+        // where a mistake costs one thing: an answer that is not an object is
+        // ignored, and one that throws leaves the thing drawn the usual way.
+        // `three` is still the game's to supply - what comes back here is made
+        // with the game's own copy of it.
+        if (typeof drawn === 'function') {
+            let own = null;
+            try {
+                own = drawn(object.placement ?? object);
+            } catch {
+                own = null;
+            }
+            if (own != null && typeof own === 'object' && typeof own.position?.set === 'function') {
+                own.position.set(object.x, object.stand, object.z);
+                own.rotation.y = object.yaw;
+                own.scale.setScalar(object.scale);
+                group.add(own);
+                continue;
+            }
+        }
         if (object.recipe?.asset && hasAssetModel(object.recipe.asset)) {
             const model = assetModel(object.recipe.asset, 'base');
             model.position.set(object.x, object.stand, object.z);
