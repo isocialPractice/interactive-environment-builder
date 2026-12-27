@@ -210,3 +210,25 @@ export * from './build-panel.js';
 export * from './build-picker.js';
 export * from './builder-settings.js';
 export * from './build-help.js';
+
+// Which press moves the view, and what each way of moving it is called: the
+// twelve camera controls, the scheme for each 3D program whose presses the
+// builder follows, the four styles, and the one question a handler asks of a
+// press.
+//
+// Whole, for the reason the camera is whole. It is a table rather than a
+// behaviour - no pointer, no key event and no arithmetic - and a game that
+// offers its own menu of navigation reads every row of it. See
+// `docs/navigation.md`.
+export * from './navigation.js';
+
+// And the builder's second state: the world as built, the tools away, and a
+// camera the person moves freely through it.
+//
+// Whole, for the reason the camera is whole: it is the state, the limits and
+// the controls, with no document and no pointer in it. What a game calls is
+// `builder.explore` on the handle the mount hands back - enter, leave, toggle,
+// which state is current, and the `explored` event - and these are the names
+// behind it, for a game that draws explore's controls in a help list of its own
+// or reads the limits a world is explored under. See `docs/explore.md`.
+export * from './explore.js';

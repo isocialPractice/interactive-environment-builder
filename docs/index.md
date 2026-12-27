@@ -6,6 +6,8 @@ Build 3D game environments in the browser - the ground, the objects, the roads
 and the point a player starts from - and save them as one file the game reads
 back, with the renderer supplied by the game.
 
+![The builder over the sample world: the tool column at the left, the panel at the right, the control reference at the foot of the column, and the build and explore button at the top](images/builder.png)
+
 ## Getting Started
 
 1. **Download.** Clone the repository:
@@ -34,7 +36,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1544` and `fail 0`, and the package's entry says which
+   It reports `pass 1583` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -63,7 +65,8 @@ of them is written down in [the public names](api/index.md).
 ## The demo
 
 [Try the builder in your browser](demo/). Build a world with the tools and save
-it as a file - nothing is sent anywhere, and nothing is installed. The page that
+it as a file, and press `EXPLORE` - or `V` - to look round what you made with
+the tools away. Nothing is sent anywhere, and nothing is installed. The page that
 does it is the whole of what a game writes: a renderer, a scene, a camera, one
 call that draws a world and one that mounts the builder over it.
 
@@ -77,6 +80,7 @@ call that draws a world and one that mounts the builder over it.
 | [The world file](format.md) | What a built world is saved as, how it is read back, what it refuses, and what a game may put its own name on. |
 | [The tools](tools.md) | The fifteen tools the builder ships, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |
 | [Navigation](navigation.md) | Which press moves the view: the camera controls, the twelve schemes one for each 3D program the builder follows, the styles, and what a game may say about them. |
+| [Explore](explore.md) | The builder's second state: the world as built, the tools away, and a camera that goes anywhere - what it answers to, where it starts, and how a game reaches it. |
 | [The boundary](boundary.md) | Which code is the package's and which is a game's, module by module and method by method, and what each of the package's layers may import. |
 
 More pages are added as the builder lands. The

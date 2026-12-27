@@ -636,6 +636,14 @@ const FLIGHT_WORDS = {
     // Phase 16, and it is the fly again: the line saying that the keys a fly
     // was being made with are let go of when the press it was held under is.
     'js/view/pointer.js': 1,
+    // Phase 18, and it is the one sentence the module exists because of: the
+    // package has no flight and must not grow one, so a built world had nowhere
+    // to be looked at from. Its own half on the screen - `js/view/explore.js` -
+    // says none of these words at all, and neither does anything else the phase
+    // touched: the state the simulator has in place of explore is the one thing
+    // this package could not take, so the module that replaces it is the one
+    // place that has to name it.
+    'js/explore.js': 1,
 };
 
 test('nothing under js/ is named for flight, and every flight word left is one a world file carries', () => {
@@ -645,7 +653,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 89, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 91, 'and every module was read');
 });
 
 /**

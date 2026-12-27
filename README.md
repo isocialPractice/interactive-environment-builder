@@ -8,6 +8,8 @@ Build 3D game environments in the browser - the ground, the objects, the roads
 and the point a player starts from - and save them as one file the game reads
 back, with the renderer supplied by the game.
 
+![The builder over the sample world: the tool column at the left, the panel at the right, the control reference at the foot of the column, and the build and explore button at the top](docs/images/builder.png)
+
 ## Getting Started
 
 1. **Download.** Clone the repository:
@@ -30,13 +32,21 @@ back, with the renderer supplied by the game.
    builder over it, and the renderer comes from a CDN, so there is still
    nothing to install.
 
-4. **Check it works.** Run the test suite:
+4. **Look at what you built.** Press the `EXPLORE` button at the top of the
+   screen, or the `V` key. The tools go away and the camera is yours: `W/A/S/D`
+   or the arrows to move, `Page Up` and `Page Down` to rise and fall, `Shift` to
+   go faster and `Alt` to go slower, a double click to go to a thing, `F` to
+   frame it and `Home` to go back where you started. Press the button or `V`
+   again and every tool is back exactly as you left it - nothing in explore
+   changes the world. See [Explore](docs/explore.md).
+
+5. **Check it works.** Run the test suite:
 
    ```shell
    npm test
    ```
 
-   It reports `pass 1544` and `fail 0`, and the package's entry says which
+   It reports `pass 1583` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -69,6 +79,7 @@ The full documentation is on the
 | [The world file](docs/format.md) | What a built world is saved as, how it is read back, and what a game may put its own name on. |
 | [The tools](docs/tools.md) | The fifteen tools the builder ships, the sub-palettes under three of them, and everything a canvas answers to. |
 | [Navigation](docs/navigation.md) | Which press moves the view: the camera controls, the twelve schemes one for each 3D program the builder follows, the styles, and what a game may say about them. |
+| [Explore](docs/explore.md) | The builder's second state: the world as built, the tools away, and a camera that goes anywhere - what it answers to, where it starts, and how a game reaches it. |
 | [The boundary](docs/boundary.md) | Which code is the package's and which is a game's, and what each of the package's layers may import. |
 
 ## License

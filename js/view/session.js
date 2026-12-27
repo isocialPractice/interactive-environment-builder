@@ -29,6 +29,7 @@ import {
     BUILDER_SETTINGS_STORAGE_KEY
 } from '../builder-settings.js';
 import { navigationSchemes } from '../navigation.js';
+import { createExploreState } from '../explore.js';
 import { createEditorState } from '../element-editor.js';
 import { DEFAULT_ENVIRONMENT_ID } from '../environment/presets.js';
 import { DEFAULT_ALTITUDE_UNIT } from '../support/units.js';
@@ -62,8 +63,14 @@ export const LASSO_PALETTE_TOOL = 'lasso';
  */
 export const LASSO_SAMPLE_PIXELS = 6;
 
-/** The events a game may listen for on a mounted builder. */
-export const BUILDER_EVENTS = Object.freeze(['opened', 'closed', 'saved', 'left']);
+/**
+ * The events a game may listen for on a mounted builder.
+ *
+ * `explored` is the fifth, and the only one that is not about a session
+ * starting or ending: it says which of the builder's two states has the canvas
+ * now - see `js/explore.js`. A game that never offers explore never hears it.
+ */
+export const BUILDER_EVENTS = Object.freeze(['opened', 'closed', 'saved', 'left', 'explored']);
 
 /**
  * Makes the record every surface reads.
@@ -198,6 +205,18 @@ export function createViewSession({
         buildNavigation: null,
         /** The look or fly press being held, and null while none is. */
         canvasLooking: null,
+        /**
+         * Explore: whether it has the canvas, the camera it was last looking
+         * through, the build camera taken aside, and where it started. The
+         * build camera above is whichever of the two states' camera the frame
+         * is standing, so every gesture is read against one field - see
+         * `js/explore.js`.
+         */
+        explore: createExploreState(),
+        /** The drag of the view being made while exploring, if one is. */
+        exploreDrag: null,
+        /** Whether Alt was held with the last move key, which slows the move down. */
+        exploreSlow: false,
         /** The move keys held down, which the frame reads rather than the key event. */
         buildKeys: new Set(),
         /** What a pick reads the canvas's ground against, worked out once per canvas. */
@@ -305,6 +324,26 @@ export function createViewSession({
          * these rows from a menu of its own calls this, as the screen does.
          */
         applyBuilderSettings: () => {},
+        /**
+         * Explore, which is the builder's second state: entered, left, and one
+         * frame of it moved. Handed over rather than imported, because
+         * `js/view/explore.js` reads the pointer and the keys from the modules
+         * that listen for them and those modules would otherwise have to read it
+         * back - see the note at the top of this file.
+         */
+        enterExplore: () => false,
+        leaveExplore: () => false,
+        toggleExplore: () => false,
+        forgetExplore: () => {},
+        trackExploreCamera: () => {},
+        onExplorePress: () => {},
+        onExploreDrag: () => {},
+        onExploreRelease: () => {},
+        onExploreWheel: () => {},
+        onExploreKey: () => {},
+        onExploreKeyUp: () => {},
+        /** Every gesture in hand let go of where it is, which entering explore does. */
+        letGestureGo: () => {},
         applyEditor: () => {},
         assetStepChanged: () => {},
         loadAssetFromBuilder: () => {},

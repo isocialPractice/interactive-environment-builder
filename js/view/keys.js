@@ -24,6 +24,7 @@ import {
 } from '../build-mode.js';
 
 import { isEraseSelectionKey, isCopyKey, isPasteKey } from '../build-select.js';
+import { exploring, isExploreKey } from '../explore.js';
 import { callHostTool } from './host-tools.js';
 import { historyKey, HISTORY_UNDO } from '../build-history.js';
 import {
@@ -34,7 +35,7 @@ import { brushKeyStep, stepSculptBrush } from '../sculpt-tools.js';
 import { applyHelpKey } from '../build-help.js';
 import {
     isBuilderSettingsOpenKey, builderSettingsShowing, builderSelectHold, builderToolKeys,
-    BUILDER_SETTINGS_FROM_BUILDER
+    builderExploreKey, BUILDER_SETTINGS_FROM_BUILDER
 } from '../builder-settings.js';
 import { editorShowing } from '../element-editor.js';
 import { isListKey, applyListKey } from '../build-list.js';
@@ -95,6 +96,12 @@ export function listenForKeys(view) {
     }, true);
 
     on(view.win, 'keyup', (e) => {
+        // Explore holds its own keys, and the hold that reaches Select is not
+        // one of them: no tool is live to go back to.
+        if (buildModeDrawing(view.builder) && exploring(view.explore)) {
+            view.onExploreKeyUp(e);
+            return;
+        }
         view.buildKeys.delete(e.code);
         // The hold that reaches Select is let go of on the release of the key
         // it is on, which is the half of it a release has to carry: nothing
@@ -107,6 +114,7 @@ export function listenForKeys(view) {
     // window loses are let go of with it - the held moves, and the hold.
     on(view.win, 'blur', () => {
         view.buildKeys.clear();
+        view.exploreSlow = false;
         letSelectGo(view);
     });
 
@@ -115,6 +123,16 @@ export function listenForKeys(view) {
 
 /** A key press, read while the builder is open. */
 export function onBuilderKey(view, e) {
+    // Explore has the canvas: every key is explore's, and not one of the
+    // builder's is read at all - no tool is chosen, no history is stepped and
+    // nothing is erased, copied or pasted. That is the plainest way to keep the
+    // promise that nothing in explore alters the world: there is no branch here
+    // that could. See `js/view/explore.js`.
+    if (buildModeDrawing(view.builder) && exploring(view.explore)) {
+        view.onExploreKey(e);
+        return;
+    }
+
     // The key that reaches Select, read before anything else a canvas answers
     // to - and then every other key ends the hold before being read itself.
     //
@@ -206,6 +224,17 @@ export function onBuilderKey(view, e) {
         if (isBuildMoveKey(e.code, scheme) || (view.canvasLooking != null && isFlyKey(e.code, scheme))) {
             e.preventDefault();
             view.buildKeys.add(e.code);
+            return;
+        }
+
+        // The key that puts the tools away and leaves the world to be looked
+        // at. Read with the camera's own keys, because that is what it is: a
+        // way of seeing what has been built, not a step of the work. The key
+        // alone - `Ctrl+V` on a canvas is the paste, three branches below.
+        if (isExploreKey(e.code, builderExploreKey(view.builderSettings))
+            && !e.repeat && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            view.enterExplore();
             return;
         }
 

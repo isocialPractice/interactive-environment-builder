@@ -58,6 +58,7 @@ jobs:
           cp index.html _site/demo/
           cp -r js css worlds schemas examples _site/demo/
           cp -r assets/builder _site/demo/assets/
+          cp assets/icon.svg _site/demo/assets/
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5

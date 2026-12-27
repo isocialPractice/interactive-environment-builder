@@ -144,6 +144,7 @@ export const FLAT_LAYERS = Object.freeze({
   'custom-tools.js': 'build',
   'builder-settings.js': 'build',
   'element-editor.js': 'build',
+  'explore.js': 'build',
   'extrude.js': 'build',
   'gumball.js': 'build',
   'host-tools.js': 'build',

@@ -25,7 +25,7 @@ import {
     builderSettingsShowing, openBuilderSettings, closeBuilderSettings, chooseBuilderSetting,
     adjustBuilderSetting, isBuilderSettingsCloseKey, isBuilderSettingsOpenKey,
     builderAutoAccept, builderCameraSpeed, builderNavigation, builderSelectHold, builderToolKeys,
-    BUILDER_SETTINGS_FROM_BUILDER, BUILDER_SETTINGS_BACK_ID
+    builderExploreKey, BUILDER_SETTINGS_FROM_BUILDER, BUILDER_SETTINGS_BACK_ID
 } from '../builder-settings.js';
 import { setAutoAccept } from '../build-mode.js';
 import {
@@ -355,7 +355,11 @@ export function applyBuilderSettings(view) {
     // command rows rather than written out, with the host's own list after them.
     view.buildNavigation = builderNavigation(view.builderSettings, {
         reserved: [
-            ...reservedCommandKeys({ keys: builderToolKeys(view.builderSettings, view.tools), tools: view.tools }),
+            ...reservedCommandKeys({
+                keys: builderToolKeys(view.builderSettings, view.tools),
+                tools: view.tools,
+                explore: builderExploreKey(view.builderSettings)
+            }),
             ...(view.navigation?.reserve ?? [])
         ]
     });
@@ -423,7 +427,11 @@ export function builderKeys(view) {
         // The mount's own tools, so a tool a game added has its key here and
         // its line on the list - which is the whole of how a game's tile is
         // described to the person using it.
-        tools: builderToolKeys(view.builderSettings, view.tools)
+        tools: builderToolKeys(view.builderSettings, view.tools),
+        // And the key the builder's second state is switched on, so the line
+        // that says how to look round what has been built says the key it is on
+        // now rather than the one it shipped on.
+        explore: builderExploreKey(view.builderSettings)
     };
 }
 

@@ -16,6 +16,7 @@ import {
     buildStartPoint, setBuildStartPoint, turnBuildStartPoint, endBuildEditRun,
     dropDraft, insertObject, pickablePlacements, sculptGestureLive
 } from '../build-mode.js';
+import { exploring } from '../explore.js';
 import { hostToolLive, callHostTool } from './host-tools.js';
 import { insertHostCard } from '../host-tools.js';
 import {
@@ -66,13 +67,28 @@ export function listenForPointer(view) {
         off.push(() => target.removeEventListener(name, handler, options));
     };
 
-    on(surface, 'pointerdown',        (e) => onCanvasPress(view, e));
-    on(surface, 'pointermove',        (e) => onCanvasDrag(view, e));
-    on(surface, 'pointerup',          (e) => onCanvasRelease(view, e));
-    on(surface, 'pointercancel',      (e) => onCanvasRelease(view, e));
-    on(surface, 'lostpointercapture', (e) => onCanvasRelease(view, e));
+    // Explore has the canvas, or build mode has. The two are read through one
+    // pair of listeners rather than two, so a press can never reach both, and
+    // the handler each state answers with is the mount's own call - which is
+    // what keeps `js/view/explore.js` reading this module without this module
+    // reading it back. See the note at the top of `js/view/session.js`.
+    const toExplore = (name) => (e) => {
+        if (!(buildModeDrawing(view.builder) && exploring(view.explore))) return false;
+        view[name](e);
+        return true;
+    };
+    const press   = toExplore('onExplorePress');
+    const move    = toExplore('onExploreDrag');
+    const release = toExplore('onExploreRelease');
+    const wheel   = toExplore('onExploreWheel');
+
+    on(surface, 'pointerdown',        (e) => { if (!press(e)) onCanvasPress(view, e); });
+    on(surface, 'pointermove',        (e) => { if (!move(e)) onCanvasDrag(view, e); });
+    on(surface, 'pointerup',          (e) => { if (!release(e)) onCanvasRelease(view, e); });
+    on(surface, 'pointercancel',      (e) => { if (!release(e)) onCanvasRelease(view, e); });
+    on(surface, 'lostpointercapture', (e) => { if (!release(e)) onCanvasRelease(view, e); });
     on(surface, 'pointerleave',       () => { view.canvasPointer = null; });
-    on(surface, 'wheel',              (e) => onCanvasWheel(view, e), { passive: false });
+    on(surface, 'wheel',              (e) => { if (!wheel(e)) onCanvasWheel(view, e); }, { passive: false });
     // The browser's own menu is kept off a canvas, and opens nothing of the
     // builder's: a right click is read off the right button's release, in
     // `onCanvasRelease`, because some systems send the menu at the press,
@@ -163,7 +179,7 @@ export function onCanvasPress(view, e) {
     }
 
     const tool    = buildModeTool(view.builder);
-    const gesture = cameraGesture(pressed(view, e), tool, navigationOf(view));
+    const gesture = cameraGesture(pressedKeys(e), tool, navigationOf(view));
     if (!gesture) {
         // With auto accept on for drawing, a press that draws again keeps what
         // is in hand first, so what it draws starts a draft of its own. Nothing
@@ -269,19 +285,23 @@ export function navigationOf(view) {
  * the left button pressed while the middle is already down, and `buttons`
  * carries which those are, by the bits the pointer events define. Fusion fits
  * the view on a double middle click, and `detail` carries the count.
+ *
+ * Published because explore reads a press the same way - every press a scheme
+ * gives Select it gives explore, with no tool in the way - and a second reading
+ * of one event is two readings that can disagree about what a press was.
  */
-function pressed(view, e) {
+export function pressedKeys(e) {
     const held = [];
     const bits = Number(e.buttons) || 0;
     if (bits & 1) held.push(0);
     if (bits & 2) held.push(2);
     if (bits & 4) held.push(1);
 
-    return { ...eventKeys(e), button: e.button, held: held.filter(button => button !== e.button), clicks: e.detail || 1 };
+    return { ...eventModifiers(e), button: e.button, held: held.filter(button => button !== e.button), clicks: e.detail || 1 };
 }
 
 /** The modifiers of an event, the only part of one a wheel and a press read alike. */
-function eventKeys(e) {
+export function eventModifiers(e) {
     return { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey };
 }
 
@@ -545,11 +565,7 @@ export function onCanvasRelease(view, e) {
     }
 
     if (view.startTurning && e.pointerId === view.startTurning.pointer) {
-        view.startTurning = null;
-        // The drag is over, so the step it opened is closed: the next turn of
-        // the knob is a step of its own rather than part of this one.
-        endBuildEditRun(view.builder);
-        view.syncOverlays();
+        endStartTurn(view);
         return;
     }
 
@@ -570,10 +586,9 @@ export function onCanvasRelease(view, e) {
     }
 
     if (view.hostDrag && e.pointerId === view.hostDrag.pointer) {
-        view.hostDrag = null;
         // Let go of, the gesture is finished; cancelled or taken away, the
         // tool is told it was cancelled instead, so nothing is left half done.
-        callHostTool(view, e.type === 'pointerup' ? 'release' : 'cancel', e);
+        endHostDrag(view, e.type === 'pointerup' ? 'release' : 'cancel', e);
         return;
     }
 
@@ -642,6 +657,32 @@ export function selectInMarquee(view, rect) {
     else view.syncOverlays();
 }
 
+/**
+ * The start point's knob let go of: the turn ends and the step it opened is
+ * closed, so the next turn of the knob is a step of its own rather than part of
+ * this one.
+ *
+ * Its own function because two things end it - the release, and every gesture
+ * being dropped at once when explore takes the canvas - and a field cleared in
+ * two places is a field one of them forgets to close the step behind.
+ */
+export function endStartTurn(view) {
+    if (!view.startTurning) return;
+    view.startTurning = null;
+    endBuildEditRun(view.builder);
+    view.syncOverlays();
+}
+
+/**
+ * A host tool's drag let go of, cancelled, or dropped with every other gesture:
+ * the tool is told which, so nothing it was holding is left half done.
+ */
+export function endHostDrag(view, name = 'cancel', e = null) {
+    if (!view.hostDrag) return;
+    view.hostDrag = null;
+    callHostTool(view, name, e);
+}
+
 /** Ends the drag being made, if one is, and gives the pointer back. */
 export function endCanvasDrag(view) {
     const drag = view.canvasDrag;
@@ -674,7 +715,7 @@ export function onCanvasWheel(view, e) {
     // A scheme may put the wheel on something other than a zoom, or on nothing
     // at all. What it is never put on is the page: the wheel over a canvas is
     // the canvas's whether or not the scheme reads it.
-    const gesture = cameraGesture({ ...eventKeys(e), wheel: true }, buildModeTool(view.builder), scheme);
+    const gesture = cameraGesture({ ...eventModifiers(e), wheel: true }, buildModeTool(view.builder), scheme);
     e.preventDefault();
     if (gesture !== NAV_ZOOM && gesture !== NAV_DOLLY) return;
 

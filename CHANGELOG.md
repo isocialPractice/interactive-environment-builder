@@ -403,8 +403,52 @@ file. The format is based on
   its entry.
 - Two more pages on the documentation site: Tools of your own, which is the
   whole guide, and The public names.
+- Explore, which is the builder's second state: the world as built, the tools
+  away, and a camera moved freely through it. It is a way of looking and not a
+  way of playing - no vehicle, no physics, no goal, and nothing in it that
+  changes a world, which a case holds by saving the same world byte for byte
+  either side of it. One key and one button switch between the two states from
+  either of them, the button being the one surface on the screen in both; the
+  presses that turn the view are whichever scheme the person chose, with no tool
+  in the way; and the view may look level and up and leave the ground, which a
+  canvas holds it back from. It opens at the world's start point, looking the
+  way that point faces, and holds the camera above the ground and within reach
+  of the world so nobody gets lost. Offered and never imposed: a game with its
+  own way of leaving build mode calls none of it and sees no change.
+- The camera's own limits read off the state rather than written into each
+  gesture, which is what lets explore be the same arithmetic under wider
+  clamps rather than a second camera.
+- A row on the builder's settings for the key explore is switched on, which
+  steps clear of every key a tool holds, and a line on the control reference
+  saying where it stands.
+- A fixed menu down the left of every page of the documentation site, with the
+  pages in two categories, the page being read marked, its own sections listed
+  under it, and a bar with one button on a narrow screen. Every page is in it,
+  and a case holds that both ways round.
+- The project's own graphics, every photograph taken from the running builder:
+  the builder over the sample world, explore, the panel, the picker, a tool a
+  page made itself, a labelled diagram of the builder's screen, and a picture a
+  link to the site shows. The tool that takes them is `tools/shots.mjs`, and the
+  record it writes is what the suite holds the pages against.
+
+### Changed
+
+- The icon and the logo, redrawn now there is a builder to look at: a block
+  standing on a slab, which reads at sixteen pixels as a thing placed on
+  ground rather than as a shape on a stripe.
 
 ### Fixed
+
+- The control reference drew over the last two tiles of the column. The builder
+  writes where the column ends for the list to stop short of, and it wrote it
+  when a surface changed - while the column goes on growing after that, as each
+  tile's mark arrives. It watches the column's size now. Nothing in the suite
+  could see it, a standing-in page laying nothing out; the first photograph
+  taken of the builder is what found it.
+- A section of a game's own tool that handed over anything but words for its
+  status drew `[object Object]` on the dock. A status is one line of words, and
+  a declaration that is not is refused when the module loads rather than drawn.
+  The worked flag tool declared one, which is how this was found.
 
 - The heights a start point may be set at, where a registered kind declares a
   band of its own: the row was stepped fifty feet at a press whatever the band,

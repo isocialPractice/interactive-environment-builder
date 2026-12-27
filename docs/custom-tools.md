@@ -9,6 +9,8 @@ now a game hands its own definitions to `mountBuilder` and they stand on the
 palette beside the builder's own, on a key nothing else holds, with a row on the
 control reference and a row under `TOOL KEYS` on the builder's settings.
 
+![A game's own tool on the palette, with its three cards and its own rows on the panel](images/host-tool.png)
+
 The proof that the parts are enough is the vehicle tile. It used to be a row on
 the package's own list with a game's words on it. It is now
 [`vehicleTool(...)`](#the-vehicle-tile), a definition made out of nothing but

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewport</title>
+<style>html, body { margin: 0; height: 100%; background: #000; }</style>
+</head>
+<body>
+<!--
+    The one measurement `tools/shots.mjs` takes before it photographs anything:
+    how much smaller a browser's viewport is than the window it was asked for.
+    A headless browser is told a window size and photographs the whole window,
+    and the page inside it is a little smaller - which is a black band down two
+    edges of every picture if nobody asks how much.
+
+    It is asked rather than written down because the answer is the browser's and
+    changes with its version. See `measureViewport` in `tools/shots.mjs`.
+-->
+<img src="/hold" alt="" width="1" height="1" style="position:fixed;left:-10px;top:-10px">
+<script type="module">
+await fetch('/report', {
+    method: 'POST',
+    body: JSON.stringify({ scene: 'viewport', ok: true, width: innerWidth, height: innerHeight })
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,9 +1,12 @@
 /**
- * The builder's markup - the ten blocks of a page that are the builder's, made
- * here rather than written into a host's own HTML.
+ * The builder's markup - the eleven blocks of a page that are the builder's,
+ * made here rather than written into a host's own HTML.
  *
- * In the host this package was lifted out of these are ten blocks of
- * `index.html`, and a second host would have written them again. A game now
+ * In the host this package was lifted out of ten of them are blocks of
+ * `index.html`, and a second host would have written them again. The eleventh,
+ * the build and explore button, is the package's own: the host leaves build
+ * mode into a cockpit of its own, and a package that has none needed a way of
+ * looking at what had been built - see `js/explore.js`. A game now
  * gives the builder one element to put them in - or nothing, and they go on the
  * document's body - and writes none of them.
  *
@@ -17,7 +20,7 @@
  * them are the other modules of this layer.
  */
 
-/** The ten blocks, by the id each is found under, in the order they are made. */
+/** The eleven blocks, by the id each is found under, in the order they are made. */
 export const BUILDER_BLOCK_IDS = Object.freeze([
     'element-editor',
     'build-picker',
@@ -25,6 +28,7 @@ export const BUILDER_BLOCK_IDS = Object.freeze([
     'build-palette',
     'build-dock',
     'build-help',
+    'build-explore',
     'build-popup',
     'build-flyout',
     'builder-settings',
@@ -43,6 +47,7 @@ export const BUILDER_ELEMENT_IDS = Object.freeze([
     'build-palette',
     'build-dock', 'build-dock-bar', 'build-dock-fields', 'build-dock-actions',
     'build-help', 'build-help-list', 'build-help-rows', 'build-help-hint',
+    'build-explore', 'build-explore-switch',
     'build-popup',
     'build-flyout',
     'builder-settings', 'builder-settings-card', 'builder-settings-title',
@@ -161,6 +166,24 @@ export function buildMarkup(container = null) {
     const buildHelpHint = make('div', 'build-help-hint', { text: 'H - CONTROL REFERENCE' });
     const buildHelp = make('div', 'build-help', {}, [buildHelpList, buildHelpHint]);
 
+    // The build and explore button. It is on the screen in both states - the
+    // whole point of it is to be pressed from either - so it is a block of its
+    // own rather than a tile on the palette, which is taken off the screen the
+    // moment explore has it. What it says and which picture it carries are
+    // `js/view/explore.js`'s; what is made here is the box it stands in.
+    // The mark is a box the picture is masked into rather than an `<img>`, so
+    // the button's own colour is what it is drawn in: the two pictures are
+    // strokes in `currentColor` - see `EXPLORE_MARK` in `js/explore.js` - and an
+    // image cannot inherit a colour, where a mask over `currentColor` is the
+    // colour by construction. One picture, two states, no second copy of it in
+    // another ink.
+    const exploreMark = make('span', null, { className: 'explore-mark', 'aria-hidden': 'true' });
+    const exploreWord = make('span', null, {});
+    const exploreSwitch = make('button', 'build-explore-switch', {
+        type: 'button', 'data-explore': 'switch', 'aria-pressed': 'false'
+    }, [exploreMark, exploreWord]);
+    const explore = make('div', 'build-explore', { 'data-state': 'build' }, [exploreSwitch]);
+
     const popup = make('div', 'build-popup', { role: 'menu', 'aria-label': 'Selection' }, [
         make('button', null, {
             type: 'button', role: 'menuitem', 'data-popup': 'deselect', text: DESELECT_LABEL
@@ -201,7 +224,7 @@ export function buildMarkup(container = null) {
     const assetFileInput = fileInput();
 
     const blocks = [
-        editor, picker, buildOverlay, palette, dock, buildHelp,
+        editor, picker, buildOverlay, palette, dock, buildHelp, explore,
         popup, flyout, builderSettings, confirm,
         environmentFileInput, assetFileInput
     ];
@@ -215,6 +238,7 @@ export function buildMarkup(container = null) {
         palette,
         dock, dockHeading, dockBar, dockFields, dockActions,
         buildHelp, buildHelpList, buildHelpRows, buildHelpHint,
+        explore, exploreSwitch, exploreMark, exploreWord,
         popup,
         flyout,
         builderSettings, settingsCard,

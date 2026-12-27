@@ -97,14 +97,14 @@ export const flagTool = defineTool({
                 height: scalar(1, 12, 8),
                 facing: choice(['north', 'east', 'south', 'west'], 'north')
             },
-            status: { text: 'Choose a flag, then click the ground to place it.' }
+            status: 'Choose a flag, then click the ground to place it.'
         },
         {
             id: 'meeting-point',
             mode: mode('insert', 'config', `${DEMO}:meeting-point`),
             heading: 'MEETING POINT',
             ranges: { radius: scalar(2, 60, 12) },
-            status: { text: 'Click the ground to set where everybody meets. A second click moves it.' }
+            status: 'Click the ground to set where everybody meets. A second click moves it.'
         }
     ]
 });

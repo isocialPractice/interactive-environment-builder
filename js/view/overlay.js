@@ -43,6 +43,7 @@ import { groupStrips, groupLots, groupReach, keepStripOnCanvas, arrivalHeading }
 import { objectFootprint } from '../objects.js';
 import { startKnobPoint, startDiscLoop } from '../start-point.js';
 import { unitsPerPixel, viewBearing } from '../build-camera.js';
+import { exploring } from '../explore.js';
 import { drawHostTool } from './host-tools.js';
 import { screenPoint, projector, distanceFromCamera } from './projection.js';
 import { pickCanvasPoint, snapSteps } from './canvas.js';
@@ -63,7 +64,10 @@ export function drawBuildOverlay(view) {
     const ctx   = view.overlayContext;
     if (!ctx) return;
 
-    if (!buildModeDrawing(view.builder) || view.hidden()) {
+    // Off a canvas, while the game is taking a picture, and while explore has
+    // the canvas: in explore there is no selection, no draft and no gumball to
+    // outline, and a world being looked at is a world with nothing over it.
+    if (!buildModeDrawing(view.builder) || view.hidden() || exploring(view.explore)) {
         if (view.overlayDrawn) {
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, layer.width, layer.height);

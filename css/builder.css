@@ -2,11 +2,13 @@
  * The builder's own styles - every rule of a host's stylesheet that styles a
  * builder surface, and nothing that styles a game.
  *
- * It is 158 rules: the 151 that were the builder's alone, and the builder's
- * selectors taken out of the 13 a host's sheet named its own panels and the
- * builder's in one selector list. They are in the order the source had them,
- * because source order is what decides between two rules of the same
- * specificity - see the note on `@media (pointer: coarse)` below.
+ * It is 158 rules of the host's - the 151 that were the builder's alone, and
+ * the builder's selectors taken out of the 13 a host's sheet named its own
+ * panels and the builder's in one selector list - and six the package wrote
+ * itself, for the build and explore button that has no original there. They are
+ * in the order the source had them, because source order is what decides
+ * between two rules of the same specificity - see the note on
+ * `@media (pointer: coarse)` below.
  *
  * A game links this, or passes nothing at the mount and lets `mountBuilder`
  * insert it. Either way the ids are a host's own, unchanged, so a page that
@@ -438,6 +440,11 @@
     position: fixed;
     bottom: 20px;
     left: 20px;
+    /* The list's own padding counts toward the height the rule below holds it
+       to. Without this the list is its padding taller than the room the palette
+       left it, which is what put it over the last two tiles in the first
+       photograph taken of the builder. */
+    box-sizing: border-box;
     /* Never up over the palette above it: the page sets where the
        palette ends, and past that the list scrolls rather than covering
        a tool - the way out at the foot of the column among them.
@@ -471,6 +478,73 @@
     display: none;
     color: var(--build-accent);
     letter-spacing: 1px;
+}
+
+/*
+ * The build and explore button: the one surface on the screen in both of the
+ * builder's states.
+ *
+ * Top centre, which is the one band of the window neither column is in - the
+ * tools are down the left and the dock down the right - so it is clear of both
+ * in either state and never moves when the state changes. Its word changes and
+ * its picture changes; where it stands does not, because a button that moved
+ * when it was pressed would be a button somebody has to look for again.
+ */
+#build-explore {
+    display: none;
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 130;
+}
+
+#build-explore-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 14px;
+    color: var(--build-accent);
+    font-family: var(--build-font);
+    font-size: 12px;
+    letter-spacing: 2px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(0, 255, 0, 0.4);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* The picture, masked into a box of the button's own colour: the mask itself is
+   written by `syncExploreButton`, which is what makes it the picture of the
+   state the button would take you to. Drawn in `currentColor` by construction,
+   so the lit state carries it with no second copy in another ink. */
+#build-explore-switch .explore-mark {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    background: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+#build-explore-switch:hover,
+#build-explore-switch:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--build-focus);
+}
+
+/* Explore is the state: the button reads as pressed, and says BUILD, which is
+   where it would take you. */
+#build-explore-switch[aria-pressed="true"] {
+    color: var(--build-panel);
+    background: var(--build-accent);
+    border-color: var(--build-accent);
 }
 
 #build-dock {
@@ -1291,6 +1365,15 @@ span.dock-value {
         overflow-y: auto;
         background: rgba(0, 0, 0, 0.88);
         z-index: 130;
+    }
+
+    /* The control list takes the top of a narrow window, so the button goes to
+       the foot of it - still clear of both columns, and still the same button
+       in both states. */
+    #build-explore {
+        top: auto;
+        bottom: 10px;
+        z-index: 140;
     }
 
 }

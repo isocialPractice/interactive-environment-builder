@@ -23,7 +23,9 @@ import { sculptToolName, sculptTileMark } from '../sculpt-tools.js';
 import { paletteFolded, paletteFoldName } from '../build-palette.js';
 import { builderSettingsShowing } from '../builder-settings.js';
 import { editorShowing } from '../element-editor.js';
+import { exploring } from '../explore.js';
 import { canvasCursor } from './canvas.js';
+import { exploreCursor, syncExploreButton } from './explore.js';
 import { syncPopup } from './pointer.js';
 import { syncFlyout, toolTileName } from './palette.js';
 import { syncDock } from './dock.js';
@@ -52,6 +54,15 @@ export function syncOverlays(view) {
     // A canvas's own chrome - the palette and the control list - is all it
     // carries, and it is what says how to work the canvas and how to leave.
     const canvas   = builder && buildModeDrawing(view.builder);
+    // **Explore has the canvas, or build mode has.** Everything below that is a
+    // build surface - the palette, the dock, the control list, the overlay, the
+    // popup, the flyout and the question - reads `building` and not `canvas`, so
+    // entering explore takes every one of them off the screen in this one pass
+    // and leaving puts every one of them back exactly as it was. The canvas
+    // itself is still open behind both, which is why `canvas` is what the
+    // browser is told about a finger and what the button is shown for.
+    const roaming  = canvas && exploring(view.explore);
+    const building = canvas && !roaming;
     // The element editor is the builder's panel a game opens from its own menu,
     // so it is never drawn behind a session.
     const editor   = !hidden && !builder && editorShowing(view.editor);
@@ -60,40 +71,38 @@ export function syncOverlays(view) {
     view.elements.editor.style.display = editor ? 'block' : 'none';
     view.elements.picker.style.display = picker ? 'block' : 'none';
     view.elements.builderSettings.style.display = prefs ? 'flex' : 'none';
-    view.elements.palette.style.display = canvas ? 'grid' : 'none';
+    view.elements.palette.style.display = building ? 'grid' : 'none';
     // A finger dragged across a canvas is a gesture, not a page being scrolled,
     // so the browser is told before a finger arrives rather than after it has
-    // already taken the drag.
+    // already taken the drag. Both states drag the view, so both say so.
     view.renderer.domElement.style.touchAction = canvas ? 'none' : '';
-    view.elements.buildHelp.style.display = canvas ? 'block' : 'none';
+    view.elements.buildHelp.style.display = building ? 'block' : 'none';
     view.elements.buildHelpList.style.display = view.buildHelpState.expanded ? 'block' : 'none';
     view.elements.buildHelpHint.style.display = view.buildHelpState.expanded ? 'none' : 'block';
-    syncDock(view, canvas);
+    // The one surface on the screen in both states, which is what makes
+    // building and looking swappable at any moment.
+    view.elements.explore.style.display = canvas ? 'block' : 'none';
+    syncExploreButton(view);
+    syncDock(view, building);
 
     syncPalette(view);
-    syncFlyout(view, canvas);
+    syncFlyout(view, building);
 
-    // Where the palette ends, folded or not, for the control list under it to
-    // stop short of - so the list scrolls rather than covering a tool, the way
-    // out at the foot of the column among them, however tall the palette grows
-    // as tools join it.
-    // A column nothing has laid out yet writes nothing, and the list reads the
-    // `0px` the property falls back to until the next draw.
-    const column = canvas ? view.elements.palette.getBoundingClientRect() : null;
-    if (column) {
-        document.documentElement.style.setProperty(PALETTE_BOTTOM_PROPERTY, `${Math.ceil(column.bottom)}px`);
-    }
+    markPaletteBottom(view, building);
 
     // A tool that drops at a click marks the ground as somewhere to click, and
-    // Select marks a placement it would pick.
-    view.renderer.domElement.style.cursor = canvas ? canvasCursor(view) : '';
-    view.elements.buildOverlay.style.display = canvas ? 'block' : 'none';
+    // Select marks a placement it would pick. In explore there is no tool and
+    // nothing to pick, so the pointer is the hand that drags the view.
+    view.renderer.domElement.style.cursor = roaming ? exploreCursor(view)
+        : building ? canvasCursor(view)
+        : '';
+    view.elements.buildOverlay.style.display = building ? 'block' : 'none';
 
     // The popup, at the point the right click opened it, kept on the screen.
-    syncPopup(view, canvas);
+    syncPopup(view, building);
 
     // The confirm, over the canvas while one is asking.
-    const asking = canvas ? buildConfirm(view.builder) : null;
+    const asking = building ? buildConfirm(view.builder) : null;
     view.elements.confirm.style.display = asking ? 'flex' : 'none';
     view.elements.confirm.dataset.ask = asking ?? '';
     view.elements.confirmHeading.textContent = asking ? CONFIRM_HEADINGS[asking] : '';
@@ -103,6 +112,49 @@ export function syncOverlays(view) {
     view.lists.editor.render(view.editorState);
     view.lists.pickerCards.render(view.pickerState);
     view.lists.pickerActions.render(view.pickerState);
+}
+
+/**
+ * Where the palette ends, written for the control list under it to stop short
+ * of - so the list scrolls rather than covering a tool, the way out at the foot
+ * of the column among them, however tall the palette grows as tools join it.
+ *
+ * A column nothing has laid out yet writes nothing, and the list reads the
+ * `0px` the property falls back to until the next draw.
+ *
+ * **It is its own function because a draw is not the only thing that moves the
+ * column.** The first photograph taken of the builder found the list over the
+ * last two tiles: the property is written when a surface changes, and the
+ * palette goes on growing after that - a tile's mark arrives from the network
+ * and the row it is in gets taller, and nothing calls a draw for an image that
+ * loaded. So the mount watches the column's size as well, through this same
+ * call - see `watchPaletteBottom`.
+ */
+export function markPaletteBottom(view, showing = null) {
+    const open = showing ?? (buildModeShowing(view.builder) && buildModeDrawing(view.builder)
+        && view.hidden() !== true && !exploring(view.explore));
+    if (!open) return;
+    const column = view.elements.palette.getBoundingClientRect();
+    if (!column) return;
+    document.documentElement.style.setProperty(PALETTE_BOTTOM_PROPERTY, `${Math.ceil(column.bottom)}px`);
+}
+
+/**
+ * The column watched, so the property follows it rather than following the
+ * last thing that happened to redraw a surface.
+ *
+ * `ResizeObserver` is the one reading that answers the question being asked -
+ * "has this box changed size" - and a runtime without one simply goes on
+ * writing the property on every draw, which is what it did before. Hands back
+ * how to stop watching, which the mount's dispose calls.
+ */
+export function watchPaletteBottom(view) {
+    const Observer = view.win?.ResizeObserver ?? globalThis.ResizeObserver;
+    if (typeof Observer !== 'function') return () => {};
+
+    const watching = new Observer(() => markPaletteBottom(view));
+    watching.observe(view.elements.palette);
+    return () => watching.disconnect();
 }
 
 /**

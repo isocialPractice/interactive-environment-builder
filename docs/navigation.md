@@ -248,6 +248,20 @@ builder's own is always in the list, first, whatever is offered: it is what a
 stored value that means nothing reads as, so a list without it would have nothing
 to fall back to.
 
+## And in explore
+
+The builder's second state - the world as built, with the tools away - reads the
+same scheme. Whoever orbits with a middle drag because that is what Blender does
+orbits with a middle drag there too, with no tool in the way: every press a
+scheme gives Select it gives explore. What explore adds is its own way of
+walking the camera about, which is the same under every scheme because no 3D
+program puts it on one. See [Explore](explore.md).
+
+Two things a canvas holds back are let go there: the view may look level and up,
+and it may leave the ground. Both are limits the camera state carries rather
+than arithmetic, so the orbit, the look, the fly and the pan are the one set of
+functions in both states.
+
 ## What is left for later
 
 Each of these is a way of moving a view that a program has and this one does not.

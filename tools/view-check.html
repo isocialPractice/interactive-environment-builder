@@ -100,6 +100,7 @@ async function run() {
     // tile that answers a press.
     const { DEMO_TOOLS, DEMO, flagTool, fenceTool } = await import('/examples/tools/index.js');
     const { hostDataOf } = await import('/js/host-data.js');
+    const { EXPLORE_KEY, BUILD_STATE, EXPLORE_STATE } = await import('/js/explore.js');
 
     // --- The smallest host there can be ---------------------------------
     const scene = new THREE.Scene();
@@ -459,7 +460,18 @@ async function run() {
         pointer(renderer.domElement, 'pointermove', { clientX: x, clientY: 430 });
     }
     await drawn();
-    check('a tool written by hand draws its gesture on the overlay', inked() > 0);
+    await drawn();
+    // Two frames rather than one. The ink is drawn by the page's own frame and
+    // the moves above are dispatched between frames, so a single frame is the
+    // drag reaching the tool and not yet the tool reaching the overlay: this
+    // read `0` about one run in two, which is the worst kind of check there is.
+    // The shapes themselves are not read here - the overlay takes them as it
+    // draws them, so a reading after the frame is always empty.
+    check('a tool written by hand draws its gesture on the overlay', {
+        ink: inked() > 0,
+        dragging: builder.session.builder.toolValues[fenceTool.id]?.dragging != null,
+        held: builder.session.hostDrag != null
+    }, { ink: true, dragging: true, held: true });
     pointer(renderer.domElement, 'pointerup', { clientX: 700, clientY: 430 });
     await drawn();
     const fenced = builder.session.builder.placements.length - beforeFence;
@@ -478,6 +490,65 @@ async function run() {
 
     tile(SELECT_TOOL).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await drawn();
+
+    // --- The builder's second state ----------------------------------------------
+    //
+    // Explore is the one thing on this page a plain runtime cannot be driven
+    // through: it is a real button with a real mask on a real stylesheet, a
+    // real key through a real capture listener, and a camera the renderer
+    // really stands. `test/explore.test.js` drives the state machine; this is
+    // the half of it that needs a browser.
+    step('explore');
+    const switcher = document.getElementById('build-explore-switch');
+    const beforeExplore = JSON.stringify(sessionWorld(builder.session.builder));
+    const buildCamera = { ...builder.session.buildCamera };
+
+    check('the build and explore button is on the screen while building', shown('build-explore'));
+    check('and says it would take you to explore',
+        switcher.getAttribute('aria-pressed') === 'false' && switcher.textContent.includes('EXPLORE'));
+    check('with a picture drawn in the colour the button is',
+        /^url\("data:image\/svg\+xml,/.test(getComputedStyle(switcher.querySelector('.explore-mark')).maskImage ?? ''));
+
+    switcher.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await drawn();
+    check('a press on it opens explore', builder.state === EXPLORE_STATE);
+    check('every build surface is off the screen',
+        ['build-palette', 'build-dock', 'build-help', 'build-overlay'].filter(shown), []);
+    check('and the button is still there, saying it would take you back',
+        shown('build-explore') && switcher.getAttribute('aria-pressed') === 'true'
+        && switcher.textContent.includes('BUILD'));
+
+    // Every control explore has, worked on the real canvas.
+    const exploreStart = { ...builder.session.buildCamera };
+    for (const code of ['KeyW', 'KeyD', 'PageUp']) {
+        press(code);
+        await drawn();
+        window.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, code }));
+    }
+    await drawn();
+    check('the keys move the camera', JSON.stringify(builder.session.buildCamera) !== JSON.stringify(exploreStart));
+    pointer(renderer.domElement, 'pointerdown', { clientX: 640, clientY: 420 });
+    pointer(renderer.domElement, 'pointermove', { clientX: 540, clientY: 380 });
+    pointer(renderer.domElement, 'pointerup', { clientX: 540, clientY: 380 });
+    await drawn();
+    press('KeyF');
+    await drawn();
+    press('Home');
+    await drawn();
+    check('and nothing any of them did touched the world',
+        sessionWorld(builder.session.builder), JSON.parse(beforeExplore));
+
+    // The key, from explore, and the surfaces back as they were.
+    press(EXPLORE_KEY);
+    await drawn();
+    check('the key takes you back to building', builder.state === BUILD_STATE);
+    check('every build surface is back',
+        ['build-palette', 'build-dock', 'build-help', 'build-overlay'].filter((id) => !shown(id)), []);
+    check('and the build camera is where it was left', builder.session.buildCamera, buildCamera);
+    check('the tool in hand is the one it was', buildModeTool(builder.session.builder) === SELECT_TOOL);
+    check('and the game was told which state it is in',
+        heard.filter((each) => each.name === 'explored').map((each) => each.detail.state),
+        [EXPLORE_STATE, BUILD_STATE]);
 
     // --- A world saved -----------------------------------------------------------
     step('a world saved');

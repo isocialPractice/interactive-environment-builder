@@ -3460,6 +3460,24 @@
     },
     {
       "from": null,
+      "to": "js/explore.js",
+      "kind": "module",
+      "phase": 18,
+      "version": null,
+      "disposition": "new",
+      "note": "The builder's second state: the world as built, the tools away, and a camera moved freely through it. The simulator has no module of this and nothing like one - leaving its build mode puts the person in a cockpit, and flight is the one thing this package may not grow - so what is here is written new: the two states, the key and the pool its row steps through, the controls explore has that build mode does not, the wider limits the camera is explored under, and the two small pictures the button carries, as SVG source so the package's file list does not change. It adds no camera: every gesture is js/build-camera.js's, read under the limits the state carries. The simulator keeps its cockpit and calls none of this."
+    },
+    {
+      "from": null,
+      "to": "js/view/explore.js",
+      "kind": "module",
+      "phase": 18,
+      "version": null,
+      "disposition": "new",
+      "note": "That state on the screen: the button drawn and said, the two cameras swapped over, every build surface stood down and put back, and what a press, a drag, the wheel and a key mean while explore has the canvas. Written new for the same reason, and the one module of the view layer with no write of the world in it at all - no draft, no selection, no placement and no history call - which is what holds the promise that a session comes out of explore byte for byte as it went in."
+    },
+    {
+      "from": null,
       "to": "test/navigation.test.js",
       "kind": "test",
       "phase": 16,

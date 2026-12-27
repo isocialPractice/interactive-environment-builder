@@ -2,6 +2,11 @@ title: "Interactive Environment Builder"
 description: "Build 3D game environments in the browser and save them as one file the game reads back, with the renderer supplied by the game."
 theme: jekyll-theme-primer
 
+# Where the site's menu stays while a page scrolls: side (at the left) or top.
+# The side, because the pages are nested in categories, there are more than six
+# of them, and each is long enough that a reader wants its sections listed.
+menu_position: side
+
 # Links written as `[text](page.md)` are rewritten to the page the build
 # produces, so the same link works on GitHub and on the site.
 plugins:

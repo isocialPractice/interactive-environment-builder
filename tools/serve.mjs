@@ -15,6 +15,11 @@
  * - **A report.** A `POST` to `/report` is read, printed, and handed to
  *   whatever is waiting on it, which is how a page running in a headless
  *   browser says what it found.
+ * - **A hold.** A `GET` of `/hold` is answered only when the runner lets it go,
+ *   which is how `tools/shots.mjs` photographs a page at a moment of its own
+ *   choosing: a headless browser takes its picture when the page has loaded, so
+ *   a page with an element still loading is a page that has not been
+ *   photographed yet. See `release` below.
  *
  *     node tools/serve.mjs
  *     node tools/serve.mjs --host ../some-game
@@ -48,7 +53,8 @@ function inside(root, path) {
 }
 
 /**
- * Starts the server and hands back how to reach it and how to stop it.
+ * Starts the server and hands back how to reach it, how to let a held request
+ * go, and how to stop it.
  *
  * `onReport` is called with whatever a page posts to `/report`, parsed as JSON
  * where it is JSON and as text where it is not.
@@ -59,8 +65,23 @@ export function serve({
     const first = resolve(root);
     const second = host ? resolve(host) : null;
 
+    // The requests `/hold` is keeping open, and the one pixel each is answered
+    // with when it is let go. A page that asks and is never released waits for
+    // as long as the browser will, which is what the hold is for.
+    const holding = new Set();
+    const PIXEL = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        'base64'
+    );
+
     const server = createServer(async (request, response) => {
         const url = new URL(request.url, 'http://localhost');
+
+        if (request.method === 'GET' && url.pathname === '/hold') {
+            holding.add(response);
+            request.on('close', () => holding.delete(response));
+            return;
+        }
 
         if (request.method === 'POST' && url.pathname === '/report') {
             const chunks = [];
@@ -105,7 +126,23 @@ export function serve({
             ready({
                 port: open,
                 origin: `http://localhost:${open}`,
-                close: () => new Promise((done) => server.close(done))
+                /**
+                 * Every held request answered, which lets a page finish loading.
+                 * A runner calls it once the page has said it is ready; a page
+                 * that never asked for a hold is unaffected.
+                 */
+                release() {
+                    for (const held of holding) {
+                        held.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+                        held.end(PIXEL);
+                    }
+                    holding.clear();
+                },
+                close: () => new Promise((done) => {
+                    for (const held of holding) held.destroy();
+                    holding.clear();
+                    server.close(done);
+                })
             });
         });
     });

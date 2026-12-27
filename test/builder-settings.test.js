@@ -23,7 +23,8 @@ import {
     BUILDER_SETTINGS_STORAGE_KEY, BUILDER_OPTIONS, AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP,
     GRID_SIZE_OPTION, SNAP_ANGLE_OPTION, builderSnapSizes, BUILDER_END_GROUP, ACTION_ENTRY,
     AUTO_ACCEPT_ALL_OPTION, AUTO_ACCEPT_DRAW_OPTION, AUTO_ACCEPT_EXIT_OPTION, AUTO_ACCEPT_TOOL_OPTION, AUTO_ACCEPT_OPTIONS,
-    CAMERA_SPEED_OPTION, CAMERA_SPEEDS, RESET_BUILDER_SETTINGS_ID, BUILDER_SETTINGS_BACK_ID,
+    CAMERA_SPEED_OPTION, CAMERA_SPEEDS, EXPLORE_KEY_OPTION,
+    RESET_BUILDER_SETTINGS_ID, BUILDER_SETTINGS_BACK_ID,
     BUILDER_SETTINGS_FROM_BUILDER, BUILDER_SETTINGS_FROM_SETTINGS, BUILDER_SETTINGS_CLOSE_KEYS,
     BUILDER_SETTINGS_OPEN_KEYS, BUILDER_SETTINGS_TITLE, builderSettingsTitle,
     createBuilderSettingsState, builderSettingsEntries, readBuilderSettings, writeBuilderSettings, defaultBuilderSettings,
@@ -48,6 +49,7 @@ import {
     NAVIGATION_KEY_SETS, navigationGesture, navigationSchemes, controlPresses,
     navigationStyle as navigationStyleOf, navigationKeys as navigationKeysOf
 } from '../js/navigation.js';
+import { EXPLORE_KEY } from '../js/explore.js';
 
 /** What a control's row starts on: whatever the builder's own scheme puts it on. */
 function navigationRowDefault(control) {
@@ -98,6 +100,10 @@ test('the rows come under their headings in the order the plan gives, each a kin
         [AUTO_ACCEPT_GROUP, TOGGLE_ENTRY, 'WHEN LEAVING'],
         [AUTO_ACCEPT_GROUP, TOGGLE_ENTRY, 'WHEN CHANGING TOOL'],
         [VIEW_GROUP, OPTION_ENTRY, 'CAMERA SPEED'],
+        // The key the builder's second state is switched on, beside the camera
+        // speed: explore is a way of looking rather than a tool, so its row is
+        // under VIEW and not under TOOL KEYS.
+        [VIEW_GROUP, OPTION_ENTRY, 'EXPLORE KEY'],
         [SNAPPING_GROUP, OPTION_ENTRY, 'GRID SIZE'],
         [SNAPPING_GROUP, OPTION_ENTRY, 'ANGLE SIZE'],
         // Navigation, above the tool keys: the two rows that say how it is
@@ -122,7 +128,7 @@ test('the rows come under their headings in the order the plan gives, each a kin
     assert.deepEqual(AUTO_ACCEPT_OPTIONS, { draw: AUTO_ACCEPT_DRAW_OPTION, exit: AUTO_ACCEPT_EXIT_OPTION, tool: AUTO_ACCEPT_TOOL_OPTION });
     assert.deepEqual(defaultBuilderSettings(), {
         [AUTO_ACCEPT_ALL_OPTION]: false, [AUTO_ACCEPT_DRAW_OPTION]: false, [AUTO_ACCEPT_EXIT_OPTION]: false,
-        [AUTO_ACCEPT_TOOL_OPTION]: false, [CAMERA_SPEED_OPTION]: 1,
+        [AUTO_ACCEPT_TOOL_OPTION]: false, [CAMERA_SPEED_OPTION]: 1, [EXPLORE_KEY_OPTION]: EXPLORE_KEY,
         [GRID_SIZE_OPTION]: 10, [SNAP_ANGLE_OPTION]: 15,
         [HOLD_SELECT_OPTION]: true, [SELECT_HOLD_KEY_OPTION]: DEFAULT_SELECT_HOLD, [TOOL_KEYS_OPTION]: true,
         // Navigation starts on a program, that program being the builder's own,

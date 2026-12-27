@@ -1,0 +1,31 @@
+{
+  "note": "Every picture in docs/images/ that is a photograph of the running builder, and the scene tools/shots.mjs drove it into. Written by that tool; never by hand.",
+  "takenBy": "tools/shots.mjs",
+  "pictures": [
+    {
+      "scene": "build",
+      "file": "builder.png",
+      "what": "The builder over the sample world, which is the picture at the top of the README and of the site"
+    },
+    {
+      "scene": "explore",
+      "file": "explore.png",
+      "what": "The same world with the tools away, which is explore"
+    },
+    {
+      "scene": "panel",
+      "file": "panel.png",
+      "what": "The dock, with a tool live that has a panel of its own"
+    },
+    {
+      "scene": "picker",
+      "file": "picker.png",
+      "what": "The picker, which is the builder's first screen"
+    },
+    {
+      "scene": "tool",
+      "file": "host-tool.png",
+      "what": "A tool the demo page made itself, with its cards on the dock"
+    }
+  ]
+}

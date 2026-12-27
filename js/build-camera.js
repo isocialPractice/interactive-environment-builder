@@ -78,6 +78,38 @@ export const MIN_PITCH = 10;
 export const MAX_PITCH = 85;
 
 /**
+ * How far the view may be tilted in a state, and how high its target may be
+ * taken: the pair above and the pair at `TARGET_LOW`, unless the state carries
+ * its own.
+ *
+ * **They are the state's rather than the module's** for the reason `nearest`,
+ * `furthest` and `reach` already are: a canvas holds the view over what is
+ * being built, and explore - `js/explore.js` - is the same arithmetic read
+ * under wider limits, where the camera may look level and up and may leave the
+ * ground. Written as a second set of functions it would be a second camera,
+ * which is the one thing the explore state must not be; written as a range the
+ * state carries, every gesture below is one function over both.
+ *
+ * A state that names neither reads exactly the constants that were written
+ * into each clamp before there was a range, so every session the builder ever
+ * had moves as it always did.
+ */
+export function pitchRange(state) {
+    return {
+        low:  Number.isFinite(state?.pitchLow)  ? state.pitchLow  : MIN_PITCH,
+        high: Number.isFinite(state?.pitchHigh) ? state.pitchHigh : MAX_PITCH
+    };
+}
+
+/** And how high the point the view turns about may be taken, in units. */
+export function heightRange(state) {
+    return {
+        low:  Number.isFinite(state?.heightLow)  ? state.heightLow  : TARGET_LOW,
+        high: Number.isFinite(state?.heightHigh) ? state.heightHigh : TARGET_HIGH
+    };
+}
+
+/**
  * How close the camera can come, as a fraction of the canvas: 320 units over
  * the default 16000, near enough to work a single hill and far enough that the
  * view is still of ground rather than of one vertex.
@@ -263,7 +295,12 @@ export function createBuildCamera(size = 0, { far = 0, reach = DEFAULT_TILE_REAC
 /** Where the camera stands for a state, and what it looks at. */
 export function buildCameraPosition(state) {
     const yaw   = state.yaw * RADIANS;
-    const pitch = clamp(state.pitch, 1, 89) * RADIANS;
+    // The one clamp here that is not the state's range: it keeps the trig off
+    // the poles, where a view has no direction across the ground at all. The
+    // range is taken in too, so a state that may look up is not pulled back
+    // down to the builder's own floor.
+    const { low, high } = pitchRange(state);
+    const pitch = clamp(state.pitch, Math.min(low, 1), Math.max(high, 89)) * RADIANS;
     const flat  = state.distance * Math.cos(pitch);
     const { target } = state;
 
@@ -324,11 +361,12 @@ function withTarget(state, x, z) {
 export function orbitBuildCamera(state, dx = 0, dy = 0, { style = 'turntable' } = {}) {
     const across = (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL;
     const down   = (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL;
-    const pitch  = clamp(state.pitch + down, MIN_PITCH, MAX_PITCH);
+    const tilts  = pitchRange(state);
+    const pitch  = clamp(state.pitch + down, tilts.low, tilts.high);
 
     if (style !== 'trackball') return { ...state, yaw: state.yaw - across, pitch };
 
-    const tilt = clamp(state.pitch, MIN_PITCH, MAX_PITCH) * RADIANS;
+    const tilt = clamp(state.pitch, tilts.low, tilts.high) * RADIANS;
     return {
         ...state,
         yaw:   state.yaw - across * Math.cos(tilt),
@@ -410,11 +448,13 @@ export function aimBuildCamera(state, point) {
     const distance = Math.hypot(dx, dy, dz);
     if (!(distance > 0)) return state;
 
+    const heights = heightRange(state);
+    const tilts   = pitchRange(state);
     const aimed = {
         ...state,
-        target: { ...state.target, y: clamp(Number(point.y) || 0, TARGET_LOW, TARGET_HIGH) },
+        target: { ...state.target, y: clamp(Number(point.y) || 0, heights.low, heights.high) },
         distance: clamp(distance, state.nearest, state.furthest),
-        pitch: clamp(Math.atan2(dy, flat) / RADIANS, MIN_PITCH, MAX_PITCH),
+        pitch: clamp(Math.atan2(dy, flat) / RADIANS, tilts.low, tilts.high),
         yaw: flat > 0 ? wrapDegrees(Math.atan2(dx, dz) / RADIANS) : state.yaw
     };
 
@@ -439,22 +479,24 @@ export function aimBuildCamera(state, point) {
  */
 export function lookBuildCamera(state, dx = 0, dy = 0) {
     const { position } = buildCameraPosition(state);
+    const tilts = pitchRange(state);
     const turned = {
         ...state,
         yaw:   wrapDegrees(state.yaw + (Number(dx) || 0) * ORBIT_DEGREES_PER_PIXEL),
-        pitch: clamp(state.pitch - (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL, MIN_PITCH, MAX_PITCH)
+        pitch: clamp(state.pitch - (Number(dy) || 0) * ORBIT_DEGREES_PER_PIXEL, tilts.low, tilts.high)
     };
 
     // Where the camera would look from those angles, read back as the target
     // that leaves the camera where it is.
-    const pitch = clamp(turned.pitch, 1, 89) * RADIANS;
+    const pitch = clamp(turned.pitch, Math.min(tilts.low, 1), Math.max(tilts.high, 89)) * RADIANS;
     const yawed = turned.yaw * RADIANS;
     const flat  = turned.distance * Math.cos(pitch);
+    const heights = heightRange(state);
     const aimed = {
         ...turned,
         target: {
             ...turned.target,
-            y: clamp(position.y - turned.distance * Math.sin(pitch), TARGET_LOW, TARGET_HIGH)
+            y: clamp(position.y - turned.distance * Math.sin(pitch), heights.low, heights.high)
         }
     };
 
@@ -481,10 +523,12 @@ export function flyBuildCamera(state, { forward = 0, right = 0, up = 0 } = {}, e
     const step = state.distance * MOVE_RATE * clamp(Number(elapsed) || 0, 0, MAX_MOVE_STEP);
     if (step === 0 || (forward === 0 && right === 0 && up === 0)) return state;
 
-    const pitch = clamp(state.pitch, MIN_PITCH, MAX_PITCH) * RADIANS;
+    const tilts = pitchRange(state);
+    const heights = heightRange(state);
+    const pitch = clamp(state.pitch, tilts.low, tilts.high) * RADIANS;
     const axes  = groundAxes(state.yaw);
     const level = Math.cos(pitch);
-    const risen = { ...state.target, y: clamp(state.target.y + up * step - forward * step * Math.sin(pitch), TARGET_LOW, TARGET_HIGH) };
+    const risen = { ...state.target, y: clamp(state.target.y + up * step - forward * step * Math.sin(pitch), heights.low, heights.high) };
 
     return withTarget({ ...state, target: risen },
         state.target.x + (axes.ahead.x * forward * level + axes.right.x * right) * step,
@@ -551,7 +595,11 @@ export function unitsPerPixel(distance, fov = 70, viewHeight = 1) {
  */
 export function panBuildCamera(state, dx = 0, dy = 0, { viewHeight = 1, fov = 70 } = {}) {
     const perPixel = unitsPerPixel(state.distance, fov, viewHeight);
-    const stretch  = 1 / Math.sin(clamp(state.pitch, MIN_PITCH, MAX_PITCH) * RADIANS);
+    const tilts    = pitchRange(state);
+    // A view looking level has no ground under the pointer to keep there, so
+    // the stretch is held at the builder's own floor: past it a pan would run
+    // away to the horizon rather than sliding.
+    const stretch  = 1 / Math.sin(Math.max(Math.abs(clamp(state.pitch, tilts.low, tilts.high)), MIN_PITCH) * RADIANS);
     const { ahead, right } = groundAxes(state.yaw);
     const across = -(Number(dx) || 0) * perPixel;
     const along  =  (Number(dy) || 0) * perPixel * stretch;
@@ -802,9 +850,9 @@ export function cameraFieldRanges(state) {
         cameraY:     scalar(0, Math.max(state.furthest, CAMERA_CLEARANCE) + TARGET_HIGH, 0),
         cameraZ:     scalar(-out, out, 0),
         targetX:     scalar(-reach, reach, 0),
-        targetY:     scalar(TARGET_LOW, TARGET_HIGH, 0),
+        targetY:     scalar(heightRange(state).low, heightRange(state).high, 0),
         targetZ:     scalar(-reach, reach, 0),
-        rotateX:     scalar(MIN_PITCH, MAX_PITCH, CANVAS_PITCH),
+        rotateX:     scalar(pitchRange(state).low, pitchRange(state).high, CANVAS_PITCH),
         rotateY:     scalar(-180, 180, 0),
         zoom:        scalar(100, zoomed, 100),
         fieldOfView: scalar(FOV_LOW, FOV_HIGH, 100)
@@ -852,8 +900,8 @@ export function writeCameraField(state, fov, name, value) {
     switch (name) {
         case 'targetX':  return { state: withTarget(state, number, state.target.z), fov };
         case 'targetZ':  return { state: withTarget(state, state.target.x, number), fov };
-        case 'targetY':  return { state: { ...state, target: { ...state.target, y: clamp(number, TARGET_LOW, TARGET_HIGH) } }, fov };
-        case 'rotateX':  return { state: { ...state, pitch: clamp(number, MIN_PITCH, MAX_PITCH) }, fov };
+        case 'targetY':  return { state: { ...state, target: { ...state.target, y: clamp(number, heightRange(state).low, heightRange(state).high) } }, fov };
+        case 'rotateX':  return { state: { ...state, pitch: clamp(number, pitchRange(state).low, pitchRange(state).high) }, fov };
         case 'rotateY':  return { state: { ...state, yaw: wrapDegrees(number) }, fov };
         case 'zoom': {
             const share = number > 0 ? 100 / number : 1;
@@ -882,7 +930,7 @@ function standCameraAt(state, axis, value) {
     return {
         ...state,
         distance: clamp(distance, state.nearest, state.furthest),
-        pitch: clamp(Math.atan2(dy, flat) / RADIANS, MIN_PITCH, MAX_PITCH),
+        pitch: clamp(Math.atan2(dy, flat) / RADIANS, pitchRange(state).low, pitchRange(state).high),
         yaw: flat > 0 ? wrapDegrees(Math.atan2(dx, dz) / RADIANS) : state.yaw
     };
 }

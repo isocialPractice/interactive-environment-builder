@@ -112,12 +112,21 @@ const STANDING_IN = {
     // through had nowhere in it to be. They do not close in a later phase: a
     // program the builder follows is a program whose controls this package has
     // to be able to answer, which is what the module gained them for.
+    //
+    // Phase 18 adds the last two, and they are the clamps the source wrote into
+    // each gesture read back off the state instead. The source has one camera
+    // over a canvas and holds it over what is being built; the package has a
+    // second state, explore, which is the same arithmetic read under wider
+    // limits - level and up, and off the ground. A range the state carries is
+    // what lets one function serve both, which is the whole of how explore adds
+    // no second camera. They do not close in a later phase.
     buildCamera: [
         'DEFAULT_TILE_REACH',
         'DEFAULT_SCHEME', 'cameraOrbitStyle',
         'buildCameraUp', 'aimBuildCamera', 'lookBuildCamera', 'flyBuildCamera',
         'rollBuildCamera', 'dollyBuildCamera', 'dragPixels', 'frameAllBuildCamera',
         'flyIntent', 'isFlyKey', 'isFrameAllKey',
+        'pitchRange', 'heightRange',
     ],
     // Phase 11, and both are the registry handed to a session rather than a
     // stand-in for a module still to come. The source reads its own five

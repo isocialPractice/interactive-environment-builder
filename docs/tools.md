@@ -10,6 +10,17 @@ game does supply is in [what a game supplies](host.md); what each tool writes
 into a world is in [the world file](format.md). A game's own tiles stand among
 these fifteen, and making one is [tools of your own](custom-tools.md).
 
+## The builder's screen
+
+![A diagram of the builder's screen, with each part numbered: the tools, the panel, the control reference, the build and explore button, the picker, and the game's own view behind them](images/screen.svg)
+
+The picker is the first screen, and a canvas is what is behind it once one is
+chosen:
+
+![The picker: six canvases as cards, with START and BACK under them](images/picker.png)
+
+![A canvas with MOUNTAIN live, and the panel on the right showing what it will drop](images/panel.png)
+
 ## The tool column
 
 | Tool | Key | What it does |
@@ -148,6 +159,7 @@ the rows are named in.
 | `2` | Choose Save / load |
 | `Right Click` | Offer Deselect, on the Selection |
 | `Drag a Handle` | Move or Shape What Is in Hand |
+| `V` | Explore, With the Tools Away |
 | `Esc` | Accept Edits or Save and Exit |
 | `Enter` | Answer a Question |
 | `O` | Builder Settings |

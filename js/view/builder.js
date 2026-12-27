@@ -28,7 +28,7 @@ import { buildMarkup, insertStylesheet } from './markup.js';
 import { CARD_ENTRY } from '../build-picker.js';
 import {
     AUTO_ACCEPT_GROUP, VIEW_GROUP, SNAPPING_GROUP, NAVIGATION_GROUP, TOOL_KEYS_GROUP, BUILDER_END_GROUP,
-    BUILDER_SETTINGS_FROM_BUILDER,
+    BUILDER_SETTINGS_FROM_BUILDER, builderExploreKey,
     builderOptionsFor, builderSettingsEntries, syncBuilderSettingsEntries, defaultBuilderSettings
 } from '../builder-settings.js';
 import { addSessionTool, removeSessionTool } from '../build-mode.js';
@@ -40,8 +40,9 @@ import {
     trackCanvasCamera, redrawCanvas, releaseCanvasView, startCanvas, canvasCursor
 } from './canvas.js';
 import { drawBuildOverlay } from './overlay.js';
-import { listenForPointer } from './pointer.js';
+import { listenForPointer, endCanvasDrag, endMarquee, endStartTurn, endHostDrag } from './pointer.js';
 import { listenForKeys } from './keys.js';
+import { endGumballDrag, cancelLasso, cancelStroke } from './drags.js';
 import {
     syncDock, currentDraftHolder, draftKept, onDockStep, onDockType, onDockNudge, onDockAction,
     onDockFold, onDockShape, onDockColor, onDockDropper, onDockText, onDockBar,
@@ -56,7 +57,14 @@ import {
     redrawEditor, openEditorPanel, syncEditor, onEditorKey, onEditorPointer, applyEditor,
     drawHeldWorld, drawBuildHelp, onBuildHelpClick
 } from './panels.js';
-import { syncOverlays } from './screen.js';
+import { syncOverlays, watchPaletteBottom } from './screen.js';
+import {
+    enterExploreMode, leaveExploreMode, toggleExploreMode, forgetExploreMode,
+    trackExploreCamera, drawExploreButton, syncExploreButton, builderStateNow,
+    onExplorePress, onExploreDrag, onExploreRelease, onExploreWheel,
+    onExploreKey, onExploreKeyUp, endExploreDrag
+} from './explore.js';
+import { exploring, EXPLORE_CONTROLS, exploreHelpLines } from '../explore.js';
 import {
     restoreAssets, syncKeptWorld, assetStepChanged, loadAssetFromBuilder, addAssetFromBuilder,
     cancelAssetFromBuilder, removeAssetFromBuilder, removeAsset, saveEnvironmentFromBuilder,
@@ -107,11 +115,13 @@ export function createBuilder(options = {}) {
     drawPalette(view);
     drawFlyout(view);
     drawBuildHelp(view);
+    drawExploreButton(view);
     applyBuilderSettings(view);
 
     view.letGo.push(listenForPointer(view));
     view.letGo.push(listenForKeys(view));
     view.letGo.push(listenForPanels(view));
+    view.letGo.push(watchPaletteBottom(view));
 
     syncOverlays(view);
 
@@ -149,6 +159,21 @@ function wireCalls(view) {
     // from a menu of its own, and `tools/view-check.mjs` choosing a scheme to
     // work the view under, both go through this one call.
     view.applyBuilderSettings = () => applyBuilderSettings(view);
+    // Explore, the builder's second state. Handed over for the reason the rest
+    // of this list is: the pointer and the keys listen, `js/view/explore.js`
+    // answers, and neither imports the other.
+    view.enterExplore = () => enterExploreMode(view);
+    view.leaveExplore = () => leaveExploreMode(view);
+    view.toggleExplore = () => toggleExploreMode(view);
+    view.forgetExplore = () => forgetExploreMode(view);
+    view.trackExploreCamera = (elapsed) => trackExploreCamera(view, elapsed);
+    view.onExplorePress = (e) => onExplorePress(view, e);
+    view.onExploreDrag = (e) => onExploreDrag(view, e);
+    view.onExploreRelease = (e) => onExploreRelease(view, e);
+    view.onExploreWheel = (e) => onExploreWheel(view, e);
+    view.onExploreKey = (e) => onExploreKey(view, e);
+    view.onExploreKeyUp = (e) => onExploreKeyUp(view, e);
+    view.letGestureGo = () => letGestureGo(view);
     view.applyEditor = (redraw) => applyEditor(view, redraw);
     view.saveBuiltWorld = (environment, placements, world, play) =>
         saveBuiltWorld(view, environment, placements, world, play);
@@ -163,6 +188,26 @@ function wireCalls(view) {
     view.loadEnvironmentFromBuilder = () => loadEnvironmentFromBuilder(view);
     view.loadStarterFromBuilder = () => loadStarterFromBuilder(view);
     view.loadIntoCanvas = (starter) => loadIntoCanvas(view, starter);
+}
+
+/**
+ * Every gesture in hand let go of where it is: the view's drag, a handle's, a
+ * lasso's, a stroke's, a marquee and the start point's knob.
+ *
+ * Written once here rather than at each caller because Escape already drops all
+ * six in `js/view/keys.js` and explore has to drop the same six on the way in -
+ * a drag half made is a drag whose surface is about to come off the screen. The
+ * calls are the handlers' own, so nothing is dropped twice differently.
+ */
+function letGestureGo(view) {
+    endCanvasDrag(view);
+    endGumballDrag(view);
+    cancelLasso(view);
+    cancelStroke(view);
+    endMarquee(view);
+    endStartTurn(view);
+    endHostDrag(view);
+    endExploreDrag(view);
 }
 
 /**
@@ -272,6 +317,7 @@ function redrawTools(view) {
     drawPalette(view);
     drawFlyout(view);
     drawBuildHelp(view);
+    syncExploreButton(view);
     applyBuilderSettings(view);
     syncOverlays(view);
 }
@@ -319,6 +365,16 @@ function makeHandle(view, elements) {
             if (buildModeDrawing(view.builder)) trackCanvasCamera(view, elapsed);
             drawBuildOverlay(view);
         },
+
+        /**
+         * Which state the builder is in, as one word: `build` or `explore`.
+         *
+         * On the handle as well as on `explore` above, because a game asking
+         * "which state is this" is asking about the builder and not about
+         * explore - and because it is the one reading a game that offers explore
+         * from a menu of its own needs every frame.
+         */
+        get state() { return builderStateNow(view); },
 
         /** The overlay resized with the window, which is the one size it holds. */
         resize() {
@@ -383,6 +439,37 @@ function makeHandle(view, elements) {
                 redrawTools(view);
                 return true;
             }
+        },
+
+        /**
+         * Explore: the world as built, the tools away, and a camera the person
+         * moves freely - the builder's second state.
+         *
+         * **Offered, never imposed.** Nothing in the builder calls any of this
+         * for a game: a game with its own way of leaving build mode - a cockpit,
+         * a driver's seat, a walking player - goes on using it and never touches
+         * these calls, and the state machine behaves exactly as it did before
+         * there was a second state. The one surface the builder puts up by
+         * itself is the button, which is on the canvas's own chrome beside the
+         * palette and the control list.
+         *
+         * Nothing in explore changes the world: see `docs/explore.md`.
+         */
+        explore: {
+            /** Puts the tools away and leaves the world to be looked at. */
+            enter() { return enterExploreMode(view); },
+            /** Brings them back, exactly as they were. */
+            leave() { return leaveExploreMode(view); },
+            /** One or the other, from either state, which is what the key and the button do. */
+            toggle() { return toggleExploreMode(view); },
+            /** Whether explore has the canvas. */
+            get on() { return exploring(view.explore); },
+            /** Which of the two states is current: `build` or `explore`. */
+            get state() { return builderStateNow(view); },
+            /** Every control explore answers to, for a game drawing one help list. */
+            get controls() { return EXPLORE_CONTROLS; },
+            /** The same, as the lines a list is written on, with the key where it stands now. */
+            lines() { return exploreHelpLines(builderExploreKey(view.builderSettings)); }
         },
 
         /** Opens the builder's own settings from a game's own settings screen. */
@@ -493,6 +580,9 @@ function makeHandle(view, elements) {
             if (disposed) return false;
             disposed = true;
             if (buildModeDrawing(view.builder)) {
+                // Explore left first, so the camera the game is handed back is
+                // the one it had and not the one somebody was looking through.
+                forgetExploreMode(view);
                 view.world.setCanvas(false);
                 releaseCanvasView(view);
             }

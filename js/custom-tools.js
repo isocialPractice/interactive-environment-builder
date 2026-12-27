@@ -243,6 +243,15 @@ function readSections(sections) {
             }
         }
         if (section.heading != null && typeof section.heading !== 'string') throw new ToolRefused(`${where}.heading`, 'not text');
+        // One line of words under the section, and words is all it is. It was
+        // not checked, and `hostContent` writes it with `String`, so a section
+        // that handed over an object drew `[object Object]` on the dock - which
+        // the first photograph taken of a host's panel for the documentation is
+        // what found. A declaration that is wrong is wrong when the module
+        // loads, not when somebody first presses the tile.
+        if (section.status != null && typeof section.status !== 'string') {
+            throw new ToolRefused(`${where}.status`, 'not text: a status is one line of words');
+        }
         if (section.cards != null && !Array.isArray(section.cards)) throw new ToolRefused(`${where}.cards`, 'not a list of cards');
         if (section.ranges != null && (typeof section.ranges !== 'object' || Array.isArray(section.ranges))) {
             throw new ToolRefused(`${where}.ranges`, 'not a set of declared ranges');

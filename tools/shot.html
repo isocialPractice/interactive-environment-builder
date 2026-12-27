@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shot</title>
+<style>
+    /*
+     * The demo page's own styling, to the rule, because what is being
+     * photographed is the demo: a window-sized box for the renderer, and the
+     * builder's own sheet over it, which the mount links.
+     */
+    html, body { margin: 0; height: 100%; background: #0d1117; }
+    #world { position: fixed; inset: 0; }
+    #world canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="world"></div>
+<!--
+    The one thing on this page that is not the builder, and it is not drawn: a
+    picture the server answers only once the runner has heard that the scene is
+    arranged. A headless browser takes its picture when the page has finished
+    loading, so a page with something still loading is a page it has not
+    photographed yet - which is how the shot is taken at a moment of this page's
+    choosing rather than at a moment of the clock's. See `/hold` in
+    `tools/serve.mjs`.
+-->
+<img src="/hold" alt="" width="1" height="1" style="position:fixed;left:-10px;top:-10px">
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+/*
+ * The page `tools/shots.mjs` photographs.
+ *
+ * It is the demo, mounted the way the demo mounts it - the same entry, the same
+ * registered kind, the same three tiles out of `examples/tools/` - and then
+ * driven into the one state named in `?scene=`. The demo page itself is not
+ * driven by anything and has no hook for one, which is the whole reason this
+ * file exists: adding a query parameter to the published page so the docs could
+ * be photographed would be page code written for the documentation's benefit,
+ * and the demo's own header says it carries none.
+ *
+ * So the rule here is that **nothing is arranged that a person could not reach
+ * by pressing things**. Every scene below is a call the builder publishes or a
+ * press on a surface it drew; nothing is drawn into the page, nothing is styled
+ * over it, and no element of the builder's is moved. A picture taken of this is
+ * a picture of the builder.
+ *
+ * It posts what it did to `/report` when the scene is arranged, which is how
+ * the runner knows the picture it is about to take is of the state it asked
+ * for rather than of whatever the page was left on - and, because the runner
+ * lets the held picture above go when it hears that, is also what decides when
+ * the picture is taken.
+ */
+import * as THREE from 'three';
+import { drawWorld, mountBuilder, BUILD_FROM_TITLE } from '/js/index.js';
+import { vehicleRegistry } from '/js/environment/index.js';
+import { DEMO_TOOLS, DEMO } from '/examples/tools/index.js';
+import { starterRowId } from '/js/environment/index.js';
+
+const SCENE = new URL(location.href).searchParams.get('scene') ?? 'build';
+
+/** The demo page's own one kind, copied from it line for line. */
+const vehicles = vehicleRegistry([
+    {
+        id: 'rover',
+        name: 'ROVER',
+        note: 'a placeholder: something to place, and nothing drives it',
+        footprint: { width: 2, length: 4 },
+        clearance: 2,
+        start: { low: 0, high: 400, default: 0 }
+    }
+]);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 16384);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById('world').append(renderer.domElement);
+
+const world = drawWorld(scene, { environment: 'highlands' });
+// The art and the shipped worlds are named from the server's root rather than
+// left relative, which is the one difference from the demo's own mount and is
+// there because this page is served from `/tools/` and the demo from `/`. Both
+// are rows of `docs/host.md` - `art` and `starterFolder` - so this is a game
+// saying where it keeps them, not a way round anything.
+const builder = mountBuilder({
+    renderer, scene, camera, world, vehicles, tools: DEMO_TOOLS,
+    art: '/assets/builder',
+    starterFolder: '/worlds'
+});
+
+let last = performance.now();
+(function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 15);
+    last = now;
+    world.update(dt, camera);
+    renderer.render(scene, camera);
+    builder.update(dt);
+    requestAnimationFrame(frame);
+})(last);
+
+/** A frame drawn, so what was just asked for reaches the screen before the next step. */
+const drawn = (times = 2) => new Promise((done) => {
+    let left = times;
+    (function again() {
+        if (left-- <= 0) return done();
+        requestAnimationFrame(again);
+    })();
+});
+
+/** A key pressed and let go, as the browser raises one. */
+function pressed(code) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, cancelable: true, code }));
+}
+
+/** A press on something the builder drew, as the browser raises one. */
+function clicked(element) {
+    element?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 1, isPrimary: true }));
+    element?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 0, isPrimary: true }));
+    element?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+}
+
+/** The sample world this repository ships, opened on a canvas. */
+async function openSampleWorld() {
+    const worlds = await builder.starters();
+    const row = worlds.find((each) => each.id === 'sample-valley') ?? worlds[0];
+    // `starter` takes the row id a world is listed under on the panel, which is
+    // the id with the prefix that keeps a world called `highlands` from being
+    // the preset of that name - see `starterRowId`.
+    const read = row ? await builder.starter(starterRowId(row.id)) : null;
+    if (read?.loaded == null) {
+        throw new Error(`the sample world did not load: ${read?.refused ?? `no world in [${worlds.map((each) => each.id)}]`}`);
+    }
+    // The world the browser holds, then the build on the editor, then the
+    // canvas: the canvas opens with whatever the editor is holding for that
+    // world, so a canvas opened first is a canvas opened empty.
+    builder.adopt(read.loaded);
+    builder.hold(read.loaded);
+    builder.openCanvas(read.loaded.world.environment);
+    await drawn(10);
+}
+
+const scenes = {
+    /** The picker, which is the builder's first screen. */
+    async picker() {
+        builder.open(BUILD_FROM_TITLE);
+        await builder.starters();
+        await drawn(6);
+    },
+
+    /** Build mode over the sample world: the tools, the control list, the view. */
+    async build() {
+        builder.open(BUILD_FROM_TITLE);
+        await openSampleWorld();
+    },
+
+    /**
+     * The same world with the tools away, which is explore.
+     *
+     * Explore opens standing at the world's start point, which is a view of the
+     * ground a few feet in front of somebody's boots - true, and not a picture
+     * of a built world. So the one key that frames the whole of it is pressed,
+     * which is `F` over nothing, and the picture is of the world.
+     */
+    async explore() {
+        builder.open(BUILD_FROM_TITLE);
+        await openSampleWorld();
+        builder.explore.enter();
+        await drawn(2);
+        pressed('KeyF');
+        await drawn(6);
+    },
+
+    /** The dock, with a tool live that has a panel of its own to show. */
+    async panel() {
+        builder.open(BUILD_FROM_TITLE);
+        await openSampleWorld();
+        clicked(document.querySelector('#build-palette button[data-tool="mountain"]'));
+        await drawn(4);
+    },
+
+    /** A tool the demo page made itself, with its cards on the dock. */
+    async tool() {
+        builder.open(BUILD_FROM_TITLE);
+        await openSampleWorld();
+        clicked(document.querySelector(`#build-palette button[data-tool="${DEMO}:flag"]`));
+        await drawn(4);
+    }
+};
+
+/**
+ * What the runner is told, which is the one thing this page says out loud.
+ *
+ * Posted and waited for rather than beaconed: a beacon is queued and the
+ * browser is running the page's clock forward as fast as it can, so a queued
+ * request is a request that sometimes never leaves. A report that arrives four
+ * times out of five is worse than none, because the fifth reads as a page that
+ * said nothing rather than as a page that was not asked.
+ */
+async function report(said) {
+    // On the title as well as over the wire, so a run that reads the page's DOM
+    // rather than listening for a post is told the same thing.
+    document.title = said.ok === true ? 'done' : `failed: ${said.why}`;
+    try {
+        await fetch('/report', { method: 'POST', body: JSON.stringify({ scene: SCENE, ...said }) });
+    } catch {
+        // A runner that is not listening is not this page's problem.
+    }
+}
+
+try {
+    await (scenes[SCENE] ?? scenes.build)();
+    await drawn(4);
+    await report({
+        ok: true,
+        state: builder.state,
+        showing: builder.showing,
+        canvas: builder.canvas,
+        picking: builder.picking,
+        world: builder.session.builder.environment,
+        placements: builder.session.builder.placements.length,
+        tool: builder.session.builder.tool,
+        tiles: document.querySelectorAll('#build-palette button[data-tool]').length,
+        art: [...document.querySelectorAll('#build-palette img')].filter((mark) => mark.naturalWidth === 0).length,
+        window: `${innerWidth}x${innerHeight}`,
+        canvasBox: `${Math.round(renderer.domElement.getBoundingClientRect().width)}x${Math.round(renderer.domElement.getBoundingClientRect().height)}`,
+        paletteBottom: getComputedStyle(document.documentElement).getPropertyValue('--build-palette-bottom'),
+        palette: Math.round(document.getElementById('build-palette').getBoundingClientRect().bottom),
+        helpTop: Math.round(document.getElementById('build-help').getBoundingClientRect().top),
+        helpHeight: Math.round(document.getElementById('build-help').getBoundingClientRect().height)
+    });
+} catch (error) {
+    await report({ ok: false, why: `${error.message}` });
+}
+</script>
+</body>
+</html>

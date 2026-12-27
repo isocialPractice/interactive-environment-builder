@@ -40,6 +40,7 @@ import {
 import { keyLabel } from './support/keys.js';
 import { SELECT_HOLD_MODIFIERS, DEFAULT_SELECT_HOLD, selectHoldModifier } from './build-mode.js';
 import { TOOL_KEY_POOL } from './build-tools.js';
+import { EXPLORE_KEY, EXPLORE_KEY_POOL, stepExploreKey } from './explore.js';
 import { BUILTIN_TOOLS } from './custom-tools.js';
 import {
     NAVIGATION_CONTROLS, NAVIGATION_CONTROL_IDS, NAVIGATION_STYLES, NAVIGATION_STYLE_IDS,
@@ -97,6 +98,7 @@ export const AUTO_ACCEPT_DRAW_OPTION = 'autoAcceptDraw';
 export const AUTO_ACCEPT_EXIT_OPTION = 'autoAcceptExit';
 export const AUTO_ACCEPT_TOOL_OPTION = 'autoAcceptTool';
 export const CAMERA_SPEED_OPTION     = 'cameraSpeed';
+export const EXPLORE_KEY_OPTION      = 'exploreKey';
 export const GRID_SIZE_OPTION        = 'gridSize';
 export const SNAP_ANGLE_OPTION       = 'snapAngle';
 export const HOLD_SELECT_OPTION      = 'holdSelect';
@@ -284,6 +286,17 @@ export const TOOL_KEY_VALUES = Object.freeze(
     TOOL_KEY_POOL.map(code => Object.freeze({ value: code, label: keyLabel(code) }))
 );
 
+/**
+ * The keys the `EXPLORE KEY` row steps over: the three letters a canvas reads
+ * for nothing, then the pool a tool's key steps through - so somebody who wants
+ * explore on a digit has it. `stepExploreKey` is what keeps the row off a key a
+ * tool holds while it goes there, which is the rule a tool's own row steps
+ * under.
+ */
+export const EXPLORE_KEY_VALUES = Object.freeze(
+    EXPLORE_KEY_POOL.map(code => Object.freeze({ value: code, label: keyLabel(code) }))
+);
+
 /** The two values `NAVIGATION BY` reads, which is what the group under it follows. */
 export const NAVIGATION_BY_VALUES = Object.freeze([
     Object.freeze({ value: NAVIGATION_BY_PROGRAM, label: '3D PROGRAM' }),
@@ -434,6 +447,14 @@ export const BUILDER_OPTIONS = Object.freeze([
         group: VIEW_GROUP,
         default: 1,
         values: CAMERA_SPEEDS
+    },
+    {
+        id: EXPLORE_KEY_OPTION,
+        label: 'EXPLORE KEY',
+        note: 'the key that puts the tools away to look round, and brings them back',
+        group: VIEW_GROUP,
+        default: EXPLORE_KEY,
+        values: EXPLORE_KEY_VALUES
     },
     {
         id: GRID_SIZE_OPTION,
@@ -823,6 +844,26 @@ function stepToolKey(state, id, step) {
 }
 
 /**
+ * Steps the explore key on to the next key nothing else on a canvas holds: a
+ * tool's key as the rows stand now, and the keys the host reserves.
+ *
+ * It is the tools that are stepped past and not the other way round. Explore is
+ * one key and the tools are fifteen, so the one row moves out of their way; a
+ * tool's row never has to know explore is there, which is why `stepToolKey`
+ * above is unchanged.
+ */
+function stepExploreKeyRow(state, step) {
+    const options = state.options ?? BUILDER_OPTIONS;
+    const taken = options
+        .filter(option => toolKeyOptionTool(option.id) != null)
+        .map(option => state.values[option.id]);
+
+    return applyBuilderSetting(state, EXPLORE_KEY_OPTION, stepExploreKey(
+        state.values[EXPLORE_KEY_OPTION], step, { reserved: [...taken, ...(state.reservedKeys ?? [])] }
+    ));
+}
+
+/**
  * Steps one camera control's row, or one style's, passing over a press or a key
  * another control of the scheme already holds.
  *
@@ -905,6 +946,7 @@ export function adjustBuilderSetting(state, id, step) {
 
     const options = state.options ?? BUILDER_OPTIONS;
     if (!builderOption(id, options)) return null;
+    if (id === EXPLORE_KEY_OPTION) return stepExploreKeyRow(state, step);
     if (toolKeyOptionTool(id) != null) return stepToolKey(state, id, step);
     if (navOptionControl(id) != null || navOptionStyle(id) != null) return stepNavigationRow(state, id, step);
     return applyBuilderSetting(state, id, cycleOptionValue(id, state.values[id], step, options));
@@ -1108,6 +1150,18 @@ export function builderToolKeys(state, tools = BUILTIN_TOOLS) {
     }
 
     return { on: values[TOOL_KEYS_OPTION] !== false, keys };
+}
+
+/**
+ * The key explore is switched on, as the row has it: the package's own where
+ * nothing is stored and whatever was chosen where something is.
+ *
+ * Read by the keys, by the button and by the control list alike, so none of the
+ * three can name a key the others do not answer to.
+ */
+export function builderExploreKey(state) {
+    const stored = state?.values?.[EXPLORE_KEY_OPTION];
+    return EXPLORE_KEY_POOL.includes(stored) ? stored : EXPLORE_KEY;
 }
 
 /**

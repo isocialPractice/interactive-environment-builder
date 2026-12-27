@@ -29,6 +29,7 @@ import {
     frameBuildCamera, DEFAULT_FOV
 } from '../build-camera.js';
 import { gumballHit } from '../gumball.js';
+import { exploring } from '../explore.js';
 import { builderSnapSizes } from '../builder-settings.js';
 import { canvasElements } from '../build-panel.js';
 import { getEnvironment } from '../environment/presets.js';
@@ -69,6 +70,10 @@ export function showCanvas(view, environmentId) {
     // so the canvas opens on the frame it always has.
     view.buildCamera = createBuildCamera(canvasSize(view), { reach: view.reach, far: view.far });
     view.canvasGround = readCanvasGround(view);
+    // A canvas opened is a world explore has never looked at: the view it kept
+    // belonged to the world before this one, and resuming it here would open
+    // explore somewhere that is not in this world at all.
+    view.forgetExplore();
     holdCanvasView(view);
 }
 
@@ -254,6 +259,15 @@ export function placeCanvasCamera(view) {
  */
 export function trackCanvasCamera(view, elapsed = 0) {
     if (!view.buildCamera) view.buildCamera = createBuildCamera(canvasSize(view), { reach: view.reach, far: view.far });
+    // Explore has the canvas: its own keys move its own camera, there is no
+    // hover to read and no dock to write back to. One branch rather than a
+    // second frame loop, because the camera being stood and the ground being
+    // drawn are the same two calls in both states.
+    if (exploring(view.explore)) {
+        view.trackExploreCamera(elapsed);
+        if (view.groundStale) view.redrawCanvas();
+        return;
+    }
     // The keys held either fly the camera, while the look they are read with is
     // held, or walk the target across the ground. Never both: a fly's keys are
     // only the camera's under that press, and the move's are read whenever no

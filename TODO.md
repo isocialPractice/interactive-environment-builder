@@ -123,6 +123,28 @@ its context survives being archived.
       and the fence dragging a line on the ground.
   - From: version.control = null
 
+- [ ] Verify the site's own pages deployed with explore, the graphics and the
+      menu: every page should carry a fixed menu down the left, in two
+      categories, with the page being read marked and its own level-2 sections
+      listed under it, and a bar with one button under 768 pixels wide. The new
+      page, Explore, should be live with its eight controls. The home page
+      should read `pass 1583`, list eight pages rather than seven, and carry the
+      wide picture of the builder at the top; the tools page should carry the
+      labelled diagram of the screen, the picker and the panel; and Tools of
+      your own should carry the picture of a game's own tool with no
+      `[object Object]` on its dock. A link to any page should preview
+      `images/social-preview.png`. And the demo should answer with the EXPLORE
+      button at the top of the screen, the eight lines of explore's controls
+      under the dock, and `V` putting the tools away.
+      If Jekyll refused the layout, mend it here and say so in the plan's
+      Findings, so the new-repo skill's templates can be mended the same way.
+  - From: version.control = null
+- [ ] Set the repository's social preview picture on GitHub to
+      `docs/images/social-preview.png`. It is done in the repository's settings
+      in a browser - Settings > General > Social preview - which no run can
+      reach. The site's own pages already name the same picture.
+  - From: version.control = null
+
 ## The Builder
 
 Next version: minor.

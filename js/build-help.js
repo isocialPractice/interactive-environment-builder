@@ -35,6 +35,7 @@ import { BUILDER_SETTINGS_OPEN_KEYS } from './builder-settings.js';
 import { SELECT_TOOL, SCULPT_TOOL, BUILD_TOOLS, isCoverTool } from './build-tools.js';
 import { BUILTIN_TOOLS } from './custom-tools.js';
 import { BRUSH_KEY_SMALLER, BRUSH_KEY_LARGER, BRUSH_STRENGTH_COMBOS } from './sculpt-tools.js';
+import { EXPLORE_KEY } from './explore.js';
 
 /** The key that collapses the list, and opens it again. */
 export const HELP_KEY = 'KeyH';
@@ -201,6 +202,12 @@ export function commandHelpRows(tools = BUILTIN_TOOLS) {
     ...tools.keyEntries().map(entry => ({ id: `tool-${entry.id}`, label: `Choose ${tools.name(entry.id)}`, tool: entry.id })),
     { id: 'deselect', label: 'Offer Deselect, on the Selection', rightClick: true },
     { id: 'handle',  label: 'Move or Shape What Is in Hand', handle: true },
+    // The way to look at what has been built with the tools away. A row of its
+    // own rather than one of the camera's, because it is not a press that moves
+    // the view: it is the other state of the builder. Its key is movable, so the
+    // row carries `explore` and `buildHelpLines` spells whichever key it is on
+    // now - the same arrangement a tool's row is under.
+    { id: 'explore', label: 'Explore, With the Tools Away',  explore: true },
     { id: 'leave',   label: 'Accept Edits or Save and Exit', keys: [CANVAS_LEAVE_KEYS] },
     { id: 'answer',  label: 'Answer a Question',             keys: [LIST_SELECT_KEYS.slice(0, 1)] },
     { id: 'builder-settings', label: 'Builder Settings',     keys: [BUILDER_SETTINGS_OPEN_KEYS] },
@@ -305,7 +312,8 @@ function forTools(named, tools = BUILTIN_TOOLS) {
 export function defaultBuildKeys(tools = BUILTIN_TOOLS) {
     return Object.freeze({
         hold:  Object.freeze({ on: true, key: DEFAULT_SELECT_HOLD }),
-        tools: Object.freeze({ on: true, keys: Object.freeze({ ...tools.keys }) })
+        tools: Object.freeze({ on: true, keys: Object.freeze({ ...tools.keys }) }),
+        explore: EXPLORE_KEY
     });
 }
 
@@ -327,6 +335,7 @@ export const DEFAULT_BUILD_KEYS = defaultBuildKeys();
 export function buildHelpLines(keys = DEFAULT_BUILD_KEYS, scheme = NAVIGATION_SCHEMES[0], set = BUILTIN_TOOLS) {
     const hold = keys?.hold ?? DEFAULT_BUILD_KEYS.hold;
     const tools = keys?.tools ?? defaultBuildKeys(set).tools;
+    const explore = keys?.explore ?? EXPLORE_KEY;
 
     return buildHelpRows(scheme, set).filter(row => {
         if (row.hold === true) return hold.on !== false;
@@ -336,6 +345,7 @@ export function buildHelpLines(keys = DEFAULT_BUILD_KEYS, scheme = NAVIGATION_SC
         const input = row.keys ? keysText(row.keys)
             : row.combos ? combosText(row.combos)
             : row.presses ? pressText(row.presses, set)
+            : row.explore ? keyLabel(explore)
             : row.hold ? `Hold ${selectHoldModifier(hold.key)?.label ?? ''}`
             : row.tool != null ? keyLabel(tools.keys[row.tool])
             : row.click ? `${row.held ? `${row.held}+` : ''}Click${forTools([row.click], set)}`
@@ -401,9 +411,15 @@ export function applyHelpKey(state, code, down, repeat = false) {
  * a game keeping clear has to keep clear of where a key could go and not only
  * of where it is.
  */
-export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_SCHEMES[0], tools = BUILTIN_TOOLS } = {}) {
+export function reservedBuildKeys({
+    keys = null, pool = [], scheme = NAVIGATION_SCHEMES[0], tools = BUILTIN_TOOLS, explore = EXPLORE_KEY
+} = {}) {
     const codes = new Set();
     const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
+    // The key that switches to explore, which is the one key a row of the list
+    // carries without naming: it is movable, so the row says `explore` and the
+    // caller says which key that is now.
+    add(explore);
 
     for (const row of buildHelpRows(scheme, tools)) {
         for (const control of row.keys ?? []) for (const code of control) add(code);
@@ -436,9 +452,10 @@ export function reservedBuildKeys({ keys = null, pool = [], scheme = NAVIGATION_
  * It is read off the same rows for the same reason: a command the canvas gains
  * is a key navigation keeps clear of without an edit here.
  */
-export function reservedCommandKeys({ keys = null, pool = [], tools = BUILTIN_TOOLS } = {}) {
+export function reservedCommandKeys({ keys = null, pool = [], tools = BUILTIN_TOOLS, explore = EXPLORE_KEY } = {}) {
     const codes = new Set();
     const add = (code) => { if (typeof code === 'string' && code !== '') codes.add(code); };
+    add(explore);
 
     for (const row of commandHelpRows(tools)) {
         for (const control of row.keys ?? []) for (const code of control) add(code);

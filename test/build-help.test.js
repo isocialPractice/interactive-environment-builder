@@ -300,6 +300,7 @@ test('the builder list reads as the input and then what it does', () => {
         '2 - Choose Save / load',
         'Right Click - Offer Deselect, on the Selection',
         'Drag a Handle - Move or Shape What Is in Hand',
+        'V - Explore, With the Tools Away',
         'Esc - Accept Edits or Save and Exit',
         'Enter - Answer a Question',
         'O - Builder Settings',

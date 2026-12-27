@@ -244,13 +244,15 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 Besides these, two things arrive that are not modules of the simulator's `js/`:
 `index.html`'s builder markup, which becomes `js/view/markup.js`, and its
 builder styles, which become `css/builder.css`. Both are in
-[The page](#the-page-markup-and-styles) below. Three modules are written new
+[The page](#the-page-markup-and-styles) below. Five modules are written new
 rather than ported.
 
 | Module | Layer | Why there is no original |
 | --- | --- | --- |
 | `js/vehicles.js` | `environment` | The registry D2 put in place of `planes.js` in Phase 8. Not a line of the five aeroplanes came across, only the shape of the questions the builder asked them. |
 | `js/navigation.js` | `build` | Which press moves the view, written in Phase 16. The simulator has one fixed table of four presses, inside `js/build-camera.js`, and this is twelve tables: one for each of eleven 3D programs the builder follows and the simulator's own, which is the `builder` scheme and is that table unchanged. There is no module of it to copy, only a constant to generalise. See [reading 38](#what-the-source-said-that-the-plan-did-not). |
+| `js/explore.js` | `build` | The builder's second state, written in Phase 18: the world as built, the tools away, and a camera moved freely through it. The simulator leaves build mode into a cockpit, so what it has in place of this is flight - which is the one thing this package may not grow. There is no module to copy, only the camera's clamps to read back off the state so one set of gestures serves both states. See [reading 43](#what-the-source-said-that-the-plan-did-not). |
+| `js/view/explore.js` | `view` | And that state on the screen, also Phase 18: the button, the surfaces stood down, and what a press, the wheel and a key mean while explore has the canvas. Written new for the same reason, and the one module of the view layer that writes nothing into the world. |
 | `js/world-view.js` | `draw` | The one call that draws a world, written in Phase 13. The simulator does this wiring inside its own `main.js` - the sky, the weather and the ground built in order and handed each other's readings every frame - so there is no module of it to copy. What moved into it is the half of `applyWorldDay` the method table marks as moving, which is the one piece of that wiring with a decision in it. |
 
 ## The two cycles, and the three cuts
@@ -1386,6 +1388,37 @@ rather than carried on.
     something is written as version 2. The general reading: **a version number
     is a statement about what is in a file, so a format that gains an optional
     field gains a version that is decided per file rather than per build.**
+43. **A clamp written into a gesture is a clamp only one state can have.** The
+    source has one camera over a canvas and holds it over what is being built:
+    the tilt between 10 and 85 degrees over the ground, the point it turns about
+    between two heights, and both written into each piece of arithmetic where
+    they are used. Phase 18 adds a second state - explore, which is the same
+    world looked at rather than worked on - and it needs the opposite of every
+    one of those limits: level, up, and off the ground. The first shape tried
+    for it was a second set of functions, and that is a second camera, which is
+    the one thing explore must not be: two sets of arithmetic over one kind of
+    state is two ways for a drag to mean different things. What works is moving
+    the clamps out from under the arithmetic and onto the state, beside
+    `nearest`, `furthest` and `reach`, which were already there - so one orbit,
+    one look, one fly and one pan serve both states, read under whichever limits
+    the state carries, and a state that names none reads exactly the constants
+    that were written into each clamp before there was a range. It is reading 38
+    one layer down, and the general form of it: **a constant two states would
+    answer differently is a field of the state, not a line in the function.**
+44. **A surface that is laid out after it is measured is a surface measured
+    wrong.** The builder writes where the tool column ends onto the document, so
+    the control list under it stops short of a tile; it writes it when a surface
+    changes, which is the moment a draw happens, and the column goes on growing
+    after that - a tile's mark arrives from the network and the row it is in
+    gets taller, and nothing calls a draw for an image that loaded. Nothing in
+    the suite could see it, because a standing-in page lays nothing out; the
+    first photograph taken of the builder for the documentation showed the
+    control list over the last two tiles. The answer is to watch the box rather
+    than to write the figure at every moment that might have changed it, which
+    is `ResizeObserver` and is the one reading that answers the question being
+    asked. The general form: **a measurement taken on a change you can name is a
+    measurement that misses every change you cannot, and a layout has more of
+    the second kind than of the first.**
 
 ## What this page does not decide
 

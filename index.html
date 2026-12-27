@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Interactive Environment Builder - build a 3D game environment in your browser and save it as one file a game reads back.">
 <title>Interactive Environment Builder - demo</title>
+<!--
+    The project's own mark, as the page's icon. Relative like every other address
+    here, so the one page works at the root of a local server and under `demo/`
+    on the site, and `assets/icon.svg` is copied up beside the builder's art -
+    see the workflow's "Add the demo" step, which `test/demo.test.js` reads.
+-->
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta property="og:title" content="Interactive Environment Builder">
+<meta property="og:description" content="Build a 3D game environment in your browser and save it as one file a game reads back.">
+<meta property="og:image" content="https://isocialpractice.github.io/interactive-environment-builder/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
     /*
      * The whole of this page's styling, and none of it is the builder's: a
@@ -31,6 +42,17 @@
         color: #9fb0c4; font: 12px/1.5 system-ui, sans-serif;
     }
     #ours a { color: #7fb4ea; }
+    /*
+     * And explore's controls, bottom right under the dock: the builder's own
+     * control reference is build mode's, and these are the other state's. Eight
+     * short lines, which is the whole of what explore answers to.
+     */
+    #roaming {
+        position: fixed; right: 12px; bottom: 12px; margin: 0; max-width: 34ch;
+        color: #9fb0c4; font: 12px/1.6 system-ui, sans-serif; text-align: right;
+    }
+    #roaming b { color: #cfe0f4; font-weight: 600; }
+    #roaming a { color: #7fb4ea; }
 </style>
 </head>
 <body>
@@ -43,6 +65,14 @@
     <a href="https://github.com/isocialPractice/interactive-environment-builder/tree/main/examples/tools">examples/tools</a>,
     and the guide to making one is
     <a href="https://isocialpractice.github.io/interactive-environment-builder/custom-tools.html">Tools of your own</a>.
+</p>
+<p id="roaming">
+    <b>EXPLORE</b> at the top, or <b>V</b>, puts the tools away and leaves the
+    world to be looked at. <b>W/A/S/D</b> or the arrows move, <b>Page Up</b> and
+    <b>Page Down</b> rise and fall, <b>Shift</b> goes faster and <b>Alt</b>
+    slower, a <b>double click</b> goes to a thing, <b>F</b> frames it and
+    <b>Home</b> goes back where you started. Nothing in it changes the world.
+    <a href="https://isocialpractice.github.io/interactive-environment-builder/explore.html">Explore</a>.
 </p>
 
 <!--
@@ -72,8 +102,13 @@
  *
  * There is no flight and no driving either: nothing here moves a vehicle. The
  * placeholder kind registered below is something to place and to save, so that
- * the vehicle tile and the start point have a kind to offer; a way to look
- * round what has been built, with the tools away, is Phase 18's.
+ * the vehicle tile and the start point have a kind to offer.
+ *
+ * **Looking round what has been built is the builder's own second state**, and
+ * this page writes none of it: the button at the top of the screen and the `V`
+ * key are the package's, as the palette and the dock are, and the lines under
+ * the dock are this page saying what they do. Nothing in explore changes a
+ * world - see `docs/explore.md`.
  *
  * **Three of the tiles on the palette are this page's own**, not the builder's:
  * INSERT ROVER, INSERT FLAG and FENCE. They are in `examples/tools/`, they are
