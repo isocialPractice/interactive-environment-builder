@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    bearingToDirection, directionToBearing, headingToYaw, DEGREES_PER_RADIAN
+    bearingToDirection, directionToBearing, headingToYaw, DEGREES_PER_RADIAN,
+    ALTITUDE_UNITS, altitudeUnit, altitudeTo, feetToAltitude
 } from '../js/support/units.js';
 
 /**
@@ -98,4 +99,27 @@ test('north is a plain zero rather than a negated one', () => {
     assert.equal(headingToYaw(0), 0);
     assert.equal(Object.is(headingToYaw(0), -0), false,
         'a rotation written for 000 holds a 0, which is what a stored -0 would read back as');
+});
+
+/**
+ * And each scale carries the word a rate of it is written in, which the scale a
+ * height is read on decides and nothing that draws a dial does: a height in feet
+ * rises in feet a minute.
+ *
+ * Phase 20 put it back. The module it was lifted from carried it, this one
+ * dropped it, and the port map says the game it was lifted from keeps its own
+ * units file as nothing but a pass-through - so the day it switched, the rate on
+ * its instruments would have lost its label.
+ */
+test('a height scale says what a rate of it is called as well as what a reading is', () => {
+    for (const [id, scale] of Object.entries(ALTITUDE_UNITS)) {
+        assert.equal(scale.id, id, `${id}: the scale knows its own name`);
+        assert.ok(scale.label.length > 0, `${id}: a reading has a word beside it`);
+        assert.ok(scale.rateLabel.endsWith('/min'), `${id}: a rate is read over a minute, not ${scale.rateLabel}`);
+        assert.ok(scale.rateLabel.startsWith(scale.label), `${id}: a rate of a scale is read in that scale`);
+    }
+
+    assert.equal(altitudeUnit('feet').rateLabel, 'ft/min');
+    assert.equal(altitudeUnit('a scale no version ever had').rateLabel, 'ft/min');
+    assert.equal(altitudeTo(feetToAltitude(1500), 'feet'), 1500);
 });

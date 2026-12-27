@@ -37,6 +37,14 @@
 // either.
 
 export { VERSION } from './support/version.js';
+
+// The rows every declared range and every screen of options is drawn from, which
+// three layers read and which the port map says the host keeps as a file that
+// only passes them on: its own settings screen and its own start fields are
+// drawn with the same marks and the same entry kinds. Only three of the
+// seventeen were reachable before Phase 20 rehearsed the switch, and those three
+// by way of the panels that happened to re-export them.
+export * from './support/panel-fields.js';
 export {
   ENVIRONMENT_FORMAT,
   ENVIRONMENT_FILE_SUFFIX,

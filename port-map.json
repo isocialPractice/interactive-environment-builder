@@ -110,8 +110,8 @@
       "kind": "module",
       "phase": 3,
       "version": "2d7e4668564befd5bc405293d7e6460c15f97496",
-      "disposition": "remove",
-      "note": "The elements a world is made of. Copied whole. Three imports repointed at `js/support/`, the strip's names made general (see `renames`), and every comment that named flight rewritten; no arithmetic touched."
+      "disposition": "re-export",
+      "note": "The elements a world is made of. Copied whole. Three imports repointed at `js/support/`, the strip's names made general (see `renames`), and every comment that named flight rewritten; no arithmetic touched. Phase 20, rehearsing the switch, found the host publishes this path on its own `exports` field, so it cannot simply go: it stays as a file holding nothing but the names it always exported, which is what `re-export` says."
     },
     {
       "from": "js/environment/footprints.js",
@@ -218,8 +218,8 @@
       "kind": "module",
       "phase": 4,
       "version": "eb54b6572d888209edede66193545741b2954452",
-      "disposition": "remove",
-      "note": "The eleven assembled worlds: the five to choose between, the blank canvas, and the five a game mode opens over. Copied whole, including the mode worlds, whose ground is as generic as the rest - what was flight about them was their prose. `expandGroups` from `js/templates.js` and `isObject` from `js/objects.js` are parameters of `buildEnvironment` until those modules arrive. The strip option and the preset key are renamed (see `renames`) and four mode worlds have a general description; `test/fixtures/presets.json` holds every field of every preset equal to the source's."
+      "disposition": "re-export",
+      "note": "The eleven assembled worlds: the five to choose between, the blank canvas, and the five a game mode opens over. Copied whole, including the mode worlds, whose ground is as generic as the rest - what was flight about them was their prose. `expandGroups` from `js/templates.js` and `isObject` from `js/objects.js` are parameters of `buildEnvironment` until those modules arrive. The strip option and the preset key are renamed (see `renames`) and four mode worlds have a general description; `test/fixtures/presets.json` holds every field of every preset equal to the source's. Phase 20, rehearsing the switch, found the host publishes this path on its own `exports` field, so it cannot simply go: it stays as a file holding nothing but the names it always exported, which is what `re-export` says."
     },
     {
       "from": "test/environment-presets.test.js",
@@ -3674,7 +3674,7 @@
       "isOnRunway": "isOnStrip",
       "runwayThresholds": "stripEnds",
       "nearestRunway": "nearestStrip",
-      "field.runways": "field.strips",
+      "field.runways": "strips, which is a property of the field rather than a name this module exports: a world is built with its strips under `field.strips` where the host read `field.runways`. Recorded in Phase 20, which found it by rehearsing the switch - the host read `undefined` and its own test said a fresh field had no strips on it. The element id is still `runway` and so is every strip a world file carries.",
       "the strip element's label": "`Runway` became `Strip`; its id is still `runway`"
     },
     "js/environment/presets.js": {

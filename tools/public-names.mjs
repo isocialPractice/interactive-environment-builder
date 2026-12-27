@@ -42,14 +42,16 @@ export const ENTRIES = Object.freeze({
 });
 
 /**
- * The modules of `.` that reach the renderer, which cannot be imported here.
+ * The modules of `.` that reach the renderer, which cannot be imported here,
+ * grouped by the subpath each is reachable on its own through.
  *
  * The entry carries two stars over these: `js/world-view.js`, which passes on
  * the nine modules that draw a world, and `js/view/mount.js`, which passes on
- * the two of the view layer a host draws its own panels and reads its own kept
- * world with. Phase 20 added both, when rehearsing the switch on a copy of the
- * host found that the drawing had promised a host it could reach `Terrain`,
- * `Sky` and the loader and given it no name to reach them by.
+ * the three of the view layer a host draws its own panels, walks its own rows
+ * and reads its own kept world with. Phase 20 added both, when rehearsing the
+ * switch on a copy of the host found that the drawing had promised a host it
+ * could reach `Terrain`, `Sky` and the loader and given it no name to reach
+ * them by.
  *
  * Read off each module's own `export` lines rather than listed by hand, so a
  * name added to one of them is a name the record is asked for in the same
@@ -58,22 +60,30 @@ export const ENTRIES = Object.freeze({
  * makes reading the text enough; `test/public-names.test.js` holds each name
  * against the entry's source as well.
  */
-export const RENDERER_MODULES = Object.freeze([
-  'js/world-view.js',
-  'js/terrain.js',
-  'js/sky.js',
-  'js/weather.js',
-  'js/object-mesh.js',
-  'js/terrain-normals.js',
-  'js/ground-material.js',
-  'js/world-record.js',
-  'js/asset-loader.js',
-  'js/water.js',
-  'js/view/mount.js',
-  'js/view/panel-view.js',
-  'js/view/store.js',
-  'js/view/builder.js'
-]);
+export const RENDERER_ENTRIES = Object.freeze({
+  './drawing': Object.freeze([
+    'js/world-view.js',
+    'js/terrain.js',
+    'js/sky.js',
+    'js/weather.js',
+    'js/object-mesh.js',
+    'js/terrain-normals.js',
+    'js/ground-material.js',
+    'js/world-record.js',
+    'js/asset-loader.js',
+    'js/water.js'
+  ]),
+  './mount': Object.freeze([
+    'js/view/mount.js',
+    'js/view/panel-view.js',
+    'js/view/store.js',
+    'js/view/list-view.js',
+    'js/view/builder.js'
+  ])
+});
+
+/** The same modules, as the one list `.` carries them all through. */
+export const RENDERER_MODULES = Object.freeze(Object.values(RENDERER_ENTRIES).flat());
 
 /** Every name a module declares or passes on by name, read off its source. */
 export function namesDeclaredIn(path, root = ROOT) {

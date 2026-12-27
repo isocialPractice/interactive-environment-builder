@@ -248,12 +248,27 @@ test('the strip element keeps the id the files already written use', () => {
     ], 'and the keys its configuration is written under, for the same reason');
 });
 
-/** A field carries its strips under a name a reader of any game understands. */
-test('a field records the strips cut into it as strips', () => {
+/**
+ * A field carries its strips under a name a reader of any game understands, and
+ * the port map says so.
+ *
+ * The map records renamed names, which are what an import has to be pointed at.
+ * A renamed property is the same rename with the same consequence and nothing to
+ * point anywhere: Phase 20 rehearsed the switch and the host read `undefined` off
+ * every field it built, its own test saying a fresh field had no strips on it. So
+ * the entry is written under `field.runways`, which is not a name this module
+ * exports and is not read as one.
+ */
+test('a field records the strips cut into it as strips, and the port map records the rename', () => {
     const field = elements.createField({ size: 1000, segments: 10 });
     assert.deepEqual(field.strips, []);
     assert.equal('runways' in field, false);
     assert.deepEqual(elements.cloneField(field).strips, []);
+
+    const map = JSON.parse(readFileSync(fileURLToPath(new URL('../port-map.json', import.meta.url)), 'utf8'));
+    const entry = map.renames['js/environment/elements.js']['field.runways'];
+    assert.ok(entry?.startsWith('strips'), 'the map says what the property is called now');
+    assert.equal('field.runways' in elements, false, 'and the key is a property rather than an export');
 });
 
 /**

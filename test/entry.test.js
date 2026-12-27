@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as builder from '../js/entry-parts.js';
 import * as environment from '../js/environment/index.js';
+import { RENDERER_ENTRIES, namesDeclaredIn } from '../tools/public-names.mjs';
 
 const manifest = JSON.parse(
   readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
@@ -50,6 +51,7 @@ test('the builder entry carries every name of every module it re-exports', async
     'build-select.js', 'build-picking.js', 'build-overlay.js', 'build-camera.js',
     'build-clipboard.js', 'build-history.js', 'build-mode.js',
     'build-list.js', 'build-panel.js', 'build-picker.js', 'builder-settings.js', 'build-help.js',
+    'support/panel-fields.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -123,6 +125,8 @@ test('the runtime entry carries every name of every module it re-exports', async
     'objects.js', 'templates.js', 'prefabs.js', 'roads.js', 'shapes.js', 'outliner.js',
     'start-point.js', 'vehicles.js', 'asset-fit.js', 'world-conditions.js', 'host-data.js',
     'environment-file.js', 'starter-worlds.js', 'loaded-world.js',
+    'support/day-cycle.js', 'support/precipitation.js', 'support/terrain-math.js',
+    'support/units.js', 'support/tiles.js', 'support/mountains.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -315,7 +319,7 @@ test('no part the two stars carry is a name the editor already carries', () => {
   const starred = [
     'js/terrain.js', 'js/sky.js', 'js/weather.js', 'js/object-mesh.js', 'js/terrain-normals.js',
     'js/ground-material.js', 'js/world-record.js', 'js/asset-loader.js', 'js/water.js',
-    'js/view/panel-view.js', 'js/view/store.js',
+    'js/view/panel-view.js', 'js/view/store.js', 'js/view/list-view.js',
   ];
   const declared = new Map();
   const clashes = [];
@@ -355,7 +359,71 @@ test('the parts a host was told it could reach are reachable', () => {
     assert.ok(drawing.includes(`export * from '${path}';`), `the drawing passes on ${path}`);
   }
   const mount = read('js/view/mount.js');
-  for (const path of ['./panel-view.js', './store.js']) {
+  for (const path of ['./panel-view.js', './store.js', './list-view.js']) {
     assert.ok(mount.includes(`export * from '${path}';`), `the mount passes on ${path}`);
   }
+});
+
+/**
+ * And the promise the port map makes on the host's behalf, which is a different
+ * promise from the two above: a row marked `re-export` says the host keeps a
+ * file of its own at that path and that the file only passes this package's
+ * names on. Every name such a row names has to be a name some entry gives, or
+ * the host cannot keep the file and has to keep its own copy of the code behind
+ * it - which is the redundant source the whole switch is for removing.
+ *
+ * Phase 20 found sixty names across eight of those files that no entry gave. The
+ * reading the switch is worked from reads the rows marked `remove`, because
+ * those are the imports that have to be pointed somewhere; a `re-export` row
+ * looks like nothing to do and is a promise all the same. This case is that
+ * blind spot closed, read off the map rather than off a list here, so a row
+ * added in a later phase is asked the same question in the same commit.
+ *
+ * The two entries that reach the renderer are read off their modules' own
+ * `export` lines, for the reason the head of this file gives: `three` is an
+ * optional peer and nothing can import them on a bare checkout.
+ */
+test('every name the port map says the host passes on is a name an entry gives', async () => {
+  const map = JSON.parse(read('port-map.json'));
+
+  const given = new Map([
+    ['./editor', new Set(Object.keys(builder))],
+    ['./environment', new Set(Object.keys(environment))],
+  ]);
+  for (const [subpath, modules] of Object.entries(RENDERER_ENTRIES)) {
+    given.set(subpath, new Set(modules.flatMap((path) => [...namesDeclaredIn(path)])));
+  }
+
+  /** What one row promises: the names after its `#`, or every name the module it lands in declares. */
+  const promised = async (row) => {
+    const [path, part] = row.to.split('#');
+    if (part) return part.split(',').map((name) => name.trim()).filter((name) => /^[A-Za-z_$][\w$]*$/.test(name));
+    if (RENDERER_ENTRIES['./drawing'].includes(path) || RENDERER_ENTRIES['./mount'].includes(path)) {
+      return [...namesDeclaredIn(path)];
+    }
+    return Object.keys(await import(`../${path}`)).filter((name) => name !== 'default');
+  };
+
+  const wanted = new Map();
+  for (const row of map.rows) {
+    if (row.disposition !== 're-export' || !row.from) continue;
+    const file = row.from.split('#')[0];
+    const names = wanted.get(file) ?? new Set();
+    for (const name of await promised(row)) names.add(name);
+    wanted.set(file, names);
+  }
+
+  assert.ok(wanted.size > 5, `the map has re-export rows to read: ${wanted.size}`);
+
+  const unreachable = [];
+  for (const [file, names] of [...wanted].sort()) {
+    const list = [...names];
+    const entry = [...given].find(([, has]) => list.every((name) => has.has(name)));
+    if (entry) continue;
+    const nowhere = list.filter((name) => ![...given.values()].some((has) => has.has(name)));
+    unreachable.push(`${file}: ${nowhere.length ? `no entry gives ${nowhere.join(', ')}` : 'its names are spread across entries'}`);
+  }
+
+  assert.deepEqual(unreachable, [],
+    `the map says the host passes these on and no one entry gives them: ${unreachable.join('; ')}`);
 });

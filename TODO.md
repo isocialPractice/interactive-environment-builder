@@ -148,7 +148,7 @@ its context survives being archived.
       categories, with the page being read marked and its own level-2 sections
       listed under it, and a bar with one button under 768 pixels wide. The new
       page, Explore, should be live with its eight controls. The home page
-      should read `pass 1597`, list nine pages rather than seven - the ninth,
+      should read `pass 1599`, list nine pages rather than seven - the ninth,
       Switching a game over, added the night the switch was rehearsed - and
       carry the wide picture of the builder at the top; the tools page should
       carry the labelled diagram of the screen, the picker and the panel; and
@@ -228,6 +228,24 @@ Next version: minor.
     are read after a frame rather than after a press.
   - **Done when**: ten runs in a row pass, and the check reads the camera after
     the frame that answered the press rather than after the press.
+  - **Seen again 12-27-26**, on the night stage 2 of the switch was rehearsed:
+    the same one check, with the four pointer gestures moving every time.
+
+- [ ] **Give the browser check a budget its own run fits in**: `--wait` defaults
+  to 90 seconds of the browser's clock and the run no longer finishes in it, so
+  the check reports `the page said nothing` and reads as a break in the builder
+  rather than as a check that ran out of time
+  - **What was seen**: two runs on 12-27-26 at the default, both reporting `the
+    page said nothing`; the picture each wrote showed the builder loaded, a world
+    drawn, the palette, the dock and a game's own tool live, with the status line
+    partway down the script. The same code at `--wait 240000` ran to the end and
+    reported every check.
+  - **Why**: the script the page walks has grown with every phase that added to
+    the builder, and the default has not moved. A budget that is too small fails
+    the way a broken page does, which is the part worth mending: the two should
+    not read alike.
+  - **Done when**: the default fits the run with room to spare, and a run that
+    does exceed it says so as a budget rather than as silence.
 
 ## Sculpt Environment
 

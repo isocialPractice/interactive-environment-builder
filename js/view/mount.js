@@ -65,3 +65,10 @@ export { createBuilder, BUILDER_NEEDS } from './builder.js';
  */
 export * from './panel-view.js';
 export * from './store.js';
+
+// And the list a row is walked and pointed at through, which is the third of the
+// view layer a host keeps using outside the builder: its own screens are lists
+// of rows, and the port map says it passes `ListView`, `followPointers`,
+// `listPointerPoint` and `forgetPointer` on from here rather than keeping a copy
+// of the walk. Found by the same reading as the two above.
+export * from './list-view.js';

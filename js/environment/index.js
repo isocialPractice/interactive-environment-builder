@@ -43,13 +43,26 @@ export {
   readsFormat,
 } from '../support/format.js';
 
-export { CYCLE_LENGTH, CYCLE_START, wrapPhase, clockAt } from '../support/day-cycle.js';
-export {
-  PRECIPITATION,
-  PRECIPITATION_IDS,
-  DEFAULT_PRECIPITATION,
-  isPrecipitationId,
-} from '../support/precipitation.js';
+// The support layer, whole. Four names of the clock and four of the weather were
+// all this entry carried of it until Phase 20 rehearsed the switch on a copy of
+// the host: the port map says the host keeps `js/terrain-math.js`,
+// `js/units.js`, `js/world-tiles.js`, `js/day-night.js` and `js/weather-math.js`
+// as files that only pass the package's names on, and no entry gave it sixty of
+// the names those five files would have to pass. A game laying its own ground
+// reads the noise the height is shaped from and the tiles it is laid in; one
+// showing a reading reads the units; one drawing its own sky reads the whole
+// cycle rather than the hour.
+//
+// Starred rather than named for the same reason the modules below are: these are
+// the layer and not a chosen face of it, and `test/entry.test.js` holds every
+// name of each of them against this entry, so nothing a later phase adds to one
+// is left unreachable in silence.
+export * from '../support/day-cycle.js';
+export * from '../support/precipitation.js';
+export * from '../support/terrain-math.js';
+export * from '../support/units.js';
+export * from '../support/tiles.js';
+export * from '../support/mountains.js';
 
 export * from './elements.js';
 export * from './footprints.js';

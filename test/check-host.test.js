@@ -85,7 +85,7 @@ test('a folder that never carried the builder comes back clean', () => {
 test('the report says what it found, and says so when it found nothing', () => {
     assert.match(report(readingOf('after')), /^Nothing of the builder is left in /);
     const dirty = report(readingOf('before'));
-    assert.match(dirty, /^15 left in /);
+    assert.match(dirty, /^14 left in /);
     assert.match(dirty, /moved-method {2}js\/main\.js#restoreAssets:\d+/);
 });
 

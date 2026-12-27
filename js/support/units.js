@@ -87,11 +87,18 @@ export const METERS_PER_UNIT = FEET_PER_UNIT * METERS_PER_FOOT;
 
 /**
  * The scales a height can be read on. `perUnit` is what one world unit reads
- * as, and `label` what is written beside the number.
+ * as, `label` what is written beside the number, and `rateLabel` what is written
+ * beside the same number read as a climb or a fall over a minute.
+ *
+ * The rate's own word is here rather than with whatever draws a dial because it
+ * is a word about the scale: a height read in feet rises in feet a minute, and a
+ * game that reads one needs the other. Phase 20 put it back, having found that
+ * the module it was lifted from carried it and that the game which keeps this
+ * file as a pass-through shows a rate on its instruments.
  */
 export const ALTITUDE_UNITS = {
-    feet:   { id: 'feet',   label: 'ft', perUnit: FEET_PER_UNIT },
-    meters: { id: 'meters', label: 'm',  perUnit: METERS_PER_UNIT }
+    feet:   { id: 'feet',   label: 'ft', rateLabel: 'ft/min', perUnit: FEET_PER_UNIT },
+    meters: { id: 'meters', label: 'm',  rateLabel: 'm/min',  perUnit: METERS_PER_UNIT }
 };
 
 export const DEFAULT_ALTITUDE_UNIT = 'feet';

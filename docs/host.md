@@ -338,6 +338,9 @@ package's own entry, and on the subpath the wiring is on:
 | `drawWorld` | `Terrain` - the ground and the tile grid it is laid on; `Sky` - the colour of the hour and the sun walking it; `Weather` - the deck, the rain and the strikes; and the modules under them: the object mesh, the normals, the ground colour, the world record, the model loader and the water. On `/drawing`. |
 | `mountBuilder` | `PanelView` and the rows every panel that edits declared ranges is drawn from, and the store a kept world and a kept model library are read back through. A game's own settings panel is drawn with the same rows the builder's is. On `/mount`. |
 | The runtime entry's readers | `readLoadedWorld` and `writeLoadedWorld`, for the world a game keeps in the browser under a key of its own. On `/environment`. |
+| A world built by the package | The support layer the runtime rests on: the noise a height is shaped from, the tile grid it is laid in, the clock behind the light, the weather as arithmetic, the compass frame every bearing goes through and the scales a height is read on. A game laying its own ground a tile at a time reads all six. On `/environment`. |
+| A panel of the game's own | The field kinds, the entry kinds, the marks and the readings a screen of options is walked with, in `js/support/panel-fields.js`. On `/editor`. |
+| A list of the game's own | `ListView`, `followPointers`, `listPointerPoint` and `forgetPointer`, for a game whose own screens are lists of rows. On `/mount`. |
 
 Every one of them was published in Phase 20, when the switch was rehearsed on a
 copy of the game this package was lifted out of. The rehearsal is what found

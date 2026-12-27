@@ -27,6 +27,7 @@ import { cleanStartPoint } from './start-point.js';
 import { refAsset } from './asset-fit.js';
 import { isVehicleId } from './vehicles.js';
 import { cleanWorldConditions, noConditions } from './world-conditions.js';
+import { BACK_ENTRY } from './support/panel-fields.js';
 import {
     rangePlaces, label, rowValue, rangeEntryText,
     writeRowValue, stepRow, isTypedRow, typedRowValue, rangeNotice, panelRows, coarseStep
@@ -92,7 +93,13 @@ export function isEditorCloseKey(code) {
 export const ELEMENT_ENTRY = 'element';
 export const RANGE_ENTRY   = 'range';
 export const RESTORE_ENTRY = 'restore';
-export const BACK_ENTRY    = 'back';
+
+// The way out is the one row kind that is not this panel's own: every screen
+// drawn from `js/support/panel-fields.js` has a row that closes it, under the
+// same name and the same value. It was declared twice until Phase 20 rehearsed
+// the switch and found that two declarations of one name are a name the entry
+// drops in silence the moment the support layer is published whole.
+export { BACK_ENTRY };
 
 export const EDITOR_RESTORE_ID    = 'restore';
 export const EDITOR_RESTORE_LABEL = 'RESTORE THE PRESET';

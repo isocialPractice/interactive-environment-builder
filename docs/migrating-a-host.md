@@ -49,6 +49,23 @@ package calls a name it renamed, which is almost always a name that was about
 one kind of game - a vehicle that was an aeroplane, a strip that was a runway -
 and never a value a saved world carries.
 
+Three things about reading those two fields are worth knowing before the first
+stage, each of them learnt the hard way:
+
+- **A `remove` row is not permission to delete the path.** Read your own
+  `exports` field first. A path your game publishes cannot go, whatever the row
+  says: it keeps the path and passes the package's names on, the way a
+  `re-export` row does.
+- **A `re-export` row is work even though it looks like none.** It promises that
+  every name the file passes on is a name an entry of the package gives. Check
+  that promise before you start, because a name no entry gives means keeping the
+  code behind it - which is the redundant source the whole switch is for
+  removing.
+- **A renamed property reads like no rename at all.** `renames` keys that carry a
+  dot, such as `field.runways`, are properties of what a call gives back rather
+  than names an import asks for. Nothing fails to resolve: your code reads
+  `undefined`, and a test somewhere says a fresh field has no strips on it.
+
 ## The six stages
 
 ### 1. The package arrives, and nothing uses it yet
@@ -102,6 +119,25 @@ Which entry an import should name is **a reading rather than a decision**: it is
 whichever entry gives every name that import asks for. Work through the imports
 before writing any of them, and a name that no entry of the package gives is a
 fault in the package - open an issue rather than writing around it.
+
+Point the imports at the package and **alias rather than rename**: a game whose
+own word for a strip is a runway goes on saying runway, by importing
+`startingStrip as flightStrip`. Renaming the game's own code is a different
+change wearing this one's clothes, and it is a thousand lines rather than a
+hundred.
+
+Two parts of this stage are easy to leave until the suite finds them:
+
+- **A test file goes with the module it is about.** A test that reads a moved
+  module's own source text cannot wait for the last stage - it fails to load the
+  moment the file goes - and a stage has to end with the suite passing. The port
+  map gives every test file a phase; take the ones whose phase this stage
+  carries, and leave a file whose other half is about the builder until the
+  builder's stage.
+- **An option can be renamed too.** The strip a world is asked for is `strip`
+  where a flight simulator asked for a `runway`. Your own API can go on
+  publishing the old name and pass the value through; the rename is at the one
+  line where it reaches the package.
 
 ### 3. The vehicles, and the format's own name
 
