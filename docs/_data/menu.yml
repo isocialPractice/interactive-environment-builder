@@ -14,6 +14,8 @@
       page: custom-tools.md
     - title: The world file
       page: format.md
+    - title: Switching a game over
+      page: migrating-a-host.md
 - title: Reference
   pages:
     - title: The tools

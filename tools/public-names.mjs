@@ -41,10 +41,63 @@ export const ENTRIES = Object.freeze({
   './environment': 'js/environment/index.js'
 });
 
-/** The five that reach the renderer, which are on `.` and cannot be imported here. */
-export const RENDERER_NAMES = Object.freeze([
-  'BUILDER_MODELS', 'BUILDER_NEEDS', 'createBuilder', 'drawWorld', 'mountBuilder'
+/**
+ * The modules of `.` that reach the renderer, which cannot be imported here.
+ *
+ * The entry carries two stars over these: `js/world-view.js`, which passes on
+ * the nine modules that draw a world, and `js/view/mount.js`, which passes on
+ * the two of the view layer a host draws its own panels and reads its own kept
+ * world with. Phase 20 added both, when rehearsing the switch on a copy of the
+ * host found that the drawing had promised a host it could reach `Terrain`,
+ * `Sky` and the loader and given it no name to reach them by.
+ *
+ * Read off each module's own `export` lines rather than listed by hand, so a
+ * name added to one of them is a name the record is asked for in the same
+ * commit. Every one of them declares its names outright - there is no
+ * `export { ... }` list among them but the mount's own two - which is what
+ * makes reading the text enough; `test/public-names.test.js` holds each name
+ * against the entry's source as well.
+ */
+export const RENDERER_MODULES = Object.freeze([
+  'js/world-view.js',
+  'js/terrain.js',
+  'js/sky.js',
+  'js/weather.js',
+  'js/object-mesh.js',
+  'js/terrain-normals.js',
+  'js/ground-material.js',
+  'js/world-record.js',
+  'js/asset-loader.js',
+  'js/water.js',
+  'js/view/mount.js',
+  'js/view/panel-view.js',
+  'js/view/store.js',
+  'js/view/builder.js'
 ]);
+
+/** Every name a module declares or passes on by name, read off its source. */
+export function namesDeclaredIn(path, root = ROOT) {
+  const source = readFileSync(new URL(path, root), 'utf8');
+  const found = new Set();
+  for (const [, name] of source.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+    found.add(name);
+  }
+  for (const [, listed] of source.matchAll(/^export\s*\{([^}]*)\}\s*from\s*['"][^'"]+['"]/gm)) {
+    for (const part of listed.split(',')) {
+      const name = part.trim().split(/\s+as\s+/).pop().trim();
+      if (/^[A-Za-z_$][\w$]*$/.test(name)) found.add(name);
+    }
+  }
+  return found;
+}
+
+/**
+ * The names on `.` that reach the renderer. `js/view/builder.js` is read for
+ * `createBuilder` and `BUILDER_NEEDS`, which the mount passes on by name.
+ */
+export const RENDERER_NAMES = Object.freeze(
+  [...new Set(RENDERER_MODULES.flatMap((path) => [...namesDeclaredIn(path)]))].sort()
+);
 
 /** What each entry exports now, sorted, with the renderer's five added to `.`. */
 export async function publicNames() {

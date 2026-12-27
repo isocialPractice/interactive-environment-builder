@@ -36,7 +36,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1583` and `fail 0`, and the package's entry says which
+   It reports `pass 1597` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell
@@ -76,6 +76,7 @@ call that draws a world and one that mounts the builder over it.
 | --- | --- |
 | [What a game supplies](host.md) | Everything a game hands the builder: the renderer, its vehicles, its keys, its storage and its own tools. |
 | [Tools of your own](custom-tools.md) | How a game adds a tile the package has never heard of: a list of cards and no code, or handlers handed one context object, and where its own data goes in the world file. |
+| [Switching a game over](migrating-a-host.md) | For a game that already carries these modules inside it: the six commits that take it off its own copy and on to the package, what tells it what to do, and the check that says nothing is left behind. |
 | [The public names](api/index.md) | Everything the package publishes, by the subpath it is on, recorded - because a game writes its own tools out of them. |
 | [The world file](format.md) | What a built world is saved as, how it is read back, what it refuses, and what a game may put its own name on. |
 | [The tools](tools.md) | The fifteen tools the builder ships, the sub-palettes under three of them, everything a canvas answers to, and the art that ships with it. |

@@ -13,7 +13,7 @@ const map = JSON.parse(readFileSync(join(ROOT, 'port-map.json'), 'utf8'));
  * the switch is worked from the port map, and a file it does not know about is
  * a file nobody decided the fate of.
  */
-const RECORDED = ['js', 'css', 'assets/builder'];
+const RECORDED = ['js', 'css', 'host', 'assets/builder'];
 
 const slash = (p) => p.split(sep).join('/');
 

@@ -151,7 +151,18 @@ test('nothing in docs/ ships in the package', () => {
     for (const entry of files) {
         assert.equal(/^docs/.test(entry), false, `${entry} would ship the site`);
     }
-    assert.deepEqual(files, ['js/', 'css/', 'assets/', 'schemas/', 'LICENSE', 'README.md', 'CHANGELOG.md']);
+    assert.deepEqual(files, [
+        'js/',
+        'css/',
+        'host/',
+        'assets/',
+        'schemas/',
+        'worlds/',
+        'port-map.json',
+        'LICENSE',
+        'README.md',
+        'CHANGELOG.md',
+    ]);
 });
 
 // --- The pictures -----------------------------------------------------------------

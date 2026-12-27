@@ -1,0 +1,218 @@
+# Switching a game over to the package
+
+This page is for one kind of reader: somebody whose game already carries these
+modules inside it, because the package was lifted out of a game that did, and
+who wants to depend on the package instead of on its own copy.
+
+A game starting fresh needs none of this. [What a game
+supplies](host.md) is the page for that: one call, four things it cannot make
+up, and nothing to undo.
+
+## Why it is six commits and not one
+
+The switch is about forty modules, a page's worth of markup and styles, a
+hundred and fifty methods lifted out of a game's own main file, and the tests of
+all of it. Done in one commit it is a change nobody can review and nobody can
+undo: a fault found a week later is a fault in a commit that also moved
+everything else.
+
+Done in six it is six changes, each of which leaves the game working, each of
+which is undone on its own, and each of which ends the same way:
+
+> **the whole suite passing, and the page loading in a browser with no error in
+> the console.**
+
+Both, every time. More than half of what moves only exists in a browser - the
+stylesheet's cascade, a real pointer capture, a real canvas, a real renderer and
+the import map itself - so a stage that passes the suite and leaves the palette
+blank has not passed.
+
+## What tells you what to do
+
+Not this page, and not a reading of the diff. **`port-map.json`**, which ships
+with the package: one row for every file, method, markup block, style rule,
+drawing, test and world the package took out of the game it was lifted from, and
+what the game was to do with each original.
+
+| The row says | The game does |
+| --- | --- |
+| `remove` | Deletes its copy. The package carries it now. |
+| `re-export` | Keeps the file, and the file passes the package's names on, so not one of the game's own published names changes. |
+| `rewire` | Keeps the file, and the file calls the package instead of doing the work. |
+| `keep` | Keeps it outright. It is the game's own, and the package has a copy rather than the only copy. |
+| `new` | Nothing. The package wrote it; there is no original. |
+
+Two more fields matter while the switch is being made. `version` is the blob
+hash each thing was taken at, so a file that changed in the game since then is a
+change to carry across rather than a change to lose. `renames` says what the
+package calls a name it renamed, which is almost always a name that was about
+one kind of game - a vehicle that was an aeroplane, a strip that was a runway -
+and never a value a saved world carries.
+
+## The six stages
+
+### 1. The package arrives, and nothing uses it yet
+
+`package.json` names the package as a dependency **at an exact version**; the
+page's import map names the same version; a test of the game's own holds the two
+equal; and git stops looking at `node_modules`.
+
+Nothing imports the package after this commit. That is the point: it is the one
+stage that can be landed and left, and it turns every stage after it into a plain
+edit.
+
+Two things catch people here.
+
+**An import map is not the `exports` field.** In Node a bare
+`@isocialpractice/interactive-environment-builder/environment` resolves through
+the package's `exports`. In a browser it resolves through the import map, which
+knows nothing about `exports`. So a page with no build step needs **one entry
+for each subpath it names**:
+
+```json
+{
+  "imports": {
+    "three": "https://cdn.example.com/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.example.com/npm/three@0.160.0/examples/jsm/",
+    "@isocialpractice/interactive-environment-builder": "https://cdn.example.com/npm/@isocialpractice/interactive-environment-builder@1.0.0/js/index.js",
+    "@isocialpractice/interactive-environment-builder/editor": "https://cdn.example.com/npm/@isocialpractice/interactive-environment-builder@1.0.0/js/entry-parts.js",
+    "@isocialpractice/interactive-environment-builder/environment": "https://cdn.example.com/npm/@isocialpractice/interactive-environment-builder@1.0.0/js/environment/index.js",
+    "@isocialpractice/interactive-environment-builder/drawing": "https://cdn.example.com/npm/@isocialpractice/interactive-environment-builder@1.0.0/js/world-view.js",
+    "@isocialpractice/interactive-environment-builder/mount": "https://cdn.example.com/npm/@isocialpractice/interactive-environment-builder@1.0.0/js/view/mount.js"
+  }
+}
+```
+
+A subpath the map leaves out resolves in the suite and is a 404 on the page,
+which is the worst of both: green tests, blank builder.
+
+**The version is written twice, so a test holds the two equal.** One in
+`package.json`, which is what the suite runs against; one in the import map,
+which is what a browser loads. Nothing else can catch them drifting apart.
+
+### 2. The environment runtime
+
+Every import that reached a moved runtime module reads the package's
+`/environment` entry instead. The game's own API passes the entry on, so the
+names it publishes do not change by one. The files whose names were gathered
+into one of the package's keep a re-export and nothing else. Then the moved
+files are deleted.
+
+Which entry an import should name is **a reading rather than a decision**: it is
+whichever entry gives every name that import asks for. Work through the imports
+before writing any of them, and a name that no entry of the package gives is a
+fault in the package - open an issue rather than writing around it.
+
+### 3. The vehicles, and the format's own name
+
+The game registers its own kinds with the vehicle registry: an id, a name, a
+picture, the footprint each needs and the panel fields each shows. The builder
+asks the registry and never knows what any of them is.
+
+And the format name and file suffix the game writes are passed in, so files it
+has already written still open and files it writes from now on are still its
+own. The reader accepts both its name and the package's.
+
+### 4. The drawing
+
+Whatever drew a built world calls the package's drawing, with the renderer
+supplied by the game, and the moved files are deleted. A game that drives the
+parts rather than the one call - its own ground tiles, its own sky - imports
+them by name from `/drawing`; a game that wants the wiring calls `drawWorld` and
+keeps the handle.
+
+### 5. The builder
+
+The game's main file mounts the builder with one call and passes its seams: the
+storage keys, so what its players saved is still read; the keys the game
+reserves for itself; and its own settings primitives.
+
+A tile the game had of its own - a vehicle, a checkpoint, anything the package
+has never heard of - it makes itself, as [tools of your own](custom-tools.md)
+describes: the package's ready-made definition, or one of the game's, under the
+id, the label, the hint, the key and the mark the tile already had. Declared in
+one small file of the game's own, it is the same tile in the same place on the
+same key.
+
+Then every method the port map marks as moving leaves the main file, the
+builder's markup and styles leave the page, and the editor's own modules are
+deleted.
+
+This is the largest stage, and the one to break into commits of its own if it
+will not go in one.
+
+### 6. What is left over
+
+Each only where the port map says the package carries it now: the tests whose
+subject moved, the drawings, the schema, the starter worlds, and any copy step
+that fed them. The game's docs say where the builder lives now. The tests that
+stay are the game's side of the seam, and they are worth keeping: they say what
+the game asks of the package, which is the thing a version of the package can
+break.
+
+## The check that says it is finished
+
+The switch is not finished by reading the diff. Six things are easy to
+half-finish and none of them stops the game loading:
+
+1. a file deleted in one commit and still imported in another;
+2. a file that should pass the package's names on and still writes them itself;
+3. a method lifted out and left behind in a second copy;
+4. an import that still reaches a removed module;
+5. a panel's id still styled by a page that no longer makes it;
+6. an import map and a `package.json` naming two different versions.
+
+So the package ships the reading:
+
+```shell
+node node_modules/@isocialpractice/interactive-environment-builder/host/check-host.mjs .
+```
+
+It reads `port-map.json`, reports every leftover it finds with the path it is
+at, and exits non-zero when it found any. It only reads.
+
+Better than running it by hand is keeping it, which is the one test worth adding
+before the switch rather than after:
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { checkHost, report } from '@isocialpractice/interactive-environment-builder/check-host';
+
+const ROOT = new URL('../', import.meta.url);
+
+test('no copy of the builder is left in this repository', () => {
+    const found = checkHost(ROOT.pathname);
+    assert.deepEqual(found.leftovers, [], report(found));
+});
+```
+
+A copy cannot come back unnoticed after that, which is what the switch was for.
+
+## What must be the same before and after
+
+Each of these is a reading taken before the first stage and again after each
+one, and compared rather than looked at. A suite says the game still works; only
+these say it still does **the same thing**.
+
+| Reading | Why it is this one |
+| --- | --- |
+| Every name the game's own `exports` give, entry by entry | Its published API is the one thing the switch may not change by a single name. |
+| Every world it ships, read with its own reader and its ground hashed | A writer that drifted from its reader is a hash that moved, rather than a bug found later in somebody's saved world. |
+| What a browser stored before, read after: the settings, the folded palette, a kept draft | Under the game's own keys, which is what the storage seam is for. |
+| A world saved before opening after, and one saved after opening before | Both directions. One of them passing is not the format holding. |
+| Every camera press | The package ships the game's own table as a default, so nothing a player learned should move. |
+| The palette: the same tiles in the same order on the same keys | Including a tile the game makes itself, and a key a player moved for it. |
+| The page in a browser, before and after | The game starts, the builder opens on its key, a tool draws, an undo undoes, the world saves, leaving the builder returns to the game, and the console is clean. |
+
+## Make the whole switch on a copy first
+
+Clone the game into a scratch folder, pack the package with `npm pack`, install
+it into the clone from the file, and make all six stages there. Nothing comes
+from a registry and nothing touches the game.
+
+It costs an afternoon and it buys two things. A fault in the package is found
+while the package can still be mended, rather than after a version of it is
+published and a game is depending on it. And the diff of each stage, taken off
+the copy, is the patch the real switch applies - so the real switch is six
+patches and six checks rather than six pieces of reasoning done twice.

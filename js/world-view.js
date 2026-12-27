@@ -207,3 +207,31 @@ function seaLevelled(world = {}, conditions = null) {
     if (world?.elements == null) return world ?? {};
     return { ...world, elements: withSeaLevel(world.elements, conditions) };
 }
+
+/*
+ * And the three the wiring is made of, with the four modules under them, each
+ * still a host's own to reach.
+ *
+ * The doc at the head of this file has said since Phase 13 that a host may use
+ * whichever of them it wants and never call `drawWorld`. Until Phase 20
+ * rehearsed the switch on a copy of the host this package was lifted out of,
+ * that was only true of a host reading a path into the package's insides: no
+ * entry gave the names, so the one thing the drawing promised a host could do
+ * was the one thing it could not. A game that lays ground tiles under whatever
+ * it moves, draws a sky of its own and reads its own models needs `Terrain`,
+ * `Sky` and the loader by name, and so does its published API.
+ *
+ * Re-exported whole, each of them, for the reason `js/entry-parts.js` gives:
+ * they are the drawing rather than a chosen face of it. `test/drawing.test.js`
+ * holds every name here against the module it came from, so a star that drops
+ * one says so.
+ */
+export * from './terrain.js';
+export * from './sky.js';
+export * from './weather.js';
+export * from './object-mesh.js';
+export * from './terrain-normals.js';
+export * from './ground-material.js';
+export * from './world-record.js';
+export * from './asset-loader.js';
+export * from './water.js';

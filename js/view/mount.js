@@ -45,3 +45,23 @@ export function mountBuilder(options = {}) {
 }
 
 export { createBuilder, BUILDER_NEEDS } from './builder.js';
+
+/*
+ * And the two of the layer a host draws its *own* screen with.
+ *
+ * `js/view/panel-view.js` is the row builder every panel that edits declared
+ * ranges is drawn from, and `js/view/store.js` is the browser's own storage for
+ * a kept world and a kept model library. Both were the host's before this
+ * package took them, and both are still read by a host outside the builder: its
+ * settings, its pause menu and its modes are its own panels, drawn with the
+ * same rows, and what it kept under its own keys is read back with the same
+ * store.
+ *
+ * Phase 20 found them reachable from no entry while the port map said the host
+ * deletes its copies - which between them say a host's own panels stop being
+ * drawable the day it switches. They are here, on the view layer's own entry,
+ * because that is what this file is: a host that wants the mount and nothing
+ * else imports `mountBuilder` and reads none of them.
+ */
+export * from './panel-view.js';
+export * from './store.js';

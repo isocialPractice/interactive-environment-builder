@@ -121,8 +121,8 @@ test('the runtime entry carries every name of every module it re-exports', async
     'environment/elements.js', 'environment/footprints.js', 'environment/footprinted.js',
     'environment/erase.js', 'environment/sculpt.js', 'environment/presets.js',
     'objects.js', 'templates.js', 'prefabs.js', 'roads.js', 'shapes.js', 'outliner.js',
-    'start-point.js', 'asset-fit.js', 'world-conditions.js', 'environment-file.js',
-    'starter-worlds.js',
+    'start-point.js', 'vehicles.js', 'asset-fit.js', 'world-conditions.js', 'host-data.js',
+    'environment-file.js', 'starter-worlds.js', 'loaded-world.js',
   ];
   for (const path of re_exported) {
     const module = await import(`../js/${path}`);
@@ -255,11 +255,13 @@ test('a row that does something is one declaration, published from both screens'
  * And the entry itself, read as text, because it is the one module of the two
  * that nothing here can load.
  *
- * It is three lines over `js/entry-parts.js`: the star that carries every name
- * above, and the five that reach the renderer. The failure this holds against
- * is the quiet one - a name added to the entry's renderer half that nothing
- * says is there, or the star dropped so that a host importing the package gets
- * the drawing and none of the editor.
+ * It is five lines over `js/entry-parts.js`: the star that carries every name
+ * above, the five names that reach the renderer, and - from Phase 20 - a star
+ * over each of the two modules those five come from, which is what carries the
+ * sixty parts under them. The failure this holds against is the quiet one - a
+ * name added to the entry's renderer half that nothing says is there, or the
+ * star dropped so that a host importing the package gets the drawing and none
+ * of the editor.
  */
 test('the entry is its parts, the drawing and the mount, and nothing else', () => {
   const entry = read('js/index.js');
@@ -271,6 +273,8 @@ test('the entry is its parts, the drawing and the mount, and nothing else', () =
     "export * from './entry-parts.js';",
     "export { drawWorld } from './world-view.js';",
     "export { mountBuilder, createBuilder, BUILDER_NEEDS, BUILDER_MODELS } from './view/mount.js';",
+    "export * from './world-view.js';",
+    "export * from './view/mount.js';",
   ], 'the entry is its parts and the two modules that name the renderer');
 
   // Each of the five is declared by the module the entry takes it from. Read
@@ -294,5 +298,64 @@ test('the entry is its parts, the drawing and the mount, and nothing else', () =
   // named re-export would refuse at the import rather than drop in silence.
   for (const name of ['drawWorld', 'mountBuilder', 'createBuilder', 'BUILDER_NEEDS', 'BUILDER_MODELS']) {
     assert.equal(name in builder, false, `${name} is on the entry's renderer half alone`);
+  }
+});
+
+/**
+ * And nor is any of the sixty parts the two stars carry, which is the one thing
+ * a star cannot say for itself. A module of the drawing or of the view layer
+ * that came to declare a name `js/entry-parts.js` already carries would have
+ * that name quietly dropped from the entry, and a host importing the package
+ * would get the editor's binding where it asked for the drawing's.
+ *
+ * Read as text, as the entry is, because these are the modules `npm test`
+ * cannot load: the names are taken from each module's own `export` lines.
+ */
+test('no part the two stars carry is a name the editor already carries', () => {
+  const starred = [
+    'js/terrain.js', 'js/sky.js', 'js/weather.js', 'js/object-mesh.js', 'js/terrain-normals.js',
+    'js/ground-material.js', 'js/world-record.js', 'js/asset-loader.js', 'js/water.js',
+    'js/view/panel-view.js', 'js/view/store.js',
+  ];
+  const declared = new Map();
+  const clashes = [];
+  for (const path of starred) {
+    const source = read(path);
+    const declares = /^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm;
+    for (const [, name] of source.matchAll(declares)) {
+      if (declared.has(name)) clashes.push(`${name}: ${declared.get(name)} and ${path}`);
+      else declared.set(name, path);
+      if (name in builder) clashes.push(`${name}: ${path} and js/entry-parts.js`);
+    }
+  }
+  assert.deepEqual(clashes, [], `two modules declare one name, so the entry drops it: ${clashes.join('; ')}`);
+  assert.ok(declared.size > 30, `and the stars carry something: ${declared.size} names`);
+});
+
+/**
+ * The reason the two stars are there at all, which is the fault Phase 20 found
+ * by rehearsing the switch on a copy of the host this package was lifted out
+ * of: the drawing has said since Phase 13 that each of its three is a host's own
+ * to reach and that a host with a scene full of its own uses whichever it wants,
+ * and no entry gave a host the names. A game whose flight lays ground tiles
+ * under an aeroplane needs `Terrain`; one that draws its own sky needs `Sky`;
+ * one that reads its own models needs the loader; and a game that draws its own
+ * settings panel needs the rows it always drew them with.
+ */
+test('the parts a host was told it could reach are reachable', () => {
+  const entry = read('js/index.js');
+  for (const path of ['./world-view.js', './view/mount.js']) {
+    assert.ok(entry.includes(`export * from '${path}';`), `the entry stars ${path}`);
+  }
+  const drawing = read('js/world-view.js');
+  for (const path of [
+    './terrain.js', './sky.js', './weather.js', './object-mesh.js', './terrain-normals.js',
+    './ground-material.js', './world-record.js', './asset-loader.js', './water.js',
+  ]) {
+    assert.ok(drawing.includes(`export * from '${path}';`), `the drawing passes on ${path}`);
+  }
+  const mount = read('js/view/mount.js');
+  for (const path of ['./panel-view.js', './store.js']) {
+    assert.ok(mount.includes(`export * from '${path}';`), `the mount passes on ${path}`);
   }
 });

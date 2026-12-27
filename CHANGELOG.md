@@ -441,6 +441,20 @@ file. The format is based on
   the three explore wants and the six a game's own tools want - and the
   package's own two debts: the largest module divided along what it does, and
   the cases the port deferred to a module that has since arrived.
+- The check that says a game has finished switching over: given a game's folder
+  it reads the record of what this package took out of it and reports every
+  leftover, each with the path it is at - a file that should be gone and is
+  still there, a file that should pass the package's names on and still writes
+  them itself, a method the package carries now still a method of the game's
+  own, an import still reaching a removed module, a panel's id still made or
+  styled in a page that no longer has one, and an import map and a manifest
+  naming two different versions. It only reads, and a folder that never carried
+  the builder comes back clean, so a game can keep it in its own suite for good
+  and a copy can never come back unnoticed.
+- A page for a game that already carries these modules inside it: the six
+  commits that take it off its own copy and on to the package, what tells it
+  what to do at each one, the readings that say it still does the same thing
+  afterwards, and why the whole switch is worth making on a clone first.
 
 ### Changed
 
@@ -449,6 +463,28 @@ file. The format is based on
   ground rather than as a shape on a stripe.
 
 ### Fixed
+
+- The parts of the drawing a game was told it could use. The module that wires
+  them has said from the day it was written that each of its three is a game's
+  own to reach and that a game with a scene full of its own uses whichever it
+  wants - and no entry gave a game a name to reach any of them by, so the one
+  thing the drawing promised was the one thing it could not do. The ground, the
+  sky, the weather and the six modules under them are published now.
+- The two of the view layer a game draws its *own* screen with: the rows every
+  panel that edits a declared range is drawn from, and the store a kept world
+  and a kept model library are read back through. Both were a game's own before
+  this package took them and both are still read by a game outside the builder,
+  so a game that switched over lost its own settings panel and its own kept
+  world on the same day.
+- The world a game keeps in the browser under a key of its own, which the
+  runtime entry left out - the one module of that layer it did not carry. A
+  game could read its kept world back on the day before it switched and not on
+  the day after.
+- The reading that holds a drawing's white tile to the artwork's square, carried
+  across from the code this package was lifted out of: where in the drawing the
+  tile sits is asked of the rect's own group rather than of the whole source,
+  which is what lets all twenty-eight answer it, and a tile written last in its
+  group is refused as well as one written after the figure.
 
 - The control reference drew over the last two tiles of the column. The builder
   writes where the column ends for the list to stop short of, and it wrote it

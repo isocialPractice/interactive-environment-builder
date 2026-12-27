@@ -148,10 +148,11 @@ its context survives being archived.
       categories, with the page being read marked and its own level-2 sections
       listed under it, and a bar with one button under 768 pixels wide. The new
       page, Explore, should be live with its eight controls. The home page
-      should read `pass 1583`, list eight pages rather than seven, and carry the
-      wide picture of the builder at the top; the tools page should carry the
-      labelled diagram of the screen, the picker and the panel; and Tools of
-      your own should carry the picture of a game's own tool with no
+      should read `pass 1597`, list nine pages rather than seven - the ninth,
+      Switching a game over, added the night the switch was rehearsed - and
+      carry the wide picture of the builder at the top; the tools page should
+      carry the labelled diagram of the screen, the picker and the panel; and
+      Tools of your own should carry the picture of a game's own tool with no
       `[object Object]` on its dock. A link to any page should preview
       `images/social-preview.png`. And the demo should answer with the EXPLORE
       button at the top of the screen, the eight lines of explore's controls
@@ -167,11 +168,13 @@ its context survives being archived.
 
 ## The Builder
 
-The package's own shape, and the two debts the port left behind it. Neither is
-a feature: one is a module that was copied whole on purpose and now wants
-dividing, and the other is the cases the port deferred to a module that has
-since arrived. Both are this repository's work rather than the port's, and
-both were written down the night the roadmap was.
+The package's own shape, and the debts the port left behind it. None is a
+feature: one is a module that was copied whole on purpose and now wants
+dividing, one is the cases the port deferred to a module that has since arrived,
+and one is a browser check that answers differently on two runs of the same
+code. All are this repository's work rather than the port's; the first two were
+written down the night the roadmap was and the third the night the switch was
+rehearsed.
 
 Next version: minor.
 
@@ -209,6 +212,22 @@ Next version: minor.
   - **Done when**: each case is written, or its note is rewritten to say which
     side of `docs/host.md` owns it and why a package cannot hold it, and no
     note anywhere in `test/` names a phase of the port in the future tense.
+
+- [ ] **Steady `the keys move the camera` in the browser check**: it fails on
+  about one run in three of `node tools/view-check.mjs` with the same code, and
+  passes on the other two; every other one of the seventy-four checks passes
+  every time
+  - **What was seen**: four runs on 12-27-26, one after another, with nothing
+    changed between them: fail, pass, pass, and one more pass. The failing run
+    reported `the keys move the camera: false is not true` and nothing else, so
+    it is that one check and not the page.
+  - **Why it is probably the check**: the presses are dispatched on a schedule
+    of the page's own while the browser runs its clock forward as fast as it
+    can, so a press can land before the frame that would have moved the camera
+    by it. The four pointer gestures in the same run moved every time, and they
+    are read after a frame rather than after a press.
+  - **Done when**: ten runs in a row pass, and the check reads the camera after
+    the frame that answered the press rather than after the press.
 
 ## Sculpt Environment
 

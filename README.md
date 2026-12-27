@@ -46,7 +46,7 @@ back, with the renderer supplied by the game.
    npm test
    ```
 
-   It reports `pass 1583` and `fail 0`, and the package's entry says which
+   It reports `pass 1597` and `fail 0`, and the package's entry says which
    version it is:
 
    ```shell

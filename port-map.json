@@ -7,7 +7,10 @@
     "repository": "pilot-matter",
     "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
     "readOn": "12-26-26",
-    "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since."
+    "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
+    "checkedAt": "032d780de019ad401c51358440a191f1888c8d30",
+    "checkedOn": "12-27-26",
+    "checkedNote": "Phase 20's first step: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. One had moved - test/build-art.test.js - and its change was carried into this repository's copy before its version was raised here. A later turn repeats the reading from this commit."
   },
   "kinds": {
     "module": "A whole file of source.",
@@ -33,7 +36,7 @@
     "to": "Where it is now, as a path in this repository - with the names it brought appended after a `#` where the row is one part of a file that several rows land in, as `from` carries a part for a method or a block. The path before the `#` is the file: that is what says the file is recorded, and what is checked to be there.",
     "kind": "One of `kinds`.",
     "phase": "The phase that brought it.",
-    "version": "The version it was copied at: the blob hash `git rev-parse HEAD:<path>` gives, or for a method a hash of its text. Null for a file written new here.",
+    "version": "The version it was copied at: the blob hash `git rev-parse HEAD:<path>` gives, or for a method the sha1 of its own run of lines, from its signature through the line before the next method's signature - which `methodRuns` in `host/check-host.mjs` is, so the two readings the switch makes of a method hash it the same way. Null for a file written new here.",
     "disposition": "One of `dispositions`: what the simulator does with its original at the switch.",
     "note": "Optional. Anything the switch needs that the other fields do not say."
   },
@@ -700,7 +703,7 @@
       "to": "test/build-art.test.js",
       "kind": "test",
       "phase": 9,
-      "version": "84e08c13a95b0477f1959bef8a056079766aaa73",
+      "version": "a610f6b25d345535600d71fcb432e5ac79a66944",
       "disposition": "remove",
       "note": "Written against the list rather than against the drawings, which arrive in Phase 15: every address the package names is one that phase is listed to bring, and every file on the list but the picker's six thumbnails is named. The source's other eight cases ask git what it tracks and read each drawing's own square, and come back with the files."
     },
@@ -3620,6 +3623,42 @@
       "version": "86a67515870f02a042c4c27cc33d44a8500e0eb6",
       "disposition": "keep",
       "note": "The ten items in the simulator's `## Complete`, copied rather than moved so the record travels with the code and stays where it was earned as well: the five region sculpt tools, and the five palette tile drawing items whose artwork and whose `assertTheTile` reading are both in this package. Each carries its own `From:` line as it was archived with, and a nested `**Ported**` line saying it was copied. They land in this repository's `## Complete`, which is the shape mcp-todo reads."
+    },
+    {
+      "from": null,
+      "to": "host/check-host.mjs",
+      "kind": "module",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "What is left of the builder in a host that used to carry it, read from this file and nothing else. Six readings: a `remove` file still there, a `re-export` file holding more than the names it passes on, a moved method still a method of the host's own main.js, an import still reaching a removed module, a builder panel's id still made or styled in the host's page, and an import map and a package.json naming two versions. Node's alone, exported as `./check-host`, and it only reads. A folder that never carried the builder comes back clean."
+    },
+    {
+      "from": null,
+      "to": "test/check-host.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "The check read both ways, against the two fixtures below, and the readings the six rest on: the method hash, the import map and the version in an address."
+    },
+    {
+      "from": null,
+      "to": "test/fixtures/host-trees.js",
+      "kind": "test",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "Two games, on either side of the switch, as the text of their files: `before` holding one of each of the six things the check looks for, `after` holding none. Text rather than files because Node reads every `.js` under a folder named `test` as a test file, and a game written after the switch imports the package by its name. They stand in for the copy of the simulator the switch was rehearsed on, as cloned and after the sixth stage, which was deleted when the rehearsal ended."
+    },
+    {
+      "from": null,
+      "to": "docs/migrating-a-host.md",
+      "kind": "module",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "The switch in general terms, for any game that carried these files: the six stages, what each one moves, what ends it, and the check that says nothing is left. The runbook for the one host this package was lifted out of is written beside the plan rather than here."
     }
   ],
   "renames": {

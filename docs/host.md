@@ -311,6 +311,42 @@ written here because it is the first thing such a game has to do, and because
 the alternative - keeping a copy of the package inside the game - is the one
 answer this port exists to remove.
 
+**One entry for each subpath, and not one for the package.** An import map is
+not the `exports` field. In Node a bare
+`@isocialpractice/interactive-environment-builder/environment` resolves through
+`exports`; in a browser it resolves through the import map, which knows nothing
+about `exports`. A page with no build step therefore writes a line for the entry
+and a line for every subpath it names - `/editor`, `/environment`, `/drawing`,
+`/mount` - each at the same version. A subpath the map leaves out resolves in
+the suite and is a 404 on the page: green tests, blank builder. The whole map is
+written out in [switching a game over](migrating-a-host.md).
+
+**And the stylesheet is a `<link>`, not an import.** `./css/builder.css` is on
+the `exports` field for a game that bundles, and a page with no build step
+links it from the same address at the same version. A game that serves the
+package from a CDN passes `art` at the mount as well, so the marks are read from
+beside the modules rather than from beside its own page.
+
+## Using the parts rather than the one call
+
+Three of the calls above are a wiring of smaller pieces, and a game that
+already has its own wiring reaches the pieces instead. All of them are on the
+package's own entry, and on the subpath the wiring is on:
+
+| Instead of | A game may import |
+| --- | --- |
+| `drawWorld` | `Terrain` - the ground and the tile grid it is laid on; `Sky` - the colour of the hour and the sun walking it; `Weather` - the deck, the rain and the strikes; and the modules under them: the object mesh, the normals, the ground colour, the world record, the model loader and the water. On `/drawing`. |
+| `mountBuilder` | `PanelView` and the rows every panel that edits declared ranges is drawn from, and the store a kept world and a kept model library are read back through. A game's own settings panel is drawn with the same rows the builder's is. On `/mount`. |
+| The runtime entry's readers | `readLoadedWorld` and `writeLoadedWorld`, for the world a game keeps in the browser under a key of its own. On `/environment`. |
+
+Every one of them was published in Phase 20, when the switch was rehearsed on a
+copy of the game this package was lifted out of. The rehearsal is what found
+them: the drawing had said since Phase 13 that each of its three was a game's
+own to reach, the port map said a game deletes its copies of them, and no entry
+gave a game the names to reach them by. A game that lays ground tiles under
+whatever it moves, draws a sky of its own, reads its own models or draws its own
+settings panel needs them by name, and so does its published API.
+
 ## What the package never asks for
 
 - **A flight model, a vehicle physics, or a controller.** The builder places

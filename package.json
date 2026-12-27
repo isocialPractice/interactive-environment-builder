@@ -13,6 +13,7 @@
     "./environment": "./js/environment/index.js",
     "./drawing": "./js/world-view.js",
     "./mount": "./js/view/mount.js",
+    "./check-host": "./host/check-host.mjs",
     "./css/builder.css": "./css/builder.css",
     "./schemas/environment.schema.json": "./schemas/environment.schema.json"
   },
@@ -27,8 +28,11 @@
   "files": [
     "js/",
     "css/",
+    "host/",
     "assets/",
     "schemas/",
+    "worlds/",
+    "port-map.json",
     "LICENSE",
     "README.md",
     "CHANGELOG.md"

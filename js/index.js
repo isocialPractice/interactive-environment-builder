@@ -42,3 +42,22 @@ export * from './entry-parts.js';
 // first call that finds one missing.
 export { drawWorld } from './world-view.js';
 export { mountBuilder, createBuilder, BUILDER_NEEDS, BUILDER_MODELS } from './view/mount.js';
+
+// And the parts under those five, starred rather than named because there are
+// sixty of them and because each of the two files below republishes a set of
+// whole modules rather than a chosen face of them: the ground, the sky, the
+// weather, the object mesh, the normals, the ground colour, the world record,
+// the model loader and the water, and the two of the view layer a host draws its
+// own panels and reads its own kept world with.
+//
+// A star does drop a name two modules both declare, and drops it in silence,
+// which is why the five above are named. Nothing is dropped here - no name of
+// those eleven modules is a name `js/entry-parts.js` carries, and none of them
+// shares one with another - and `test/entry.test.js` and `test/drawing.test.js`
+// are what hold that true rather than this comment.
+//
+// Phase 20 added them: the drawing has said since Phase 13 that each of its
+// three is a host's own to reach, and until the switch was rehearsed on a copy
+// of the host, no entry gave a host the names to reach them with.
+export * from './world-view.js';
+export * from './view/mount.js';

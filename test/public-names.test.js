@@ -20,7 +20,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { publicNames, recordedNames, RENDERER_NAMES, ENTRIES, RECORD } from '../tools/public-names.mjs';
+import {
+    ENTRIES,
+    RECORD,
+    RENDERER_MODULES,
+    RENDERER_NAMES,
+    namesDeclaredIn,
+    publicNames,
+    recordedNames,
+} from '../tools/public-names.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -50,15 +58,30 @@ test('the record counts what it holds, and the counts are not a rounding of them
     }
 });
 
-test('the five that reach the renderer are on the entry and named in the record', async () => {
-    // They cannot be imported where `three` is not installed, which is why the
-    // record names them rather than reading them - see `tools/public-names.mjs`.
+test('what reaches the renderer is on the entry and named in the record', async () => {
+    // None of it can be imported where `three` is not installed, which is why
+    // the record reads it off the source - see `tools/public-names.mjs`.
+    //
+    // Five of them the entry names: the drawing's one call and the mount's
+    // four. The rest arrive under two stars, and what holds each of those is
+    // the module it is declared in: a name the record carries and no module
+    // declares is a name nothing publishes.
     const entry = read('js/index.js');
-    for (const name of RENDERER_NAMES) {
-        assert.ok(entry.includes(name), `js/index.js does not export ${name}`);
+    for (const name of ['drawWorld', 'mountBuilder', 'createBuilder', 'BUILDER_NEEDS', 'BUILDER_MODELS']) {
+        assert.ok(entry.includes(name), `js/index.js does not name ${name}`);
     }
+    for (const path of ['./world-view.js', './view/mount.js']) {
+        assert.ok(entry.includes(`export * from '${path}';`), `js/index.js does not star ${path}`);
+    }
+
+    const declared = new Set(RENDERER_MODULES.flatMap((path) => [...namesDeclaredIn(path)]));
+    for (const name of RENDERER_NAMES) {
+        assert.ok(declared.has(name), `${name} is recorded and declared by no module of the renderer's half`);
+    }
+
     const recorded = recordedNames()['.'];
     for (const name of RENDERER_NAMES) assert.ok(recorded.includes(name), `the record is missing ${name}`);
+    assert.ok(RENDERER_NAMES.length > 60, `and there are more than the five there were: ${RENDERER_NAMES.length}`);
 });
 
 test('every name a tool of a game\'s own is made of is on the package\'s own entry', async () => {

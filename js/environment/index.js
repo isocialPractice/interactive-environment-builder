@@ -70,3 +70,14 @@ export * from '../world-conditions.js';
 export * from '../host-data.js';
 export * from '../environment-file.js';
 export * from '../starter-worlds.js';
+
+// And the world a host kept in the browser's own storage under a key of its own,
+// read back and written again. It is the runtime's and not the editor's: a game
+// that only reads worlds still has one to put back on the next visit, and the
+// key it is kept under is the game's to pass.
+//
+// Added in Phase 20, which found it published by no entry at all while the port
+// map said the host deletes its copy - so a host that kept a world could read it
+// back on the day before the switch and not on the day after. It was the one
+// module of this layer the entry left out.
+export * from '../loaded-world.js';
