@@ -135,7 +135,7 @@ whatever this game's players travel in".
 #### Registering them
 
 ```js
-import { vehicleRegistry } from '@isocialpractice/interactive-environment-builder/environment';
+import { vehicleRegistry } from '@isocialpractice/interactive-environment-builder';
 
 const vehicles = vehicleRegistry([
   {
@@ -216,9 +216,47 @@ what it is travelled in.
 | The format name | The name written into a world file's `format`, as the `format` option of `environmentDocument`. Defaults to the package's own. The whole of the file is on [the world file](format.md). | Done - `ENVIRONMENT_FORMAT` |
 | The file suffix | The suffix a saved world is offered under, as the `suffix` option of `environmentFileName`. Defaults to the package's own. | Done - `ENVIRONMENT_FILE_SUFFIX` |
 | The names it reads back | The package reads its own name and the simulator's older one, so no world already saved is refused. A game may add names of its own, as the `formats` option of `readEnvironmentDocument`. | Done - `READABLE_FORMATS`, `readsFormat` |
-| What the save dialogue calls it | The description the browser's own save dialogue shows beside the file type. Defaults to a name that is no game's. | Done - `saveEnvironmentText({ description })` |
+| What the save dialogue calls it | The description the browser's own save dialogue shows beside the file type. Defaults to a name that is no game's. | Done - `saveEnvironmentText({ description })`, `environmentFileTypes(description)` |
 | The vehicle a world names | The world file's `plane` field is carried as an id the game's own, and the game says whether it has one by that name. The reader holds it to being an id, or to naming a model the file carries, and does not refuse a world naming a kind this game has not got - see [Vehicles](#vehicles). | Done - `isVehicleId`, `vehicleKnown` |
 | A game's own data | By D10 the file has one optional `host` part, on a world and on a placed thing, where a game keeps what its own tools make, filed under a name it chose. A builder that does not know the name keeps the data and writes it back untouched, and nothing in it is ever run. A file holding none is written exactly as before the field existed; one holding some is written as version 2, so an older reader says it was saved by a newer version rather than calling it broken. See [tools of your own](custom-tools.md#where-your-own-data-goes). | Done - `HOST_FIELD`, `hostDataOf`, `withHostData`, `hostPlacements`, `worldVersion`, `isHostValue`, and on the runtime entry as well |
+
+#### Bind them once, in one file
+
+Every row above is an option on a call, and those calls are made from all over a
+game. A call that forgot one writes a world under a name nothing of the game's
+reads, and nothing says so until somebody opens the file. So declare the four in
+one module and bind them there, and let the rest of the game go on calling what
+it always called:
+
+```js
+import {
+  environmentDocument as writeDocument,
+  readEnvironmentDocument as readDocument,
+  environmentFileName as nameFileAs
+} from '@isocialpractice/interactive-environment-builder/environment';
+
+/** What a world file of this game says it is, and what its files are named. */
+export const ENVIRONMENT_FORMAT = 'demo-game.environment';
+export const ENVIRONMENT_FILE_SUFFIX = '.demo-game.json';
+
+/** Its own name and no other, which is what it refused before it had a package. */
+const READ_FORMATS = Object.freeze([ENVIRONMENT_FORMAT]);
+
+export const environmentDocument = (world, options = {}) =>
+  writeDocument(world, { format: ENVIRONMENT_FORMAT, ...options });
+
+export const readEnvironmentDocument = (text, options = {}) =>
+  readDocument(text, { formats: READ_FORMATS, ...options });
+
+export const environmentFileName = (name, options = {}) =>
+  nameFileAs(name, { suffix: ENVIRONMENT_FILE_SUFFIX, ...options });
+```
+
+An option a caller passes wins over the one bound here, so a call that wants
+another name still has one. A game porting the builder out of itself already has
+such a file - the one that published those names - and
+[migrating a host](migrating-a-host.md) is where that is `rewire` rather than
+`re-export`.
 
 ### The world
 

@@ -8,9 +8,9 @@
     "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
     "readOn": "12-26-26",
     "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
-    "checkedAt": "032d780de019ad401c51358440a191f1888c8d30",
-    "checkedOn": "12-27-26",
-    "checkedNote": "Phase 20's first step: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. One had moved - test/build-art.test.js - and its change was carried into this repository's copy before its version was raised here. A later turn repeats the reading from this commit."
+    "checkedAt": "a2df0aba65d0b19337c5e102f6ba8da0036c338b",
+    "checkedOn": "12-28-26",
+    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; read again here on 12-28-26, where the same row had moved again - test/build-art.test.js, with the reading that holds a drawing to painting nothing outside a group before the tile's own group opens, which closes the one direction the group ordering left open. Both changes were carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
   },
   "kinds": {
     "module": "A whole file of source.",
@@ -272,8 +272,8 @@
       "kind": "module",
       "phase": 5,
       "version": "ad2982dda45ec56a91c593ca8f650bda933bdf26",
-      "disposition": "re-export",
-      "note": "The format: the document a built world is written as, and the reading that refuses a file which is not a world. D3 moved its `ENVIRONMENT_FORMAT` and `ENVIRONMENT_FILE_SUFFIX` into js/support/format.js, where both entries can reach them, so the host's own file re-exports those two from the package under the names it had and goes on writing its own name through the writer's `format` option. Its `CONDITION_FIELDS` was the condition list read off js/world-conditions.js and is a reader option until that module arrives in Phase 7; the host keeps the export by re-exporting its own list."
+      "disposition": "rewire",
+      "note": "The format: the document a built world is written as, and the reading that refuses a file which is not a world. Both are the package's; what is the host's own is the name it writes. D3 moved `ENVIRONMENT_FORMAT` and `ENVIRONMENT_FILE_SUFFIX` into js/support/format.js, where both entries can reach them, and the host declares its own two here and binds them to the three calls that take them - `environmentDocument`'s `format`, `readEnvironmentDocument`'s `formats` and `environmentFileName`'s `suffix` - passing its other fifteen names on unchanged. **Read `rewire` and not `re-export` since Phase 20**, which found by rehearsing the switch that a pass-through cannot carry a value that is the host's own: a file that passed all twenty on would have the host writing `interactive-environment` into its worlds, refusing the one it ships, and handing every game that reads its published API a writer under another name. Its `CONDITION_FIELDS` was the condition list read off js/world-conditions.js and is the package's own list from Phase 7, so that one is passed on."
     },
     {
       "from": "js/environment-io.js",
@@ -281,8 +281,8 @@
       "kind": "module",
       "phase": 5,
       "version": "1d107917fcc9ac10653134c8d35417abc73e5c35",
-      "disposition": "re-export",
-      "note": "The browser's own save and open pickers. The view layer, not the runtime's, so it is carried by the builder's entry and not by the runtime entry. What the save dialogue calls the file became a host option, defaulting to a name that is no game's."
+      "disposition": "rewire",
+      "note": "The browser's own save and open pickers. The view layer, not the runtime's, so it is carried by the builder's entry and not by the runtime entry. What the save dialogue calls the file became a host option, defaulting to a name that is no game's, and the host binds its own to `ENVIRONMENT_FILE_TYPES` and to `saveEnvironmentText` here. **Read `rewire` and not `re-export` since Phase 20**, for the reason the file row above gives: the description is a value the host wrote, and a pass-through cannot carry one."
     },
     {
       "from": "schemas/environment.schema.json",
@@ -291,7 +291,7 @@
       "phase": 5,
       "version": "ff76d5febb9dd60971d876e91c33dfa397ef1062",
       "disposition": "rewire",
-      "note": "Retitled and redescribed for the package, with its `$id` pointing at the package's own site and `format` widened from one name to every name the reader accepts. The host keeps a schema of its own, naming the format it writes, and points its `$id` at this one. The two value lists that named a specific aeroplane - the vehicle field and an asset's `fliesLike` - are an opaque host id here; Phase 8's registry says what an id may be."
+      "note": "Retitled and redescribed for the package, with its `$id` pointing at the package's own site and `format` widened from one name to every name the reader accepts. The host keeps a schema of its own, naming the format it writes and one of its own vehicles, with a `$comment` pointing at this one. Phase 20 settled what it takes from here: the second version the format gained, and the part a game's own tool keeps what it makes in, both of which a game reading the host's published API can write through it. The two value lists that named a specific aeroplane - the vehicle field and an asset's `fliesLike` - are an opaque host id here; Phase 8's registry says what an id may be."
     },
     {
       "from": "test/environment-file.test.js",
@@ -582,6 +582,24 @@
       "note": "Nineteen of the source's forty cases. Eight wait for build mode, the panel and the tools. Thirteen drive the host's own settings screen and stay with it; the one half of those that is this package's is in `test/start-point.test.js`."
     },
     {
+      "from": "test/assets.test.js",
+      "to": "test/asset-fit.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "14105dd10847d8248bc96b024acb4c487ff81c07",
+      "disposition": "remove",
+      "note": "Twenty of the source's twenty-three cases - the formats and the names, the size and the fit, placing one, what a file carries it as, and what a glTF may name outside itself - with the three names the package renamed under the names it gave them and the three vehicle readings handed a registry where they read a table of five aeroplanes. Two cases of the package's own beside them: which kind a draft is offered as travelling like, and `fliesLike` held to being an id rather than to naming a kind this game has got. **Recorded in Phase 20, which found that no row named it.** The module moved in Phase 7 and this was the only suite its fifty-four names had; fourteen of them were named in a case of this repository before tonight and all fifty-four are now. The host's remaining three cases are the asset step on the dock and in the page, which go with js/build-mode.js, js/build-panel.js and js/main.js in stage 5 of the switch - and the step's own names (`beginAssetStep` and the eight around it) have no case here yet either, which is that stage's to carry."
+    },
+    {
+      "from": "test/mode-types.test.js",
+      "to": "test/mode-types.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "37b5ca9bbcd00462255bda76adc53447e32f9862",
+      "disposition": "remove",
+      "note": "All five cases as they were written, the module itself having come across with not one line of code changed. **Recorded in Phase 20 for the same reason as the row above:** the module moved in Phase 7 and no row named its test, so the package carried seven names with no case of its own and the host kept a test of a module it was about to delete. The host's copy goes in stage 5 of the switch, with js/build-tools.js and js/build-panel.js, which are what ask it anything."
+    },
+    {
       "from": "test/insert-plane.test.js",
       "to": "test/start-point.test.js",
       "kind": "test",
@@ -703,7 +721,7 @@
       "to": "test/build-art.test.js",
       "kind": "test",
       "phase": 9,
-      "version": "a610f6b25d345535600d71fcb432e5ac79a66944",
+      "version": "e199264e081ad2fb5511a807752b360b3b230f88",
       "disposition": "remove",
       "note": "Written against the list rather than against the drawings, which arrive in Phase 15: every address the package names is one that phase is listed to bring, and every file on the list but the picker's six thumbnails is named. The source's other eight cases ask git what it tracks and read each drawing's own square, and come back with the files."
     },

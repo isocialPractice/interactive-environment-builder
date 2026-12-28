@@ -41,19 +41,19 @@ test('both entries named in exports resolve', () => {
  * panel - but a name each of them declared of its own would be, and would
  * vanish from the entry with nothing to say it had.
  */
+/**
+ * Every module the builder's entry carries with a star, read off the entry's own
+ * source rather than listed here, so a star written by a later phase is asked
+ * this question in the same commit as the line that added it.
+ */
+const starred = () =>
+  [...read('js/entry-parts.js').matchAll(/^export \* from '\.\/([^']+)';$/gm)].map(([, path]) => path);
+
 test('the builder entry carries every name of every module it re-exports', async () => {
   const carried = Object.keys(builder);
   const missing = [];
 
-  const re_exported = [
-    'properties-panel.js', 'typed-value.js', 'element-editor.js', 'mode-types.js',
-    'build-tools.js', 'build-palette.js', 'lasso.js', 'extrude.js', 'sculpt-tools.js', 'gumball.js',
-    'build-select.js', 'build-picking.js', 'build-overlay.js', 'build-camera.js',
-    'build-clipboard.js', 'build-history.js', 'build-mode.js',
-    'build-list.js', 'build-panel.js', 'build-picker.js', 'builder-settings.js', 'build-help.js',
-    'support/panel-fields.js',
-  ];
-  for (const path of re_exported) {
+  for (const path of starred()) {
     const module = await import(`../js/${path}`);
     for (const key of Object.keys(module)) {
       if (!carried.includes(key)) missing.push(`${path}: ${key}`);
@@ -61,6 +61,30 @@ test('the builder entry carries every name of every module it re-exports', async
   }
 
   assert.deepEqual(missing, [], `the entry does not carry:\n  ${missing.join('\n  ')}`);
+});
+
+/**
+ * And the two a game reaches through the mount are carried whole.
+ *
+ * The entry names some modules rather than starring them, and that is right
+ * where the module is the runtime's: a game that reads worlds has the runtime's
+ * own entry for the whole of it, and the builder's entry carries the face a
+ * mounted builder needs. These two are not the runtime's. A game hands in the
+ * kinds its players travel in where it mounts the builder, and reads back what
+ * its own tool kept from the world it opened, so both are reached through this
+ * entry and nowhere else - and before Phase 20 rehearsed the switch, five of the
+ * registry's nineteen names and eleven of the file part's twelve were all a game
+ * could reach.
+ */
+test('the registry and a game\'s own data are carried whole, being reached through the mount', async () => {
+  const carried = new Set(Object.keys(builder));
+  const starry = starred();
+  for (const path of ['vehicles.js', 'host-data.js']) {
+    assert.ok(starry.includes(path), `${path} is carried whole, with a star`);
+    const module = await import(`../js/${path}`);
+    const missing = Object.keys(module).filter((name) => !carried.has(name));
+    assert.deepEqual(missing, [], `${path}: the entry does not carry ${missing.join(', ')}`);
+  }
 });
 
 /**

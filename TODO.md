@@ -170,11 +170,12 @@ its context survives being archived.
 
 The package's own shape, and the debts the port left behind it. None is a
 feature: one is a module that was copied whole on purpose and now wants
-dividing, one is the cases the port deferred to a module that has since arrived,
-and one is a browser check that answers differently on two runs of the same
-code. All are this repository's work rather than the port's; the first two were
-written down the night the roadmap was and the third the night the switch was
-rehearsed.
+dividing, two are cases the port never wrote - one lot deferred to a module
+that has since arrived, one lot never recorded as deferred at all - and two are
+a browser check that answers differently on two runs of the same code and runs
+out of its own budget. All are this repository's work rather than the port's;
+the first two were written down the night the roadmap was and the rest on the
+nights the switch was rehearsed.
 
 Next version: minor.
 
@@ -212,6 +213,24 @@ Next version: minor.
   - **Done when**: each case is written, or its note is rewritten to say which
     side of `docs/host.md` owns it and why a package cannot hold it, and no
     note anywhere in `test/` names a phase of the port in the future tense.
+
+- [ ] **Write the asset step's own cases**: nine names the step a person works
+  a loaded model through is driven by - `beginAssetStep`, `writeAssetStep`,
+  `setAssetStepName`, `finishAssetStep`, `cancelAssetStep`, `setAssetLibrary`,
+  `chooseLibraryAsset`, `requestRemoveAsset` and `removeAssetFromCanvas` - are
+  named in no case of this suite
+  - **How it was found**: rehearsing stage 3 of the switch. The module they fit
+    into, `js/asset-fit.js`, had the same gap and was mended the same night;
+    these nine are the step rather than the fit, and they live in
+    `js/build-mode.js` with the dock rows in `js/build-panel.js`.
+  - **Where the cases are**: in the game the builder was lifted out of, as three
+    of the twenty-three in its own `test/assets.test.js` - a loaded model as a
+    card on every insert menu it fits, the step after loading with its rows and
+    its name, and the SAVE / LOAD list with its REMOVE question. The port map
+    records them under that file as stage 5's to carry.
+  - **Done when**: each of the nine is read by a case here, and no name of
+    `js/build-mode.js`'s asset step is named only by the module that declares
+    it.
 
 - [ ] **Steady `the keys move the camera` in the browser check**: it fails on
   about one run in three of `node tools/view-check.mjs` with the same code, and

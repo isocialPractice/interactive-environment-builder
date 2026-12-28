@@ -455,6 +455,16 @@ file. The format is based on
   commits that take it off its own copy and on to the package, what tells it
   what to do at each one, the readings that say it still does the same thing
   afterwards, and why the whole switch is worth making on a clone first.
+- A test file for which role a loaded model fits - the formats it is read from,
+  the size guessed off its bounds, the three roles it may fill, the step a
+  person works it through, the placement it becomes and the base64 a file
+  carries it as - and one for the vocabulary a tool's section is described in.
+  Both modules came across with the rest of the placements and neither had a
+  case of its own; the first has fifty-four public names, and fourteen of them
+  were named anywhere in the suite before now.
+- A recipe for a game that writes a format name of its own: declare the name,
+  the suffix and the list its reader accepts in one module and bind them to the
+  three calls that take them, rather than passing them at every call site.
 
 ### Changed
 
@@ -464,6 +474,17 @@ file. The format is based on
 
 ### Fixed
 
+- The kinds a game registers its players travelling in, and the part of a world
+  file a game's own tool keeps what it makes in. The builder's entry named five
+  of the registry's nineteen names and eleven of the file part's twelve, and
+  both are reached through the mount rather than through the runtime - a game
+  hands in its registry where it mounts the builder, and reads back what its own
+  tool kept from the world it opened. Both are published whole now, and the
+  reading that holds every starred module's names is read off the entry's own
+  source so a star written later is asked the same question in the same commit.
+- A reading that held a drawing's white tile to being painted before the figure,
+  which looked for a word boundary and found a backspace character: the pattern
+  never matched, so the assertion under it passed whatever the drawing did.
 - The parts of the drawing a game was told it could use. The module that wires
   them has said from the day it was written that each of its three is a game's
   own to reach and that a game with a scene full of its own uses whichever it

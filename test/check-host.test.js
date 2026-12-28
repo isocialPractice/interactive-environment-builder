@@ -85,8 +85,27 @@ test('a folder that never carried the builder comes back clean', () => {
 test('the report says what it found, and says so when it found nothing', () => {
     assert.match(report(readingOf('after')), /^Nothing of the builder is left in /);
     const dirty = report(readingOf('before'));
-    assert.match(dirty, /^14 left in /);
+    assert.match(dirty, /^13 left in /);
     assert.match(dirty, /moved-method {2}js\/main\.js#restoreAssets:\d+/);
+});
+
+/**
+ * And a file the map marks `rewire` is reported in neither tree, however much
+ * of its own it holds.
+ *
+ * `rewire` says the file stays and calls the package instead of carrying a copy
+ * of it, so code of its own is the whole point of the disposition. Both trees
+ * hold a `js/environment-file.js` that declares the format name its game writes
+ * and binds it to the package's writer, which is what Phase 20 found a host has
+ * to do - a name a game writes into its worlds cannot be passed on from a
+ * package that does not know it. A reading that called that a leftover would be
+ * telling every game to stop writing its own name.
+ */
+test('a file the map says rewires is no leftover, whatever of its own it holds', () => {
+    for (const tree of ['before', 'after']) {
+        const found = readingOf(tree).leftovers.filter(one => one.path.startsWith('js/environment-file.js'));
+        assert.deepEqual(found, [], `${tree}: ${found.map(one => `${one.kind} ${one.detail}`).join('; ')}`);
+    }
 });
 
 test('every leftover carries the path it was found at and one of the six kinds', () => {

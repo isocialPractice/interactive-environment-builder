@@ -598,7 +598,7 @@ test('explore is offered and never imposed: the builder puts up the button and n
         'js/view/panels.js', 'js/view/dock.js', 'js/view/files.js', 'js/build-mode.js'
     ];
     for (const path of sources) {
-        assert.equal(/enterExplore(Mode)?\(/.test(read(path)), false,
+        assert.equal(/\benterExplore(Mode)?\(/.test(read(path)), false,
             `${path} opens explore for a game rather than leaving it to one`);
     }
     // The two that do, and both are a person pressing something: the key, and

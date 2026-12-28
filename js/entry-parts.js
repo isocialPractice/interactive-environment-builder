@@ -149,16 +149,15 @@ export {
     // the arithmetic a tool does on one.
     isFootprint, footprintBounds, footprintWeight, footprintReach, moveFootprint, combineFootprints
 } from './environment/footprints.js';
-export {
-    // The kinds a game registered its players travelling in, which the
-    // ready-made vehicle tile offers as cards.
-    vehicleRegistry, vehicleCards, vehicleIds, isVehicleId, vehicleKnown
-} from './vehicles.js';
-export {
-    // And the part of the file a tool keeps what it makes in - D10.
-    HOST_FIELD, HOST_DATA_VERSION, isHostName, hostNameOf, isHostValue,
-    readHostData, copyHostData, hostDataOf, withHostData, hasHostData, worldVersion, hostPlacements
-} from './host-data.js';
+// The kinds a game registered its players travelling in, and the part of the
+// file a tool keeps what it makes in - D2 and D10. Both whole, because both are
+// reached through the mount rather than through the runtime: a game hands in its
+// registry where it mounts the builder, and reads back what its own tool kept.
+// Five of the registry's nineteen names were reachable before Phase 20 rehearsed
+// the switch, which is the same fault the panel's rows had - a face of a module
+// chosen by whoever wrote the line, where the whole module is what a host needs.
+export * from './vehicles.js';
+export * from './host-data.js';
 export * from './lasso.js';
 export * from './extrude.js';
 export * from './sculpt-tools.js';

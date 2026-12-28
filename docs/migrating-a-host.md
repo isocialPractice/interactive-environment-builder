@@ -65,6 +65,14 @@ stage, each of them learnt the hard way:
   dot, such as `field.runways`, are properties of what a call gives back rather
   than names an import asks for. Nothing fails to resolve: your code reads
   `undefined`, and a test somewhere says a fresh field has no strips on it.
+- **A name whose value your game wrote cannot be passed on at all.** The format
+  name your worlds say they are, the suffix their files end in, the list your
+  reader accepts, what your save dialogue calls a file: each is a value your game
+  chose, and no package can pass it back to you. A file holding names like those
+  is a `rewire` and not a `re-export` - it keeps them, declares them itself, and
+  binds them to the calls that take them. Pass all of them on and your game
+  writes the package's format name into its own worlds and refuses the ones it
+  ships.
 
 ## The six stages
 
@@ -143,11 +151,40 @@ Two parts of this stage are easy to leave until the suite finds them:
 
 The game registers its own kinds with the vehicle registry: an id, a name, a
 picture, the footprint each needs and the panel fields each shows. The builder
-asks the registry and never knows what any of them is.
+asks the registry and never knows what any of them is. Write the registry in the
+module your kinds already live in: a kind is an id, a name, a note, a mark, the
+ground it stands on and the room it needs over it, and nothing of how one moves
+or how one is drawn, both of which stay yours.
 
 And the format name and file suffix the game writes are passed in, so files it
 has already written still open and files it writes from now on are still its
-own. The reader accepts both its name and the package's.
+own. The reader accepts whatever list you hand it: your own name alone keeps the
+refusals your game made before the switch, and a longer list opens worlds built
+in other games on the same builder.
+
+**Four things the rehearsal settled here,** three of which are changes no name
+tells you about:
+
+1. **Bind the format in one place, not at every call.** The three calls that
+   take it - the writer's `format`, the reader's `formats`, the namer's `suffix`
+   - are called from everywhere, and a call that forgot one writes a world under
+   a name nothing of yours reads. The file that published those names is the one
+   place to bind them, which is why it is a `rewire`.
+2. **Your reader stops refusing a kind you have not got.** `isPlaneId` in the
+   game this was lifted from answered two questions - whether a value is a thing
+   a vehicle can be called, and whether this game has one by that name - and the
+   package asks only the first of a file. A world naming a car opens in a flight
+   simulator, which is what lets one file serve every game. What your game does
+   about a kind it cannot find is its own, asked with `vehicleKnown` where it
+   matters; the game this was lifted from flies its trainer, as it always did for
+   a plane it could not find.
+3. **A row read back carries the file's half of itself.** A row of a world has
+   five fields the file holds and three the panel puts on it: its label, its
+   note and whether it is open. The package's layers keep those apart, so its
+   reader hands back the five and the panel decorates them where it draws them.
+   Read a row's label anywhere and read it as `row.label ?? yourOwnLabel(row.type)`.
+4. **A model's `fliesLike` is held to being an id**, not to naming a kind you
+   registered, for the same reason as 2.
 
 ### 4. The drawing
 
@@ -234,7 +271,7 @@ these say it still does **the same thing**.
 | Reading | Why it is this one |
 | --- | --- |
 | Every name the game's own `exports` give, entry by entry | Its published API is the one thing the switch may not change by a single name. |
-| Every world it ships, read with its own reader and its ground hashed | A writer that drifted from its reader is a hash that moved, rather than a bug found later in somebody's saved world. |
+| Every world it ships, read with its own reader **and built to its ground**, both hashed | A writer that drifted from its reader is a hash that moved, rather than a bug found later in somebody's saved world. Hash the ground and not only the description: two descriptions that differ by a word the panel puts on a row build the same field, and a reading that stops at the description cannot tell you which of the two you are looking at. Round every number and read every object's keys in one order before you hash, or floating point and key order will report a difference at every stage and you will stop believing it. |
 | What a browser stored before, read after: the settings, the folded palette, a kept draft | Under the game's own keys, which is what the storage seam is for. |
 | A world saved before opening after, and one saved after opening before | Both directions. One of them passing is not the format holding. |
 | Every camera press | The package ships the game's own table as a default, so nothing a player learned should move. |
