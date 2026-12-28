@@ -93,6 +93,28 @@ builder reaches the drawing without pulling the builder in. `drawWorld` is on
 the builder's entry as well, so a game that opens a builder imports one name
 beside `mountBuilder`.
 
+#### What `world` carries, and the one field worth reading twice
+
+`world` is the description the ground is built from, and it has four fields:
+
+| Field | What it says |
+| --- | --- |
+| `seed` | The same description built as different ground. Left out, the environment's own seed. |
+| `strip` | Whether the world is laid with a strip on it - a prepared surface to arrive on. `false` for none, `true` for the environment's own, or an object configuring one. Left out, `false`. |
+| `base` | The ground under everything, where a game describes its own rather than taking the environment's. |
+| `elements` | The placements the world is drawn from, where a game has its own rather than taking the environment's. |
+
+**A field the description does not know is ignored, in silence.** That is
+deliberate - a game hands the same object to `setEnvironment` that it keeps its
+own notes on, and an ask that refused an extra key would refuse every one of
+them. The cost is that a misspelt field reads as the default and nothing says
+so, and `strip` is where that bites: a game that writes it under a word of its
+own lays every world with nothing to arrive on, and its tests go on passing,
+because the ground it built is a perfectly good world. If a game has a word of
+its own for a strip, bind it once where the ask is written rather than at each
+call - the same recipe as the format's name above.
+
+
 ## The rows
 
 ### The renderer

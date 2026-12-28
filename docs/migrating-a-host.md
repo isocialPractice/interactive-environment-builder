@@ -194,6 +194,38 @@ parts rather than the one call - its own ground tiles, its own sky - imports
 them by name from `/drawing`; a game that wants the wiring calls `drawWorld` and
 keeps the handle.
 
+Take the parts if you already drive them. Moving to the one call is a change of
+its own, worth making on its own merits once the switch is behind you, and the
+smaller diff now is the one your tests can read.
+
+**Three things the rehearsal settled here,** and the first two are the only
+places in the whole switch where the rule "alias, do not rename" does not hold:
+
+1. **A method rename cannot be aliased.** Stage 2's rule works because an import
+   can take the package's name under your own word. A method on a class the
+   package hands you has no import to alias: `terrain.getRunways()` is `strips()`
+   here and nothing can make it answer to the old name, so your call sites
+   change. The mercy is that this one fails loudly - `is not a function`, on the
+   frame it is called from. The port map lists every one of them.
+2. **The fields of the description you hand over are the package's words, and
+   this one fails silently.** The world a ground is built from names the strip it
+   wants under `strip`; the game this was lifted from wrote `runway`. Nothing
+   fails to resolve: `world.strip ?? false` reads false, every world is laid
+   with nothing to arrive on, and the suite stays green, because the ground that
+   comes back is a perfectly good world. Read the port map's `renames` table for
+   the keys with a dot in them - those are the fields rather than the names -
+   and carry every one. If your game has a word of its own, bind it once where
+   the description is written rather than at each call.
+3. **A test whose subject is now the package's source belongs to the package.**
+   Your suite will hold readings of these modules that nothing else holds - how
+   a tile is settled before it is drawn, what a cloud deck is mirrored by,
+   whether a model may fetch anything but the file it came in. Those are worth
+   more than they look, and they die the day you delete the module. Send them to
+   the package before the stage that deletes it, and keep in your own suite only
+   the claims that are about your game: what *your* code asks of the package. For
+   a case in a file that has not reached its own stage yet, read the module out
+   of the installed package until that stage comes.
+
 ### 5. The builder
 
 The game's main file mounts the builder with one call and passes its seams: the

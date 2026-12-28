@@ -171,11 +171,12 @@ its context survives being archived.
 The package's own shape, and the debts the port left behind it. None is a
 feature: one is a module that was copied whole on purpose and now wants
 dividing, two are cases the port never wrote - one lot deferred to a module
-that has since arrived, one lot never recorded as deferred at all - and two are
-a browser check that answers differently on two runs of the same code and runs
-out of its own budget. All are this repository's work rather than the port's;
-the first two were written down the night the roadmap was and the rest on the
-nights the switch was rehearsed.
+that has since arrived, one lot never recorded as deferred at all - two are a
+browser check that answers differently on two runs of the same code and runs
+out of its own budget, and one is a reading the leftover check does not make.
+All are this repository's work rather than the port's; the first two were
+written down the night the roadmap was and the rest on the nights the switch
+was rehearsed.
 
 Next version: minor.
 
@@ -249,6 +250,9 @@ Next version: minor.
     the frame that answered the press rather than after the press.
   - **Seen again 12-27-26**, on the night stage 2 of the switch was rehearsed:
     the same one check, with the four pointer gestures moving every time.
+  - **And 12-28-26**, on the night stage 4 was rehearsed: one failing run in
+    five, the other four reporting `ok`, 74 checks, no failure and no console
+    error, with all four pointer gestures moving on every one of the five.
 
 - [ ] **Give the browser check a budget its own run fits in**: `--wait` defaults
   to 90 seconds of the browser's clock and the run no longer finishes in it, so
@@ -265,6 +269,28 @@ Next version: minor.
     not read alike.
   - **Done when**: the default fits the run with room to spare, and a run that
     does exceed it says so as a budget rather than as silence.
+
+- [ ] **Have the leftover check read the fields the port renamed, not only the
+  names**: `host/check-host.mjs` has six readings and not one of them looks at
+  the `renames` table's keys with a dot in them, which are the renamed
+  properties and options rather than the renamed exports
+  - **Why it matters**: a renamed export that a host misses does not resolve,
+    and a renamed *field* reads as the default and says nothing. Two have been
+    found so far by rehearsing the switch and both would have shipped: a field's
+    strips moved from `runways` to `strips`, which had the host reading
+    `undefined` off every field it built, and a world's ask moved from `runway`
+    to `strip`, which would have laid every world in a flight simulator with
+    nowhere to land, with a green suite either time. The map records both; what
+    catches a host that did not carry one is nothing.
+  - **What it would read**: for each dotted key, whether the host still writes
+    the old word where the description reaches the package - the object literal
+    handed to a call the map names, and the property read off what that call
+    gives back. Narrow enough that `runway` as the host's own word for the thing
+    is never reported, which is the whole difficulty: the check has to say where
+    rather than whether.
+  - **Done when**: a seventh reading reports a host that kept an old field at
+    the seam, the `before` fixture holds one and the `after` fixture holds none,
+    and the two fields already found are both caught by it.
 
 ## Sculpt Environment
 

@@ -10,7 +10,7 @@
     "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
     "checkedAt": "a2df0aba65d0b19337c5e102f6ba8da0036c338b",
     "checkedOn": "12-28-26",
-    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; read again here on 12-28-26, where the same row had moved again - test/build-art.test.js, with the reading that holds a drawing to painting nothing outside a group before the tile's own group opens, which closes the one direction the group ordering left open. Both changes were carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
+    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; read again here on 12-28-26, where the same row had moved again - test/build-art.test.js, with the reading that holds a drawing to painting nothing outside a group before the tile's own group opens, which closes the one direction the group ordering left open. Both changes were carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit. Read a third time on 12-28-26 at this same commit, where the simulator had not moved since: every one of the rows that records a version reproduced, and nothing was carried."
   },
   "kinds": {
     "module": "A whole file of source.",
@@ -3677,6 +3677,33 @@
       "version": null,
       "disposition": "new",
       "note": "The switch in general terms, for any game that carried these files: the six stages, what each one moves, what ends it, and the check that says nothing is left. The runbook for the one host this package was lifted out of is written beside the plan rather than here."
+    },
+    {
+      "from": "test/page.test.js#the effects layer and the flash",
+      "to": "test/weather-layer.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "fa68471c5e5b6814f1753fc8f6a27331adc3fdf7",
+      "disposition": "remove",
+      "note": "Seven cases that read `js/weather.js` and `js/sky.js` as text: the hour rather than a switch, the condition asked for rather than written in, the textures drawn rather than loaded, the deck mirrored by its texture rather than by a sprite's scale, what a second cloud material really costs, the layer built once and drawn down, and a flash lighting the sky without becoming the hour. **Recorded in Phase 20, which found that no row named them.** Both modules moved in Phase 13 and these were the only cases holding how either is built; they lived in the host's own page test, so the day it switched it would have deleted the modules and the only reading of them in one commit. The host keeps one of the seven claims, which is the one that was about the host: that its main file hands the layer the condition its world named."
+    },
+    {
+      "from": "test/page.test.js#the joins between the tiles",
+      "to": "test/tile-joins.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "fa68471c5e5b6814f1753fc8f6a27331adc3fdf7",
+      "disposition": "remove",
+      "note": "Eight cases that read `js/terrain.js` as text: a tile settled before it is drawn, every neighbour handed over in one pass, a redrawn tile recording its water again, the ground a join moved lit over the band it moved, the water settled after the ground over the whole assembly, every tile that settling reached marked for redrawing, a placed template coming off every tile but the middle one, and the reach an object has past an edge read rather than written twice. **Recorded in Phase 20, like the row above and for the same reason.** The ordering and the completeness both are, are invisible from outside the class, and `js/terrain.js` names `three` so nothing can construct it: reading the source is the only way either is held."
+    },
+    {
+      "from": "test/assets.test.js#the model read in the page",
+      "to": "test/asset-loader.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "14105dd10847d8248bc96b024acb4c487ff81c07",
+      "disposition": "remove",
+      "note": "Six cases that read `js/asset-loader.js` and `js/object-mesh.js` as text, and the most load-bearing of the three rows recorded in Phase 20: a world file carries its models' bytes, so a crafted glTF in a shared world would call home for everybody who opened it, and the hash a file is held to says nothing about that. Held here: each format read by three's own loader fetched when it is first wanted, a glTF naming an outside file refused from its own JSON in both the places it can carry one, the refusal written once and naming no way around itself, nothing but the file itself fetched while a model is read, a model held to the triangle limit and a plan parsed without a document, and a tile standing a copy of a shared model giving back only what it made. The host's own file goes whole in stage 5 of the switch and reads these out of the installed package until then."
     }
   ],
   "renames": {
