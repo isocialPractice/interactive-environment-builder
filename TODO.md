@@ -171,12 +171,12 @@ its context survives being archived.
 The package's own shape, and the debts the port left behind it. None is a
 feature: one is a module that was copied whole on purpose and now wants
 dividing, two are cases the port never wrote - one lot deferred to a module
-that has since arrived, one lot never recorded as deferred at all - two are a
-browser check that answers differently on two runs of the same code and runs
-out of its own budget, and one is a reading the leftover check does not make.
-All are this repository's work rather than the port's; the first two were
-written down the night the roadmap was and the rest on the nights the switch
-was rehearsed.
+that has since arrived, one lot never recorded as deferred at all - three are a
+browser reading that answers differently on two runs of the same code, runs out
+of its own budget, or draws a frame a second run of the same code does not, and
+one is a reading the leftover check does not make. All are this repository's
+work rather than the port's; the first two were written down the night the
+roadmap was and the rest on the nights the switch was rehearsed.
 
 Next version: minor.
 
@@ -253,6 +253,9 @@ Next version: minor.
   - **And 12-28-26**, on the night stage 4 was rehearsed: one failing run in
     five, the other four reporting `ok`, 74 checks, no failure and no console
     error, with all four pointer gestures moving on every one of the five.
+  - **And 12-29-26**, on the night stage 5a was rehearsed: one failing run in
+    three, the other two reporting `ok`, 74 checks and no console error. Seen on
+    four nights out of four now, and the one check is the same one every time.
 
 - [ ] **Give the browser check a budget its own run fits in**: `--wait` defaults
   to 90 seconds of the browser's clock and the run no longer finishes in it, so
@@ -269,6 +272,33 @@ Next version: minor.
     not read alike.
   - **Done when**: the default fits the run with room to spare, and a run that
     does exceed it says so as a budget rather than as silence.
+
+- [ ] **Take the flight's picture on a frame a second run reaches too**: the
+  picture a browser run writes of a flight lands on one of at least three
+  frames, so two runs of the same code are as far apart as two stages are, and
+  a comparison of one against one measures the run rather than the code
+  - **What was seen**, on the night stage 5a of the switch was rehearsed: seven
+    pictures of the same flight, three of one commit and four of the next, which
+    group into **three** frames by `shot-compare.mjs`'s own reading. Two of the
+    three groups hold pictures of both commits; the third holds one picture. Two
+    runs of the *same* commit, one after the other, came back 281 pixels past a
+    threshold of 8 with a worst channel difference of 138 - larger than the
+    difference either commit has from the other.
+  - **Why**: the picture is taken when the browser's virtual time budget runs
+    out, so it is of whatever frame the page had reached, and the ground streams
+    a tile a frame. One run has laid a tile that another has not, which is the
+    cluster the difference always falls in - the lower left of the picture,
+    where the ground nearest the camera is.
+  - **What was done instead**, because the stage needed a reading that night:
+    `shot-compare.mjs --group` takes a set of pictures and groups them by which
+    frame each is, and the reading is that two stages drew the same flight when
+    every group holds pictures of both. That is honest and it costs three
+    browser runs a stage. The builder's picture needs none of it: it is drawn on
+    a title screen with nothing streaming and is reproducible to the byte.
+  - **Done when**: three runs of one commit land on one frame, so that a pair
+    can be compared again; either by waiting for the ground to settle before the
+    picture is taken, or by taking it at a frame count rather than at a clock.
+  - Beside it, and cheaper: the grouping reading above has no test of its own.
 
 - [ ] **Have the leftover check read the fields the port renamed, not only the
   names**: `host/check-host.mjs` has six readings and not one of them looks at

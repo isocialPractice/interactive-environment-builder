@@ -196,7 +196,10 @@ keeps the handle.
 
 Take the parts if you already drive them. Moving to the one call is a change of
 its own, worth making on its own merits once the switch is behind you, and the
-smaller diff now is the one your tests can read.
+smaller diff now is the one your tests can read. Taking the parts does leave you
+one thing to do in stage 5 that taking the one call does not - the builder is
+mounted over the *handle* and not over the three - and that is the first
+paragraph of stage 5 below.
 
 **Three things the rehearsal settled here,** and the first two are the only
 places in the whole switch where the rule "alias, do not rename" does not hold:
@@ -231,6 +234,25 @@ places in the whole switch where the rule "alias, do not rename" does not hold:
 The game's main file mounts the builder with one call and passes its seams: the
 storage keys, so what its players saved is still read; the keys the game
 reserves for itself; and its own settings primitives.
+
+**If you took the parts in stage 4, the first line of this stage is the one that
+stops you.** `mountBuilder` needs a `world`, and what it means by that is the
+handle `drawWorld` hands back - not your ground, your sky and your weather. A
+game that kept driving its own three has none, and nothing in stage 4 told it
+so, because stage 4 never mounted anything. Ask for the handle around the three
+you already have:
+
+```js
+import { drawnWorld, mountBuilder } from '<the package>';
+
+const world = drawnWorld({ terrain, sky, weather });
+const builder = mountBuilder({ renderer, scene, camera, world });
+```
+
+It builds nothing, draws nothing, and gives nothing back on `dispose`, which is
+exactly what you want around three your game made and still drives. `weather`
+may be left out. The whole of it is in
+[what a game supplies](host.md#a-game-that-already-draws-its-own-world).
 
 A tile the game had of its own - a vehicle, a checkpoint, anything the package
 has never heard of - it makes itself, as [tools of your own](custom-tools.md)

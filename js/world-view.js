@@ -17,6 +17,14 @@
  * to it, the water glints by however much day the sky says there is, and a
  * world's own conditions reach all three.
  *
+ * **And such a host still needs the handle**, because the builder is mounted
+ * over a drawn world and not over the three - `BUILDER_NEEDS` names a `world`.
+ * That is `drawnWorld` in `js/drawn-world.js`: the same handle, around three
+ * that already exist, building nothing and giving nothing back. The sentence
+ * above was true from Phase 13 and had no answer until Phase 20 rehearsed the
+ * switch on a host that drew its own three and found the stage that mounts the
+ * builder could not begin.
+ *
  * Nothing here runs on its own. `update(dt)` is how long the last frame took,
  * and a host that hands over nothing hands over a still world. See
  * `docs/host.md`.
@@ -26,11 +34,9 @@ import { Terrain } from './terrain.js';
 import { Sky } from './sky.js';
 import { Weather } from './weather.js';
 import { DEFAULT_ENVIRONMENT_ID } from './environment/presets.js';
-import { CYCLE_LENGTH } from './support/day-cycle.js';
 import { DEFAULT_PRECIPITATION } from './support/precipitation.js';
-import {
-    DEFAULT_FOG, playedDay, playedFog, playedWeather, withSeaLevel
-} from './world-conditions.js';
+import { DEFAULT_FOG, playedDay } from './world-conditions.js';
+import { drawnWorld, seaLevelled } from './drawn-world.js';
 
 /**
  * Draws a world into a scene.
@@ -75,138 +81,22 @@ export function drawWorld(scene, {
         terrain.setEnvironment(environment, seaLevelled(world, conditions));
     }
 
-    // The day the world last asked for, as the pair it asked for. Held because
-    // `setConditions` is called whenever any setting is applied, and a call
-    // that put the sun back to the world's hour each time would make an
-    // unrelated row reset the time of day. Null while the world names none.
-    let day = null;
-
-    const handle = {
-        /** The ground and the tile grid it is laid on. */
+    const handle = drawnWorld({
         terrain,
-        /** The colour of the hour, the fog, the sun and the fill. */
         sky,
-        /** The deck, the rain, the strikes and the body the light comes from. */
         weather: weatherLayer,
-
-        /** True while the world is the one tile a build canvas is. */
-        get canvas() { return terrain.canvas; },
-
-        /**
-         * Draws a different world, or a different description of the same one.
-         * Returns true when the ground actually changed.
-         */
-        setWorld(environmentId = environment, next = {}, named = conditions) {
-            return terrain.setEnvironment(environmentId, seaLevelled(next, named));
-        },
-
-        /**
-         * Puts the world as one tile or as the endless grid. Returns true when
-         * the mode actually changed; the caller draws the world again
-         * afterwards, which is what lays the tiles the new mode wants.
-         */
-        setCanvas(on = false) {
-            return terrain.setCanvas(on);
-        },
-
-        /**
-         * Puts the fog, the weather and the day a world names into force: the
-         * world's own where it names one, and the host's setting otherwise.
-         *
-         * **A world naming neither hour nor day leaves the day exactly as it
-         * is.** This is called whenever any setting is applied, and a call that
-         * put the sun back each time would make an unrelated row reset the time
-         * of day. The running day is only put back when the world before it was
-         * holding the day still - otherwise a world drawn at a held dusk would
-         * hold the next world at it too.
-         *
-         * A world that does name one is applied once and not again, by the pair
-         * it asks for, so the hour is set when the world is chosen and the day
-         * runs on from there.
-         *
-         * `fog` is the host's own setting, which a host looking at a canvas
-         * through a haze of its own passes in place of: the fog a world names
-         * is its own, and what a builder looks at its world through is the
-         * builder's.
-         */
-        setConditions(named = null, { fog: fogSetting = fog, weather: weatherSetting = weather } = {}) {
-            weatherLayer.setPrecipitation(playedWeather(named, weatherSetting));
-            applyDay(named);
-            sky.setFogDensity(playedFog(named, fogSetting));
-            return named;
-        },
-
-        /**
-         * Draws the ground around a point and releases the ground far behind
-         * it, `budget` tiles of it per call. Returns true when the point moved
-         * onto a different tile.
-         */
-        focusOn(x, z, budget = 1) {
-            return terrain.focusOn(x, z, budget);
-        },
-
-        /**
-         * One frame: the day moves on, the water moves with it and glints by
-         * however much day there is, and the weather is drawn where the camera
-         * now is.
-         *
-         * `dt` is how long the last frame took. Handed 0 - a paused world, or
-         * one held behind a title screen - the day waits, the water holds still
-         * and the weather is still placed, because the camera may have been
-         * moved by something that is not time.
-         *
-         * Returns the light now in force.
-         */
-        update(dt = 0, camera = null) {
-            const light = sky.update(dt);
-            terrain.updateWater(dt, sky.getDaylight());
-            weatherLayer.update(dt, camera, sky.getPhase());
-            return light;
-        },
-
-        /** Takes the whole world back out of the scene and gives back what it held. */
-        dispose() {
-            terrain.release();
-            weatherLayer.dispose();
-            sky.dispose();
-        }
-    };
-
-    /** The day a world asks for, applied once rather than on every call. */
-    function applyDay(named) {
-        const wanted = playedDay(named);
-        const key = JSON.stringify(wanted);
-        const names = named != null
-            && (Object.hasOwn(named, 'hour') || Object.hasOwn(named, 'dayTurns'));
-
-        if (!names) {
-            if (day == null) return;
-            sky.setDay({ length: CYCLE_LENGTH, phase: sky.getPhase() });
-            day = null;
-            return;
-        }
-        if (day === key) return;
-        sky.setDay(wanted);
-        day = key;
-    }
+        fog,
+        precipitation: weather,
+        // Made here, so giving the world back means taking all three out of the
+        // scene. A host that handed its own three over keeps them.
+        owns: true
+    });
 
     handle.setConditions(conditions);
 
     return handle;
 }
 
-/**
- * A world description with its sea at the level its conditions name.
- *
- * Only a world described by placements has a sea to set: one drawn from its
- * preset is the case the generator answers from the environment itself, and
- * handing it an empty list of placements would draw bare ground instead. So a
- * description with no placements in it is passed straight back.
- */
-function seaLevelled(world = {}, conditions = null) {
-    if (world?.elements == null) return world ?? {};
-    return { ...world, elements: withSeaLevel(world.elements, conditions) };
-}
 
 /*
  * And the three the wiring is made of, with the four modules under them, each
@@ -235,3 +125,12 @@ export * from './ground-material.js';
 export * from './world-record.js';
 export * from './asset-loader.js';
 export * from './water.js';
+
+/*
+ * And the handle itself, which names none of them. A game that drew its own
+ * world reaches `drawnWorld` from here, beside `drawWorld`, because the two are
+ * the one thing: a game should not have to know which of the package's files
+ * the handle happens to be written in to get one. It is in a file of its own so
+ * that nothing installed is needed to read it - see `js/drawn-world.js`.
+ */
+export * from './drawn-world.js';

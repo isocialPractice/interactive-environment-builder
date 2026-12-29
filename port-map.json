@@ -8,9 +8,9 @@
     "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
     "readOn": "12-26-26",
     "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
-    "checkedAt": "a2df0aba65d0b19337c5e102f6ba8da0036c338b",
-    "checkedOn": "12-28-26",
-    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; read again here on 12-28-26, where the same row had moved again - test/build-art.test.js, with the reading that holds a drawing to painting nothing outside a group before the tile's own group opens, which closes the one direction the group ordering left open. Both changes were carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit. Read a third time on 12-28-26 at this same commit, where the simulator had not moved since: every one of the rows that records a version reproduced, and nothing was carried."
+    "checkedAt": "e0b44fb8a5ec3d3a2bbf60caa8de41b6c7b22b6f",
+    "checkedOn": "12-29-26",
+    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; at a2df0ab on 12-28-26, where the same row had moved again, and a third time at a2df0ab later that day, where the simulator had not moved and nothing was carried. Read here on 12-29-26 at e0b44fb, two commits on, where the same row had moved a third time - test/build-art.test.js, four times running the same defect in the same helper, a hardcoded element list going stale against what an exporter writes. This time the list is gone: what paints is read as a subtree, the containers the format defines as definitions and descriptions skipped with their children, and all three of the tile's orderings read through the one walk. Every change has been carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
   },
   "kinds": {
     "module": "A whole file of source.",
@@ -721,9 +721,9 @@
       "to": "test/build-art.test.js",
       "kind": "test",
       "phase": 9,
-      "version": "e199264e081ad2fb5511a807752b360b3b230f88",
+      "version": "9f5a26aa242d0fb6394e89dd4231edc035a944fa",
       "disposition": "remove",
-      "note": "Written against the list rather than against the drawings, which arrive in Phase 15: every address the package names is one that phase is listed to bring, and every file on the list but the picker's six thumbnails is named. The source's other eight cases ask git what it tracks and read each drawing's own square, and come back with the files."
+      "note": "Written against the list rather than against the drawings, which arrive in Phase 15: every address the package names is one that phase is listed to bring, and every file on the list but the picker's six thumbnails is named. The source's other eight cases ask git what it tracks and read each drawing's own square, and come back with the files. The one row that has moved in the simulator four times while this plan ran, every time the same defect in the same helper: the elements a drawing may write without painting anything where it stands, held as a hardcoded list that went stale against what an exporter writes. Carried here each time, and the fourth carry removes the list - what paints is read as a subtree now, with the format's own definition and description containers skipped along with their children, and all three of the tile's orderings read through the one walk so they cannot disagree. Measured on ten mutants of the drawings, six required to pass and four required to be caught, in .claude/mutate-paints.mjs, with every drawing restored byte for byte."
     },
     {
       "from": "test/sculpt.test.js",
@@ -1191,7 +1191,16 @@
       "phase": 13,
       "version": null,
       "disposition": "new",
-      "note": "The one call that draws a world: a host hands over a scene and a world and gets back the ground, the sky and the weather standing in it, wired to each other, with `update`, `setWorld`, `setCanvas`, `setConditions`, `focusOn` and `dispose`. The simulator does this wiring inside its own `main.js`, so there is no module to copy. What did move into it is `applyWorldDay` - which has a row of its own from Phase 14, which is why this one names its part -, which the method table marks as moving and which is the one piece of that wiring with a decision in it: a world naming neither hour nor day leaves the day where it is, and a world that does name one is applied once rather than on every settings change."
+      "note": "The one call that draws a world: a host hands over a scene and a world and gets back the ground, the sky and the weather standing in it, wired to each other, with `update`, `setWorld`, `setCanvas`, `setConditions`, `focusOn` and `dispose`. The simulator does this wiring inside its own `main.js`, so there is no module to copy. What did move into it is `applyWorldDay` - which has a row of its own from Phase 14, which is why this one names its part -, which the method table marks as moving and which is the one piece of that wiring with a decision in it: a world naming neither hour nor day leaves the day where it is, and a world that does name one is applied once rather than on every settings change. The handle itself now sits in `js/drawn-world.js` and this call makes it; see that row."
+    },
+    {
+      "from": null,
+      "to": "js/drawn-world.js#drawnWorld, seaLevelled",
+      "kind": "module",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "The handle `drawWorld` hands back, on its own, so that a host which already draws a world of its own can have one around the three it already made. Written in Phase 20, when the rehearsal reached the stage that mounts the builder and found it could not start: `BUILDER_NEEDS` asks for a `world` and the view layer asks that world for `setWorld`, `setCanvas`, `terrain` and `sky`, and the only way to get one was `drawWorld`, which makes all three. A host that builds and drives its own ground, sky and weather - which is what this simulator does inside its own main.js, and what Phase 13's own doc said such a host would do - had no answer but to build a second set beside the first or write the four members out by hand against no named shape. It names no renderer, so the suite drives every one of its calls with nothing installed, which is the same split `js/view/mount.js` makes for the same reason."
     },
     {
       "from": "test/world-tiles.test.js",
@@ -2456,12 +2465,12 @@
     },
     {
       "from": "js/main.js#applyWorldDay",
-      "to": "js/world-view.js#applyDay",
+      "to": "js/drawn-world.js#applyDay",
       "kind": "method",
       "phase": 14,
       "version": "48210373677417ea126cd6fe7926a1e603ad249f",
       "disposition": "remove",
-      "note": "Renamed: the host called it `applyWorldDay`."
+      "note": "Renamed: the host called it `applyWorldDay`. It landed in `js/world-view.js` in Phase 14 and moved with the handle into `js/drawn-world.js` in Phase 20, the handle being where the decision in it lives."
     },
     {
       "from": "js/main.js#init",

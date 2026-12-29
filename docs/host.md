@@ -93,6 +93,50 @@ builder reaches the drawing without pulling the builder in. `drawWorld` is on
 the builder's entry as well, so a game that opens a builder imports one name
 beside `mountBuilder`.
 
+#### A game that already draws its own world
+
+**Done.** The builder asks for the handle above and not for the three under it.
+`mountBuilder` names `world` among the four it cannot make up, and what it does
+with one is `setWorld`, `setCanvas`, `terrain` and `sky` - four things a game's
+own `Terrain` and `Sky` can answer between them. So a game with all three
+already standing in its scene, built and driven the way it wants them, asks for
+the handle around those rather than calling `drawWorld` and building a second
+set:
+
+```js
+import { drawnWorld, mountBuilder } from '@isocialpractice/interactive-environment-builder';
+
+// The three this game already made, in the scene it already drew them into.
+const world = drawnWorld({ terrain, sky, weather });
+
+const builder = mountBuilder({ renderer, scene, camera, world });
+```
+
+It is the same handle, with two differences, both of which are the point of it:
+
+- **Nothing is built and nothing is drawn.** The conditions are not applied, the
+  fog is not set and the day is not moved. A game's world is already standing as
+  that game set it, and a handle made around it would otherwise put the hour
+  back the moment it was made. Call `setConditions` when a world's own
+  conditions should come into force; `drawWorld` calls it, because there the
+  three were made a line earlier and have nothing to lose.
+- **`dispose` gives nothing back**, and says so by returning false. Three a game
+  made are that game's to give back, and a game that disposed the builder would
+  otherwise have its own world taken out of its own scene. Pass `owns: true` for
+  a handle that does take all three out, which is what `drawWorld` passes.
+
+`weather` may be left out: the builder never asks for one, and the two calls
+that drive it do nothing where there is none. `terrain` and `sky` are refused by
+name when either is missing.
+
+This exists because of what Phase 20 found. The whole of this page had said
+since Phase 13 that a game with a scene full of its own ground, sky and weather
+uses whichever of them it wants and never calls `drawWorld` - and then the
+builder asked for the one thing only `drawWorld` could make. Rehearsing the
+switch on the game this package was lifted out of, which builds all three in its
+own main file and drives each on its own frame, is what turned that from a
+sentence into a stage that could not start.
+
 #### What `world` carries, and the one field worth reading twice
 
 `world` is the description the ground is built from, and it has four fields:
@@ -123,6 +167,7 @@ call - the same recipe as the format's name above.
 | --- | --- | --- |
 | `three` | The package names `three` as an **optional** peer dependency and imports it by its bare name; the game installs it, or resolves it in a page's import map. The package pins no version of its own and ships no copy. Optional because the two entries are pure: a game that only reads worlds installs nothing. | Done - `peerDependencies`, `peerDependenciesMeta`, and the import map below |
 | The renderer and the scene | A game already has both. The package draws an environment into them rather than making its own, and gives back everything it put there when it is asked to. | Done - `drawWorld(scene, ...)`, and `Terrain`, `Sky` and `Weather` for a game that wants one of the three alone |
+| The world the builder is mounted over | The handle above. A game that let `drawWorld` draw its world hands back what it was given; a game that drew its own three asks for the handle around those instead, which is the whole of what mounting over a world of your own takes. | Done - `world`, over `drawWorld` or `drawnWorld({ terrain, sky, weather })` |
 | `three/addons/...` | The loaders a model is read through, which come from the same place `three` does. A page resolves them with the trailing-slash entry in its import map; an install has them already. | Done - read by `js/asset-loader.js`, and by nothing else |
 | The canvas element | The element the renderer draws on. The builder listens on it for the pointer and the wheel, and sizes its own overlay against it. | Done - `renderer.domElement`, read off the renderer the mount is given |
 | Nothing but the camera, for the two questions a pointer asks | Where a ray through a point of the screen goes, and where a point of the world falls on it. The package names no renderer to ask: the two vectors every answer is worked in are cloned from the camera a game hands over, and the arithmetic is that camera's own library's. A game whose camera is not the renderer's is the one case this cannot answer. | Done - `js/view/projection.js` |
@@ -396,6 +441,7 @@ package's own entry, and on the subpath the wiring is on:
 | Instead of | A game may import |
 | --- | --- |
 | `drawWorld` | `Terrain` - the ground and the tile grid it is laid on; `Sky` - the colour of the hour and the sun walking it; `Weather` - the deck, the rain and the strikes; and the modules under them: the object mesh, the normals, the ground colour, the world record, the model loader and the water. On `/drawing`. |
+| `drawWorld`, where the three already exist | `drawnWorld({ terrain, sky, weather })` - the same handle, around three a game already made, with nothing built, nothing drawn and nothing given back on `dispose`. This is how a game that draws its own world mounts the builder over it. On `/drawing`. |
 | `mountBuilder` | `PanelView` and the rows every panel that edits declared ranges is drawn from, and the store a kept world and a kept model library are read back through. A game's own settings panel is drawn with the same rows the builder's is. On `/mount`. |
 | The runtime entry's readers | `readLoadedWorld` and `writeLoadedWorld`, for the world a game keeps in the browser under a key of its own. On `/environment`. |
 | A world built by the package | The support layer the runtime rests on: the noise a height is shaped from, the tile grid it is laid in, the clock behind the light, the weather as arithmetic, the compass frame every bearing goes through and the scales a height is read on. A game laying its own ground a tile at a time reads all six. On `/environment`. |
@@ -409,6 +455,13 @@ own to reach, the port map said a game deletes its copies of them, and no entry
 gave a game the names to reach them by. A game that lays ground tiles under
 whatever it moves, draws a sky of its own, reads its own models or draws its own
 settings panel needs them by name, and so does its published API.
+
+`drawnWorld` came from the same rehearsal and is the sharpest case of it. Having
+the three by name is not enough to mount the builder over them, because the
+builder asks for the handle: a game with its own ground, sky and weather could
+reach all three and still had to build a second set, or write the handle's four
+members out by hand against no shape this page named. That is what the stage
+that mounts the builder ran into on the first line it wrote.
 
 ## What the package never asks for
 

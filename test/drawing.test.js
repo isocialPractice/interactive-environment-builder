@@ -30,6 +30,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { FLAT_LAYERS, PEERS, DRAWS, specifiersOf } from '../tools/check-boundary.mjs';
+// The handle itself, which names no renderer and so can be driven here. The
+// three it wires are read as text below, as the rest of this file reads them.
+import { drawnWorld } from '../js/drawn-world.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(`${ROOT}${path}`, 'utf8');
@@ -65,6 +68,10 @@ const DECLARED = {
     'js/weather.js': ['DECK_COLOR', 'RAIN_COLOR', 'RAIN_OPACITY', 'Weather'],
     // Written new here: the host does this wiring inside its own main.js.
     'js/world-view.js': ['drawWorld'],
+    // And the wiring on its own, which names none of the three: the handle a
+    // game gets back, made either around three this package built or around
+    // three the game already had.
+    'js/drawn-world.js': ['drawnWorld', 'seaLevelled'],
 };
 
 test('every export the host module had is still declared', () => {
@@ -168,7 +175,7 @@ test('the record the terrain keeps compares the strip under that name', () => {
  * check is what proves they work.
  */
 test('the one call hands back what the host contract says it does', () => {
-    const view = read('js/world-view.js');
+    const view = read('js/drawn-world.js');
 
     for (const name of ['terrain', 'sky', 'weather']) {
         assert.match(view, new RegExp(`\\n        ${name}`), `the handle carries its ${name}`);
@@ -180,11 +187,73 @@ test('the one call hands back what the host contract says it does', () => {
 });
 
 test('the one call gives back everything the three put in the scene', () => {
-    assert.match(read('js/world-view.js'), /terrain\.release\(\);\s*\n\s*weatherLayer\.dispose\(\);\s*\n\s*sky\.dispose\(\);/,
+    assert.match(read('js/drawn-world.js'), /terrain\.release\(\);\s*\n\s*weather\?\.dispose\(\);\s*\n\s*sky\.dispose\(\);/,
         'all three, and not only the ground');
     for (const path of ['js/sky.js', 'js/weather.js']) {
         assert.match(read(path), /\n    dispose\(\) \{/, `${path} has a dispose for the mount to call`);
     }
+});
+
+/**
+ * And a handle made around three a game already has gives nothing back, because
+ * it built nothing. `owns` is the one difference between the two ways in, and
+ * it is the difference that matters most: a game that handed its own ground
+ * over and then disposed the builder would otherwise have its world taken out
+ * of its scene by a call it made about the builder.
+ */
+test('a handle made around a game\'s own three takes none of them out of the scene', () => {
+    const made = [];
+    const terrain = { canvas: false, environment: { id: 'highlands' }, release: () => made.push('terrain') };
+    const sky = { getPhase: () => 0, getDaylight: () => 1, dispose: () => made.push('sky') };
+    const weather = { dispose: () => made.push('weather') };
+
+    const theirs = drawnWorld({ terrain, sky, weather });
+    assert.equal(theirs.dispose(), false, 'it says it gave nothing back');
+    assert.deepEqual(made, [], 'and gave nothing back');
+
+    assert.equal(drawnWorld({ terrain, sky, weather, owns: true }).dispose(), true);
+    assert.deepEqual(made, ['terrain', 'weather', 'sky'], 'where it made them, all three');
+});
+
+/** The two the handle cannot be made without, each refused by name. */
+test('a drawn world needs a terrain and a sky, and says which is missing', () => {
+    assert.throws(() => drawnWorld({ sky: {} }), /needs a terrain/);
+    assert.throws(() => drawnWorld({ terrain: {} }), /needs a sky/);
+    assert.throws(() => drawnWorld(), /needs a terrain/);
+});
+
+/**
+ * A game with no weather layer at all. The builder never asks for one - what it
+ * asks of a world is `setWorld`, `setCanvas`, `terrain` and `sky` - so a handle
+ * without one still mounts, and the two calls that drive the weather do nothing
+ * rather than fail on a frame.
+ */
+test('a drawn world with no weather layer still answers every call', () => {
+    let fog = null;
+    let framed = 0;
+    const terrain = {
+        canvas: false,
+        environment: { id: 'highlands' },
+        setEnvironment: () => true,
+        setCanvas: () => true,
+        focusOn: () => true,
+        updateWater: () => { framed += 1; }
+    };
+    const sky = {
+        setFogDensity: (density) => { fog = density; },
+        setDay: () => {},
+        getPhase: () => 0,
+        getDaylight: () => 1,
+        update: () => 'light'
+    };
+
+    const world = drawnWorld({ terrain, sky });
+    assert.equal(world.weather, null, 'it carries no weather');
+    assert.equal(world.setConditions(null), null, 'and still puts the conditions in force');
+    assert.ok(fog > 0, 'the fog among them');
+    assert.equal(world.update(0.016, null), 'light');
+    assert.equal(framed, 1, 'and still drives the water on a frame');
+    assert.equal(world.setWorld(), true, 'and still draws the world it is on');
 });
 
 /**
@@ -194,7 +263,7 @@ test('the one call gives back everything the three put in the scene', () => {
  * touched for any other reason putting the sun back where the world started.
  */
 test('a world naming no hour leaves the day where it is', () => {
-    const view = read('js/world-view.js');
+    const view = read('js/drawn-world.js');
 
     assert.match(view, /playedDay|playedFog|playedWeather/, 'the three a world may name');
     assert.match(view, /Object\.hasOwn\(named, 'hour'\)/, 'read as named or not, each on its own');
@@ -209,7 +278,7 @@ test('a world naming no hour leaves the day where it is', () => {
  * apply it to.
  */
 test('a world drawn from its preset is handed no empty list of placements', () => {
-    const view = read('js/world-view.js');
+    const view = read('js/drawn-world.js');
     assert.match(view, /withSeaLevel\(world\.elements, conditions\)/, 'the sea goes on the placements');
     assert.match(view, /if \(world\?\.elements == null\) return world \?\? \{\};/,
         'and a world described by no placements is passed straight back');

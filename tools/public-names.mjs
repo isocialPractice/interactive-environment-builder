@@ -63,6 +63,12 @@ export const ENTRIES = Object.freeze({
 export const RENDERER_ENTRIES = Object.freeze({
   './drawing': Object.freeze([
     'js/world-view.js',
+    // The handle that call hands back, split out of it in Phase 20 so a game
+    // that drew its own world can have one around its own three. It names no
+    // renderer and so could be imported here; it is read with the rest of the
+    // drawing because it is published through the same star and a host reaches
+    // it on the same subpath.
+    'js/drawn-world.js',
     'js/terrain.js',
     'js/sky.js',
     'js/weather.js',

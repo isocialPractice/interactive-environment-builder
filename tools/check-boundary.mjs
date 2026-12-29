@@ -176,6 +176,11 @@ export const FLAT_LAYERS = Object.freeze({
   // other. Written new here: the host this package was lifted out of does the
   // wiring inside its own main.js.
   'world-view.js': 'draw',
+  // And the wiring on its own, which names none of the three: the handle a game
+  // gets back, made either around three this package built or around three the
+  // game already had. In this layer because it is the drawing's own shape, and
+  // in a file of its own because it needs nothing installed.
+  'drawn-world.js': 'draw',
 });
 
 const slash = (p) => p.split(sep).join('/');

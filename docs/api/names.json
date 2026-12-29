@@ -1,7 +1,7 @@
 {
   "note": "Every name the package publishes, by the subpath it is on. Written by tools/public-names.mjs and held by test/public-names.test.js: from Phase 17 a public name is dropped or renamed only with a major version, because a game writes its own tools out of these.",
   "counted": {
-    ".": 1199,
+    ".": 1201,
     "./environment": 518
   },
   "names": {
@@ -674,6 +674,7 @@
       "drawIntoSelection",
       "drawWorld",
       "drawnBy",
+      "drawnWorld",
       "dropDraft",
       "dropEyeDropper",
       "droppedPlacement",
@@ -1050,6 +1051,7 @@
       "sculptToolName",
       "sculptTrailColour",
       "sculptValues",
+      "seaLevelled",
       "sectionInRole",
       "selectHeld",
       "selectHoldModifier",

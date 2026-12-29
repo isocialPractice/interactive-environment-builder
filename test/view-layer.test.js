@@ -79,6 +79,11 @@ test('every landing a row names is a module of this repository that is there', (
     const modules = new Set();
     for (const entry of readdirSync(`${ROOT}js/view`)) if (entry.endsWith('.js')) modules.add(`js/view/${entry}`);
     modules.add('js/world-view.js');
+    // And the handle that call hands back, which Phase 20 split out of it: the
+    // one method of the host's own wiring that moved into the drawing - the day
+    // a world names, applied once - is a decision the handle makes and went with
+    // it. See `js/drawn-world.js`.
+    modules.add('js/drawn-world.js');
 
     for (const row of BROUGHT) {
         const file = row.to.split('#')[0];

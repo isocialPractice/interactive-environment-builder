@@ -254,6 +254,7 @@ rather than ported.
 | `js/explore.js` | `build` | The builder's second state, written in Phase 18: the world as built, the tools away, and a camera moved freely through it. The simulator leaves build mode into a cockpit, so what it has in place of this is flight - which is the one thing this package may not grow. There is no module to copy, only the camera's clamps to read back off the state so one set of gestures serves both states. See [reading 43](#what-the-source-said-that-the-plan-did-not). |
 | `js/view/explore.js` | `view` | And that state on the screen, also Phase 18: the button, the surfaces stood down, and what a press, the wheel and a key mean while explore has the canvas. Written new for the same reason, and the one module of the view layer that writes nothing into the world. |
 | `js/world-view.js` | `draw` | The one call that draws a world, written in Phase 13. The simulator does this wiring inside its own `main.js` - the sky, the weather and the ground built in order and handed each other's readings every frame - so there is no module of it to copy. What moved into it is the half of `applyWorldDay` the method table marks as moving, which is the one piece of that wiring with a decision in it. |
+| `js/drawn-world.js` | `draw` | The handle that call hands back, on its own, split out in Phase 20. It names none of the three, so a game that already draws a world of its own gets the same handle around the three it already made - which is what the builder asks for, `BUILDER_NEEDS` naming a `world` and not a ground, a sky and a weather. Split for the reason `js/view/mount.js` is: the file that names the renderer is the small one, so everything else can be driven with nothing installed. |
 
 ## The two cycles, and the three cuts
 
@@ -839,9 +840,11 @@ The builder's selectors come out into `css/builder.css`; the rest stay.
 Fourteen modules of the simulator name `three`. Under D8 the ones that turn an
 environment into a scene are the package's, with `three` supplied by the host
 as an optional peer dependency and no copy shipped; the ones that draw an
-aircraft, a course or an instrument stay. A fifteenth is written new on this
+aircraft, a course or an instrument stay. Two more are written new on this
 side of the line: `js/world-view.js`, the one call that wires the three
-together.
+together, and `js/drawn-world.js`, the handle it hands back - split out of it
+so that a host which already drew its own three can have one around those,
+which is what mounting the builder over a world of your own takes.
 
 | Module | Side | Why |
 | --- | --- | --- |

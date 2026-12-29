@@ -75,10 +75,13 @@ test('the weather condition is asked for rather than written into the module', (
     assert.ok(!/^export const WEATHER\b/m.test(weatherSource),
         'and hold none of its own');
 
-    // And the one call hands it whatever the world or the host named, which is
-    // the seam a game reaches it through.
-    assert.match(read('js/world-view.js'), /setPrecipitation\(/,
-        'and the one call that draws a world should pass it on');
+    // And the handle a game is given hands it whatever the world or the host
+    // named, which is the seam a game reaches it through. Read off the handle
+    // rather than off `drawWorld`, because a game that drew its own world gets
+    // the same handle around its own three and must reach the condition the
+    // same way.
+    assert.match(read('js/drawn-world.js'), /setPrecipitation\(/,
+        'and the handle a game is given should pass it on');
 });
 
 /**
