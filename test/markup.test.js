@@ -288,3 +288,69 @@ test('the sheet names no picture of its own, so one folder serves the marks and 
     assert.ok(!/url\(\s*['"]?assets/.test(sheet),
         'a sheet resolves a url() against itself and a page resolves an <img> against the page');
 });
+
+// --- The reset the rest of the sheet is written under --------------------
+
+/**
+ * Every rule of the sheet gives a size as the size of a box with its padding
+ * and its border inside it, because the page these rules were lifted out of put
+ * `* { margin: 0; padding: 0; box-sizing: border-box }` in force for its whole
+ * document. A sheet carried away from that page brings none of it, so the sheet
+ * puts it in force for the builder's own blocks itself. Read against the host at
+ * `port-map.json`'s `source.checkedAt`, thirty rules give a box a size and a
+ * padding or a border, the dock and the tool tile among them.
+ */
+
+/** The declarations of the sheet's first rule, by property. */
+function firstRule() {
+    const bare = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    const open = bare.indexOf('{');
+    const selectors = bare.slice(0, open).trim().split(',').map((one) => one.trim());
+    const body = bare.slice(open + 1, bare.indexOf('}', open));
+    const declared = new Map();
+    for (const piece of body.split(';')) {
+        const at = piece.indexOf(':');
+        if (at !== -1) declared.set(piece.slice(0, at).trim(), piece.slice(at + 1).trim());
+    }
+    return { selectors, declared };
+}
+
+test('the reset is the sheet\'s first rule, so every rule after it wins', () => {
+    const { declared } = firstRule();
+    assert.deepEqual([...declared.entries()], [
+        ['margin', '0'],
+        ['padding', '0'],
+        ['box-sizing', 'border-box']
+    ], 'the three a page\'s own reset put in force, and nothing else');
+});
+
+test('the reset reaches every block the markup makes, and each block\'s children with it', () => {
+    const { selectors } = firstRule();
+    const wanted = BUILDER_BLOCK_IDS.flatMap((id) => [`#${id}`, `#${id} *`]);
+    assert.deepEqual(selectors.slice().sort(), wanted.slice().sort(),
+        'a block left out of this is a block laid out at a size the sheet was not tuned to');
+    assert.equal(selectors.length, BUILDER_BLOCK_IDS.length * 2);
+});
+
+test('the reset reaches nothing outside the builder', () => {
+    const { selectors } = firstRule();
+    for (const one of selectors) {
+        assert.match(one, /^#(?:build-|builder-|element-editor)/,
+            `${one} is a selector of a game's own, and a reset of ours may not reach it`);
+    }
+});
+
+test('the rules that give a size override the reset they are written under', () => {
+    // Specificity decides, and where it ties, source order does. `#build-dock`
+    // in the reset and `#build-dock` in the dock's own rule are both one id, so
+    // the dock's own `width` wins by standing later - which is the whole reason
+    // the reset is first and not last.
+    const bare = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    // Past the reset's own closing brace: its selector list names
+    // `#element-editor` too, so a search from the top would find itself.
+    const after = bare.indexOf('}', bare.indexOf('{')) + 1;
+    for (const selector of ['#build-dock {', '#build-palette {', '#element-editor,', '#build-confirm-panel {']) {
+        const at = bare.indexOf(`\n${selector}`, after);
+        assert.ok(at > 0, `${selector} stands after the reset, so its own size and padding win`);
+    }
+});

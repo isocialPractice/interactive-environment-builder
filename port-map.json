@@ -8,9 +8,9 @@
     "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
     "readOn": "12-26-26",
     "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
-    "checkedAt": "e0b44fb8a5ec3d3a2bbf60caa8de41b6c7b22b6f",
+    "checkedAt": "e0b44fb7871de20caef93444adc81c1178b68db5",
     "checkedOn": "12-29-26",
-    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Read first at 032d780 on 12-27-26, where one row had moved; at a2df0ab on 12-28-26, where the same row had moved again, and a third time at a2df0ab later that day, where the simulator had not moved and nothing was carried. Read here on 12-29-26 at e0b44fb, two commits on, where the same row had moved a third time - test/build-art.test.js, four times running the same defect in the same helper, a hardcoded element list going stale against what an exporter writes. This time the list is gone: what paints is read as a subtree, the containers the format defines as definitions and descriptions skipped with their children, and all three of the tile's orderings read through the one walk. Every change has been carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
+    "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Done by hand on the first four turns and by .claude/host-switch/carry.mjs from 12-29-26, which reads the simulator's own git - because doing it by hand is how this field came to hold thirty-three characters that were not any commit the simulator has, a hash nobody re-read. Only carry.mjs --record writes this field and checkedOn now, and it refuses while any row is still moved or gone. Read first at 032d780 on 12-27-26, where one row had moved; at a2df0ab on 12-28-26, where the same row had moved again, and a third time at a2df0ab later that day, where the simulator had not moved; at e0b44fb on 12-29-26, where the same row had moved a fourth time - test/build-art.test.js, four times running the same defect in the same helper - and carried with the hardcoded list removed. Read here again at e0b44fb later on 12-29-26, where the simulator had not moved and nothing was carried, and where the only correction was to this field itself. Every change has been carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
   },
   "kinds": {
     "module": "A whole file of source.",
@@ -1056,7 +1056,7 @@
       "phase": 12,
       "version": "d727156f56c7c95c5c94081039f4cfbf2ccb8731",
       "disposition": "remove",
-      "note": "Eleven of the source's sixteen cases, with four of the package's own. Three of the five not here read the `worlds/` folder a repository ships - that it is there, that every file in it reads back without a refusal, and that the list and the folder agree - and this package ships none until Phase 15, which owes them. Two step rows on a game's own settings screen and stay with it. The four written: the format names the list reads under, the folder it is served from, the suffix a world's file must end in, and the stand-in `js/build-mode.js` no longer holds."
+      "note": "Eleven of the source's sixteen cases, with four of the package's own. Three of the five not here read the `worlds/` folder a repository ships - that it is there, that every file in it reads back without a refusal, and that the list and the folder agree - and this package ships none until Phase 15, which owes them. Two step rows on a game's own settings screen and stay with it. The four written: the format names the list reads under, the folder it is served from, the suffix a world's file must end in, and the stand-in `js/build-mode.js` no longer holds. One of its cases reads the starter card's own rule off the page, which the sheet carries after stage 5b, so it reads the sheet with it."
     },
     {
       "from": "test/controls-help.test.js",
@@ -2941,6 +2941,15 @@
       "note": "Eleven colours, the typeface and the two figures the column and the dock are built on, each standing at the value the host's sheet had, so a game puts its own on `:root` and the whole of the builder follows. The host had none: its sheet is its own game's."
     },
     {
+      "from": "index.html#1058-1063",
+      "to": "js/view/panels.js#drawCardPictures",
+      "kind": "style",
+      "phase": 14,
+      "version": "5dcff59173bc238137f501baf6753d4d4c19b516",
+      "disposition": "keep",
+      "note": "The six rules that name a starter card's picture, one per canvas. They are not the sheet's and must not be: a sheet resolves a url() against its own address, which after the switch is a CDN, so the package writes the same pictures onto the rows from script - drawCardPictures, from cardThumbnail. But it is the package's view layer that writes them, and a host draws its own picker until the mount lands, so the host keeps these six through the stage that links the sheet and loses them with its picker. Found by rehearsing stage 5b, which took every other builder rule out of the page."
+    },
+    {
       "from": null,
       "to": "js/view/mount.js",
       "kind": "module",
@@ -2983,7 +2992,25 @@
       "phase": 14,
       "version": "fa68471c5e5b6814f1753fc8f6a27331adc3fdf7",
       "disposition": "keep",
-      "note": "The half of the host's page test that reads its ten builder blocks and its builder styles: the ids, the ARIA labels, the lists left empty, the headings, the order the blocks stand in, and the coarse-pointer block's place at the foot of the dock's rules. Rewritten against the elements `buildMarkup` makes and the sheet `css/builder.css` is, which is the same reading of the same blocks. The cases about the host's own chrome stay with it."
+      "note": "The half of the host's page test that reads its ten builder blocks and the ids the sheet styles: the ids, the ARIA labels, the lists left empty, the headings, the order the blocks stand in, and the coarse-pointer block's place at the foot of the dock's rules. Rewritten against the elements `buildMarkup` makes and the sheet `css/builder.css` is, which is the same reading of the same blocks. The cases about the host's own chrome stay with it. What the sheet *lays out* is not here and was not anywhere: see the row for test/builder-sheet.test.js, added when stage 5b was rehearsed."
+    },
+    {
+      "from": "test/page.test.js#the builder styles",
+      "to": "test/builder-sheet.test.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "fa68471c5e5b6814f1753fc8f6a27331adc3fdf7",
+      "disposition": "remove",
+      "note": "34 cases of the host's page test that read the builder's rules out of its own <style> block: the dock's row arithmetic (274px, and 203px for the name), the floor the control list keeps and the palette keeping it back, the column a label is given under a finger, the 32px floor and the two answers the coarse block leaves under it, the narrow screen's three rules, the layers, the dim rule, the flyout. The row above said the markup half covered 'its builder styles' and it covered the ids and the coarse block's place; nothing read what the sheet lays out. 29 cases here. Ten of the 34 ask where in the sheet a rule is written, which a host reading a page and a sheet as one string cannot ask, and those ten the host drops at stage 5b."
+    },
+    {
+      "from": "test/page.test.js#styleRules",
+      "to": "test/fixtures/stylesheet.js",
+      "kind": "test",
+      "phase": 20,
+      "version": "fa68471c5e5b6814f1753fc8f6a27331adc3fdf7",
+      "disposition": "keep",
+      "note": "The host's own stylesheet reader - the rules, the specificity, the cascade, an @media block read apart, a box shorthand's named side. Ported rather than written again because it had already been mended of three faults its own callers never reached: a selector put into a pattern unescaped, a property matched unanchored, and a rule inside an @media block unreachable. Two differences here: the sheet's rules stand at the left margin where the host's stood eight spaces in, and a selector's declarations are merged across the rules written for it because the sheet opens with a reset naming every block. The host keeps its own copy: it still has a page of its own to read."
     },
     {
       "from": "test/page.test.js",

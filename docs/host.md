@@ -432,6 +432,45 @@ links it from the same address at the same version. A game that serves the
 package from a CDN passes `art` at the mount as well, so the marks are read from
 beside the modules rather than from beside its own page.
 
+### The sheet brings its own reset, and a game need not supply one
+
+Every size in the sheet is the size of a box with its padding and its border
+inside it, and every list in it has no indent of its own. That was true of the
+page these rules were lifted out of because that page put
+`* { margin: 0; padding: 0; box-sizing: border-box }` in force for its whole
+document - and a sheet carried away from a page brings none of a page's own
+rules with it. So the sheet's first rule puts the three in force for the
+builder's eleven blocks, and for nothing else:
+
+```css
+#element-editor, #element-editor *,
+#build-picker, #build-picker *,
+... the other nine ... {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+```
+
+Two things follow for a game.
+
+**A game needs no reset of its own, and one it has is untouched.** The rule
+names the builder's blocks and reaches nothing outside them, so a game with no
+reset gets a builder laid out as it was drawn, and a game with its own keeps it
+everywhere else.
+
+**A game's rule for a builder surface still wins.** The reset is written first
+and at one id's worth of specificity, which every rule in the sheet after it
+either matches or beats - the nine lists' own `margin`, the two panels' own
+`padding` - and a game's rule for the same surface is read after the sheet it
+links. A game that does want a surface laid out the other way writes
+`box-sizing: content-box` on it, as it would anywhere else.
+
+Without the rule, thirty of the sheet's rules give a box a size they were not
+tuned to: the dock comes out its border wider than `--build-dock-width`, a tool
+tile its padding and its border wider than `--build-tile`, the two panels 442px
+across where they say 360, and the nine lists take a browser's own 40px indent.
+
 ## Using the parts rather than the one call
 
 Three of the calls above are a wiring of smaller pieces, and a game that

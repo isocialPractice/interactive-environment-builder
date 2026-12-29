@@ -266,7 +266,45 @@ builder's markup and styles leave the page, and the editor's own modules are
 deleted.
 
 This is the largest stage, and the one to break into commits of its own if it
-will not go in one.
+will not go in one. **The styles are the piece of it that goes first and alone.**
+They wait on nothing: the markup keeps its ids and the game's own code goes on
+reaching for them, so only where the rules are read from changes. One `<link>`
+at the pinned version in place of the builder's rules in the page's own block,
+proved on its own, and the rest of the stage after it.
+
+#### Taking the styles out of the page
+
+Where a selector list named a game's own panel and a builder's in one list, the
+builder's selectors come out and the game's stay. There were 13 such lists in
+the game this package was lifted out of and 151 rules that were the builder's
+alone, and the sheet carries both halves of the first and all of the second.
+
+**Six rules are not the sheet's and must stay until the picker is the
+package's.** They are the starter cards' pictures, one per canvas, naming the
+game's own art folder in a `url()`. A sheet resolves a `url()` against its own
+address, which after the switch is wherever the package is served from, so the
+package writes those pictures onto the rows from script instead - and it is the
+package's *view layer* that writes them, which a game does not use until the
+mount lands. Keep the six through this commit and lose them with the picker.
+
+**And a game's own tests of the builder's layout keep working, pointed at the
+sheet.** A game that measured the dock's row, the floor its control list keeps
+or the column a label is given read all of it out of its own page. What a
+browser assembles is the page *and* the sheets it links, so read the sheet in
+beside the page and every such reading goes on asking what it asked. Three
+things to know when you do:
+
+| What | Why |
+| --- | --- |
+| Read the sheet in at the indent your own rules stand at | A reading about *where* a rule is written - a block's closing brace, a rule's own line - is matched at that indent |
+| Put `var(--build-*)` back from the sheet's `:root` | Every colour and the two figures are custom properties standing at the value your page wrote out, and a reading asking what colour something is wants the colour a browser paints |
+| Merge the rules written for a selector instead of taking the first | The sheet opens with a reset naming all eleven blocks, so `#build-dock` is written twice in it and the first of the two declares no width. Merging in source order is what the cascade does with two rules of one specificity |
+
+A reading that asks **where in the sheet** a rule is written cannot survive
+this, and should not try: a page and a sheet read as one string have no shared
+source order, and an `@media` condition your game also uses is now written
+twice. Those readings belong to whoever owns the sheet, which is the package,
+and the package holds them. Drop them here and keep the rest.
 
 ### 6. What is left over
 

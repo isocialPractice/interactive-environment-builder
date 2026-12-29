@@ -658,6 +658,25 @@ below the rule they lift: a floor and the rule it overrides carry the same
 specificity, so source order is what decides. The block moves whole and keeps
 its place at the foot of the dock's rules.
 
+#### Three rules of the page that no builder selector names
+
+Read on 12-29-26, when stage 5b of the switch was rehearsed and the sheet was
+first compared against the page it was taken from. Three of the 118 the game
+keeps are written for no id and no class at all, so they reach every element on
+the page, the builder's among them:
+
+| The rule | What it does for the builder | Where it ends up |
+| --- | --- | --- |
+| `* { margin: 0; padding: 0; box-sizing: border-box }` | Every size in the builder's rules is the size of a box with its padding and its border inside it, and the nine lists have no indent of their own. **Thirty of the builder's rules give a box both a size and a padding or a border**, the dock and the tool tile among them. | **The sheet carries its own**, scoped to the eleven blocks, as its first rule |
+| `body { overflow: hidden; background: #000 }` | Nothing: no builder surface is the body or depends on it | Stays with the game |
+| `@keyframes warn-blink` | Nothing: `#low-altitude` is the only rule that runs it, and that is an instrument | Stays with the game |
+
+Only the first was load-bearing, and it is the one thing a reading of the
+selectors alone could never have found: a sheet carried away from a page brings
+none of the page's own rules, and a host whose page happens to carry the same
+reset would see nothing wrong. The package's own demo page carries no reset at
+all, so nothing in the package had noticed either.
+
 #### The 13 shared rules
 
 Each of these names the game's panels and the builder's in one selector list.

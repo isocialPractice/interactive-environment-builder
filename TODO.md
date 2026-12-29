@@ -171,10 +171,11 @@ its context survives being archived.
 The package's own shape, and the debts the port left behind it. None is a
 feature: one is a module that was copied whole on purpose and now wants
 dividing, two are cases the port never wrote - one lot deferred to a module
-that has since arrived, one lot never recorded as deferred at all - three are a
+that has since arrived, one lot never recorded as deferred at all - four are a
 browser reading that answers differently on two runs of the same code, runs out
-of its own budget, or draws a frame a second run of the same code does not, and
-one is a reading the leftover check does not make. All are this repository's
+of its own budget, draws a frame a second run of the same code does not, or
+measures no surface while a surface is on the screen, and one is a reading the
+leftover check does not make. All are this repository's
 work rather than the port's; the first two were written down the night the
 roadmap was and the rest on the nights the switch was rehearsed.
 
@@ -299,6 +300,35 @@ Next version: minor.
     can be compared again; either by waiting for the ground to settle before the
     picture is taken, or by taking it at a frame count rather than at a clock.
   - Beside it, and cheaper: the grouping reading above has no test of its own.
+
+- [ ] **Measure the builder's surfaces in a browser with the builder open**: the
+  browser reading says a surface is there, is shown and has so many children,
+  and says nothing about the size it came out
+  - **What was seen**, on the night stage 5b of the switch was rehearsed: the
+    stage moves every rule that lays the builder out into a sheet of this
+    package's, and nothing in any reading would have said whether a surface came
+    out the size it was drawn to. The fault that stage found - thirty rules
+    tuned under a reset a sheet carried away from a page does not bring - shows
+    up in a browser as a dock two pixels wide of its own figure and a tile wider
+    than `--build-tile`, and in nothing else.
+  - **What was done that night**: a `layout` step was added to the probe, which
+    reads each surface's box and its computed `box-sizing`, `padding`, `border`
+    and `margin`, and the first tool tile's with them. It confirmed the reset is
+    in force - `box-sizing: border-box` on every surface and `padding: 0` on the
+    lists - and read **identically, field for field, before and after the
+    stage**, which is the before-and-after the stage needed.
+  - **What it does not read**: the geometry. Every width and height came back
+    `0`, because at the point in the run the step is taken the surfaces are
+    hidden: the probe opens the builder, chooses a canvas, draws, undoes and
+    leaves, and the dock it reads has no rows by then. The computed styles are
+    there whether a surface is shown or not, which is why that half reads at
+    all.
+  - **Done when**: the probe measures each surface while the builder is open on
+    a canvas with the palette, the dock and the control list on the screen, so a
+    dock that comes out its border too wide fails a reading rather than passing
+    one. The figures to hold it against are in
+    `test/builder-sheet.test.js`, derived from the sheet: 300px for the dock,
+    60px for a tile, 274px for the row a side dock gives a panel.
 
 - [ ] **Have the leftover check read the fields the port renamed, not only the
   names**: `host/check-host.mjs` has six readings and not one of them looks at

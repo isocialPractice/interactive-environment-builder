@@ -34,7 +34,44 @@
  *   under it to stop short of - so a value a game set would be overwritten on
  *   the next draw. It carries a fallback of `0px` for the frames before the
  *   first one.
+ *
+ * ## The reset the rest of this sheet is written under
+ *
+ * Every size below is the size of a box including its padding and its border,
+ * and every list below is a list with no indent of its own. The page these
+ * rules were lifted out of put that in force for its whole document with
+ * `* { margin: 0; padding: 0; box-sizing: border-box }`, which a sheet carried
+ * away from that page does not bring with it - so the first rule of this one
+ * puts it in force for the builder's own blocks, and for nothing else.
+ *
+ * Without it, thirty of the rules below give a box a different size than they
+ * were tuned to: the dock is its border wider than `--build-dock-width`, a tool
+ * tile is its padding and its border wider than `--build-tile`, and the two
+ * panels are 442px across where they say 360. Nine lists get a browser's own
+ * 40px indent. A game whose own page carries the same reset saw none of it,
+ * which is why nothing here had noticed: this package's own demo page carries
+ * no reset at all.
+ *
+ * It is written first and at one id's worth of specificity, so every rule in
+ * this sheet overrides it - `margin` on the nine lists, `padding` on the panels
+ * - and a game overrides it the same way.
  */
+
+#element-editor, #element-editor *,
+#build-picker, #build-picker *,
+#build-overlay, #build-overlay *,
+#build-palette, #build-palette *,
+#build-dock, #build-dock *,
+#build-help, #build-help *,
+#build-explore, #build-explore *,
+#build-popup, #build-popup *,
+#build-flyout, #build-flyout *,
+#builder-settings, #builder-settings *,
+#build-confirm, #build-confirm * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 :root {
     /* The colours. */
@@ -1159,6 +1196,27 @@ span.dock-value {
     .dock-slider {
         min-height: 32px;
     }
+
+    /* What this block deliberately leaves under 32 px, with the figure
+       and the reason, so neither reads as an oversight:
+
+       `.dock-spin button` keeps the 22 px column settled when the
+       dock's own spinners replaced the browser's: 22 x 15, the two of
+       them stacked inside the field's own 32. The field is on the
+       floor, and the spinner is the second way to reach a figure the
+       field itself already types.
+
+       `.dock-picker-band` keeps its 12 px. The four bands are one
+       colour at four lightnesses stacked into a single 48 px strip, so
+       a finger landing on the neighbour gets that colour a quarter
+       lighter rather than a wrong answer - and a 32 px band would make
+       the strip 128 px tall, which is the colour panel twice over. The
+       eight swatches above it and the hex field below it both offer a
+       colour at a full target.
+
+       Nothing else in the dock is under it: every `.dock-action` is
+       36 px and every `.dock-shape` card 44 or more. Measured by
+       walking all twelve panels with every section open. */
 
 }
 
