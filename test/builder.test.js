@@ -51,6 +51,39 @@ test('the five a game cannot be answered for are asked for by name', () => {
     });
 });
 
+test('an option the mount does not take is refused, and named', () => {
+    withPage((shim) => {
+        const needs = Object.fromEntries(BUILDER_NEEDS.map((each) => [each, {}]));
+
+        // One letter in a storage name, which read by nothing is every world
+        // that game's people loaded read back from somewhere else - see
+        // `js/mount-options.js` for why this is a refusal rather than silence.
+        assert.throws(
+            () => createBuilder({ ...needs, loadedWorldsKey: 'demo-game.environment' }),
+            /takes no loadedWorldsKey/,
+            'the name it does not take is the name it says'
+        );
+        assert.throws(
+            () => createBuilder({ ...needs, stylesheets: false, madeUp: 1 }),
+            /takes no stylesheets, no madeUp/,
+            'every one of them, in the order they were written'
+        );
+        assert.throws(
+            () => createBuilder({ ...needs, elements: {} }),
+            /takes no elements/,
+            'the markup is the mount\'s own to make, so a game passing one is told'
+        );
+
+        // And it is refused before anything is made: a mount that threw after
+        // the markup went on would leave the blocks on the page.
+        assert.equal(shim.body.byId('build-palette'), null);
+
+        const { handle } = mounted(shim, { stylesheet: false });
+        assert.ok(handle.elements.palette, 'while the two the mount reads itself are taken');
+        clear();
+    });
+});
+
 test('a mount puts the ten blocks on the page and draws the three surfaces that are drawn once', () => {
     withPage((shim) => {
         const { container, handle } = mounted(shim);

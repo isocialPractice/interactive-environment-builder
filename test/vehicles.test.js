@@ -653,7 +653,7 @@ test('nothing under js/ is named for flight, and every flight word left is one a
         if (said.length > 0) counts[path] = said.length;
     }
     assert.deepEqual(counts, FLIGHT_WORDS);
-    assert.equal(modulesUnder('js').length, 92, 'and every module was read');
+    assert.equal(modulesUnder('js').length, 93, 'and every module was read');
 });
 
 /**

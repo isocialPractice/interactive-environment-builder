@@ -173,6 +173,7 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `lasso.js` | The package's | `js/lasso.js` | The region tools. |
 | `loaded-world.js` | The package's | `js/loaded-world.js` | The one world the browser keeps. Pure: the storage is handed in. |
 | `mode-types.js` | The package's | `js/mode-types.js` | What a tool's section does, as a verb, a kind and a subject. Already carries a host's own names. |
+| `mount-options.js` | Written new here | `js/mount-options.js` | Every option the mount takes, as a list, and which of a host's own are not on it. Written in Phase 20: an option the mount does not take is read by nothing and defaulted over in silence, and for a storage name that is every world a person kept, read back from somewhere else. |
 | `mountains.js` | The package's | `js/support/mountains.js` | One export, `mountainCount`, and one importer, `js/environment/elements.js`. The whole module goes. |
 | `object-mesh.js` | The package's | `js/object-mesh.js` | D8. Turns what stands on the ground into meshes. |
 | `objects.js` | The package's | `js/objects.js` | What stands on the ground. |

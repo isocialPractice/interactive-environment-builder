@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -65,6 +65,76 @@ test('a game that finished the switch is read as having nothing left', () => {
     assert.deepEqual(found.leftovers, [], report(found));
     assert.equal(found.clean, true);
     assert.deepEqual(found.counts, {});
+});
+
+/**
+ * An import written across lines, which is how every import of more than two or
+ * three names is written and how all twenty of the simulator's imports of
+ * removed modules are written. The reading had been taken a line at a time, so
+ * an `import` at the head of a list and a `from` at its foot were two lines with
+ * no specifier on either, and `import-of-removed` found none of them.
+ */
+test('an import written across lines is still an import of a removed module', () => {
+    const folder = writeHostTree('after');
+    try {
+        writeFileSync(
+            join(folder, 'js', 'cockpit.js'),
+            [
+                '// Every shape an import can be written in, two of them reaching a module',
+                '// the port map removes.',
+                "import { mountBuilder } from '@isocialpractice/interactive-environment-builder';",
+                'import {',
+                '    BUILD_MODE,',
+                '    // with a comment in the list, which is where a game writes one',
+                '    MODE_NAMES',
+                "} from './build-mode.js';",
+                'export {',
+                '    BUILD_MODE as MODE',
+                "} from './build-mode.js';",
+                '',
+                'export const used = [mountBuilder, BUILD_MODE, MODE_NAMES];',
+                '',
+            ].join('\n'),
+        );
+
+        const found = checkHost(folder);
+        const reached = found.leftovers.filter((one) => one.kind === 'import-of-removed');
+        assert.deepEqual(
+            reached.map((one) => [one.path, one.line, one.detail]),
+            [
+                ['js/cockpit.js', 4, './build-mode.js'],
+                ['js/cockpit.js', 9, './build-mode.js'],
+            ],
+            'both of them, each at the line its own statement begins on',
+        );
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+});
+
+test('and a specifier is never read across the end of a statement', () => {
+    const folder = writeHostTree('after');
+    try {
+        // The first statement names nothing of a path, so a reader matching from
+        // its `import` to the next quoted string would take the second
+        // statement's specifier and report it against the wrong line - or, where
+        // the second named the package, report a leftover that is not there.
+        writeFileSync(
+            join(folder, 'js', 'cockpit.js'),
+            [
+                'import defaultExport, * as everything from',
+                "    '@isocialpractice/interactive-environment-builder';",
+                "import { Weather } from '@isocialpractice/interactive-environment-builder/drawing';",
+                '',
+                'export const used = [defaultExport, everything, Weather];',
+                '',
+            ].join('\n'),
+        );
+
+        assert.deepEqual(checkHost(folder).leftovers, [], 'nothing here reaches a removed module');
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
 });
 
 /**

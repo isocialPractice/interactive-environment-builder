@@ -1203,6 +1203,15 @@
       "note": "The handle `drawWorld` hands back, on its own, so that a host which already draws a world of its own can have one around the three it already made. Written in Phase 20, when the rehearsal reached the stage that mounts the builder and found it could not start: `BUILDER_NEEDS` asks for a `world` and the view layer asks that world for `setWorld`, `setCanvas`, `terrain` and `sky`, and the only way to get one was `drawWorld`, which makes all three. A host that builds and drives its own ground, sky and weather - which is what this simulator does inside its own main.js, and what Phase 13's own doc said such a host would do - had no answer but to build a second set beside the first or write the four members out by hand against no named shape. It names no renderer, so the suite drives every one of its calls with nothing installed, which is the same split `js/view/mount.js` makes for the same reason."
     },
     {
+      "from": null,
+      "to": "js/mount-options.js#BUILDER_OPTIONS, MOUNT_OWN_OPTIONS, SESSION_OWN_OPTIONS, isBuilderOption, unknownBuilderOptions",
+      "kind": "module",
+      "phase": 20,
+      "version": null,
+      "disposition": "new",
+      "note": "Every option the mount takes, as a list, and the reading that says which of a host's own are not on it. Written in Phase 20, in the stage that declares the seams this simulator passes: every option is a parameter with a default, so a name the mount does not take is read by nothing and defaulted over in silence, and for any of the four storage names that is every world and every model a person kept, read back from somewhere other than where the host wrote it. `createBuilder` refuses one now, the way it has always refused a missing `BUILDER_NEEDS`, and the list is on the `./editor` entry as well as the mount's own so a host can check the spelling in a test with no renderer installed. There is nothing in the simulator to copy: the options did not exist while the builder was inside it."
+    },
+    {
       "from": "test/world-tiles.test.js",
       "to": "test/world-tiles.test.js",
       "kind": "test",

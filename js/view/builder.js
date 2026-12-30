@@ -75,6 +75,7 @@ import { readLoadedWorld } from '../loaded-world.js';
 import { closeEditor, playedStartPoint } from '../element-editor.js';
 import { startAltitudeFeet } from '../start-point.js';
 import { CONFIRM_STAY } from '../build-mode.js';
+import { unknownMountOptions } from '../mount-options.js';
 
 /** The five a game cannot be answered for, each named in `docs/host.md`. */
 export const BUILDER_NEEDS = Object.freeze(['renderer', 'scene', 'camera', 'world', 'models']);
@@ -91,6 +92,18 @@ export const BUILDER_NEEDS = Object.freeze(['renderer', 'scene', 'camera', 'worl
 export function createBuilder(options = {}) {
     for (const name of BUILDER_NEEDS) {
         if (options[name] == null) throw new TypeError(`the builder needs a ${name}: see docs/host.md`);
+    }
+
+    // And the same question the other way round. Every option is a parameter
+    // with a default, so a name the mount does not take is read by nothing and
+    // defaulted over without a word - which for any of the storage names is
+    // every world and every model a person kept, read back from somewhere else.
+    // `js/mount-options.js` is why this is a refusal rather than a warning.
+    const unknown = unknownMountOptions(options);
+    if (unknown.length > 0) {
+        throw new TypeError(
+            `the builder takes no ${unknown.join(', no ')}: see docs/host.md, or MOUNT_OPTIONS for every option it does take`
+        );
     }
 
     const elements = buildMarkup(options.container ?? null);

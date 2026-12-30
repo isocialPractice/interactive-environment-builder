@@ -161,6 +161,34 @@ call - the same recipe as the format's name above.
 
 ## The rows
 
+Every row below is an option on the one call. Two things hold a game to them:
+`BUILDER_NEEDS` names the five that have no default, and the mount refuses a
+call that leaves one out; `MOUNT_OPTIONS` names every option it takes at all,
+and the mount refuses a call that passes a name that is not on it.
+
+The second is there because of what a name the mount does not take costs. Every
+option is a parameter with a default, so a name it does not know is read by
+nothing and defaulted over without a word. `loadedWorldsKey` for
+`loadedWorldKey` is one letter, and what it does is leave the builder reading
+the world a person loaded under the package's own key rather than under yours -
+which is every world that person ever loaded, gone, with nothing on the screen
+to say why. The storage names in **Storage** below are all of that kind.
+
+A game that would rather know before the page is opened at all reads the list
+itself, in a test over the one module its options are declared in:
+
+```js
+import { unknownMountOptions } from '@isocialpractice/interactive-environment-builder/editor';
+
+assert.deepEqual(unknownMountOptions(builderMountOptions(game)), []);
+```
+
+It is on `./editor` as well as on `./mount` and the package's entry because
+those two reach the renderer, and checking the spelling of a list of names
+should not need one installed. Declaring the options in one module, which
+[migrating a host](migrating-a-host.md) has a host do at the head of the stage
+that mounts the builder, is what makes such a test one line.
+
 ### The renderer
 
 | Row | What the game supplies | State |

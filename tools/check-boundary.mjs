@@ -155,6 +155,11 @@ export const FLAT_LAYERS = Object.freeze({
   'sculpt-tools.js': 'build',
   'typed-value.js': 'build',
   'vehicle-tool.js': 'build',
+  // The mount's options as a list of names, which is in this layer rather than
+  // the view's for the reason it is on the `./editor` entry: it reaches
+  // nothing, and a game checking the spelling of its own options should not
+  // have to install a renderer to read it.
+  'mount-options.js': 'build',
 
   // The view: what reaches the document, the pointer or the browser's storage.
   // `environment-io.js` is here and not with the runtime it sits beside,

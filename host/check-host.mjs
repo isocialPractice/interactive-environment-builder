@@ -162,22 +162,62 @@ function codeFiles(folder) {
     return found;
 }
 
-/** Every specifier a file imports or re-exports, with the line it is on. */
+/**
+ * Every specifier a file imports or re-exports, with the line its statement
+ * begins on.
+ *
+ * **Read over the whole file, and not a line at a time.** An import naming more
+ * than two or three things is written across lines, with the `import` at the
+ * head of the list and the `from` at its foot, and a reader that matches inside
+ * one line sees neither. Phase 20's rehearsal of the switch found this the hard
+ * way: all twenty of the simulator's imports of modules the port map removes are
+ * written that way, so `import-of-removed` was reporting none of them. A host
+ * could have been told that nothing of the builder was still imported while
+ * every one of those twenty statements was still in its main file.
+ *
+ * `;` is left out of the gap between the keyword and the `from` for the same
+ * reason the quote characters are: a statement ends at one, so a run that
+ * crosses a semicolon is the tail of one import and the head of the next, and a
+ * specifier matched across it belongs to neither.
+ */
 function specifiers(source) {
     const found = [];
-    const lines = source.split('\n');
     const patterns = [
-        /(?:^|[\s;}])(?:import|export)\s[^'"]*?\sfrom\s*['"]([^'"]+)['"]/g,
+        /(?:^|[\s;}])(?:import|export)\s[^'";]*?\sfrom\s*['"]([^'"]+)['"]/g,
         /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-        /^\s*import\s*['"]([^'"]+)['"]/g,
+        /^[ \t]*import\s*['"]([^'"]+)['"]/gm,
     ];
-    for (let line = 0; line < lines.length; line += 1) {
-        for (const pattern of patterns) {
-            for (const [, quoted] of lines[line].matchAll(pattern)) {
-                found.push({ specifier: quoted, line: line + 1 });
-            }
+
+    // Which line an index falls on. The line starts are gathered once for the
+    // file rather than counted again at every match: a host's main file is seven
+    // thousand lines and carries two hundred imports.
+    const starts = [0];
+    for (let at = source.indexOf('\n'); at !== -1; at = source.indexOf('\n', at + 1)) starts.push(at + 1);
+    const lineAt = (index) => {
+        let low = 0;
+        let high = starts.length - 1;
+        while (low < high) {
+            const middle = (low + high + 1) >> 1;
+            if (starts[middle] <= index) low = middle;
+            else high = middle - 1;
+        }
+        return low + 1;
+    };
+
+    for (const pattern of patterns) {
+        for (const match of source.matchAll(pattern)) {
+            // The keyword itself, and not the character before it: the first
+            // pattern takes the space, newline or brace that precedes `import`
+            // into its own match.
+            const keyword = match.index + (/^[\s;}]/.test(match[0]) ? 1 : 0);
+            found.push({ specifier: match[1], line: lineAt(keyword) });
         }
     }
+
+    // In the order they are written, which is the order a report reads best in
+    // and is no longer the order they are found in, now that each of the three
+    // patterns sweeps the whole file.
+    found.sort((one, other) => one.line - other.line);
     return found;
 }
 

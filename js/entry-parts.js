@@ -239,3 +239,12 @@ export * from './navigation.js';
 // behind it, for a game that draws explore's controls in a help list of its own
 // or reads the limits a world is explored under. See `docs/explore.md`.
 export * from './explore.js';
+
+// Every option the mount takes, as a list, and the reading that says which of a
+// game's own are not on it. Here as well as on the mount's own entry because
+// `./mount` and the package's entry both reach the renderer a game supplies, and
+// a game checking the spelling of a list of names should not have to install
+// one: the check belongs in that game's own test over the module its options
+// are declared in, which is where `docs/migrating-a-host.md` puts it. The mount
+// refuses an option it does not take, so this is the same answer read earlier.
+export * from './mount-options.js';

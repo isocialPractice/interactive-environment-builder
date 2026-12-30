@@ -47,6 +47,16 @@ export function mountBuilder(options = {}) {
 export { createBuilder, BUILDER_NEEDS } from './builder.js';
 
 /*
+ * And what `BUILDER_NEEDS` asks the other way round: every option the mount
+ * takes, and which of a game's own are not among them. `createBuilder` refuses
+ * one, because an option the mount does not take is read by nothing and
+ * defaulted over in silence - see `js/mount-options.js`. They are on the
+ * `./editor` entry as well, which names no renderer, for a game that would
+ * rather check the spelling in a test than on a page.
+ */
+export * from '../mount-options.js';
+
+/*
  * And the two of the layer a host draws its *own* screen with.
  *
  * `js/view/panel-view.js` is the row builder every panel that edits declared

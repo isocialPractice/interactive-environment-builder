@@ -274,12 +274,83 @@ id, the label, the hint, the key and the mark the tile already had. Declared in
 one small file of the game's own, it is the same tile in the same place on the
 same key.
 
+#### Declare the seams in one module, and check their spelling
+
+**The options are the piece of this stage that goes second and alone**, after
+the styles. Like them they wait on nothing: nothing reads the options until the
+mount lands, so the module can be written, proved and committed while the
+modules the values live in are still here to be read against - which is the only
+window in which that comparison exists at all.
+
+Write them all in one module, which makes the mount one line:
+
+```js
+import { builderMountOptions } from './builder-mount.js';
+
+this.builder = mountBuilder({
+  renderer: this.renderer, scene: this.scene, camera: this.camera,
+  world: drawnWorld(this),
+  ...builderMountOptions(this)
+});
+```
+
+**The storage names are the ones to be careful with**, and there are four: the
+builder's own preferences, the fold of the tool column, the world a file brought,
+and the database the models and the kept world are in. Each is a name that
+game's players already have things filed under, and each is read by the package
+only because the game hands it over. Hand one over wrongly and nothing is wrong
+anywhere: the option is a parameter with a default, so the builder reads the
+package's own name instead and everything that player kept is simply not there.
+The modules those names are declared in are modules this stage deletes, so hold
+each option equal to the constant it comes from while both exist:
+
+```js
+import { BUILDER_SETTINGS_KEY } from '../js/builder-mount.js';
+import { BUILDER_SETTINGS_STORAGE_KEY } from '../js/builder-settings.js';
+
+assert.equal(BUILDER_SETTINGS_KEY, BUILDER_SETTINGS_STORAGE_KEY);
+```
+
+Those cases go with the modules they read, in stage 6.
+
+**And check that every name is one the mount takes.** The mount refuses a name
+it does not know, so a misspelling is caught the first time the page opens; a
+test over the one module says it sooner:
+
+```js
+import { unknownMountOptions } from '<the package>/editor';
+
+assert.deepEqual(unknownMountOptions(builderMountOptions(stubGame())), []);
+```
+
+`MOUNT_OPTIONS` is the whole list. Both are on `./editor`, which names no
+renderer, so the check runs wherever the game's own tests run.
+
+**Most options a game thinks it has to pass, it does not.** Every row of
+[what a game supplies](host.md) that can have a default has one, and the
+defaults were read off the game this package was lifted out of - so its art
+folder, its shipped-worlds folder, the marks a stepped row sits between, its
+tile reach, its far plane and how much fog is left over a canvas are all what
+the package already does. Ten of the thirty-four were left out on that ground in
+the switch this page is written from, and the eighteen passed were the four
+storage names, the vehicles, the four the format is named by, the game's own
+tile, the sheet, the keys it reserves, the five answers it is asked for and the
+unit a height is read in. Hold the ten you leave out equal to your own figures
+in the same test, so the day either side moves one it is a failed case rather
+than a change nobody sees.
+
 Then every method the port map marks as moving leaves the main file, the
 builder's markup and styles leave the page, and the editor's own modules are
 deleted.
 
 This is the largest stage, and the one to break into commits of its own if it
-will not go in one. **The styles are the piece of it that goes first and alone.**
+will not go in one. Three pieces of it stand on their own, in this order: the
+game's own tile and the handle it is mounted over, the styles, and the options
+above. What is left after those three is the cut-over itself, which cannot be
+split: the markup the mount makes carries the same ids the game's page had, so
+the blocks leave the page in the commit the mount lands in.
+
+**The styles are the piece of it that goes first and alone.**
 They wait on nothing: the markup keeps its ids and the game's own code goes on
 reaching for them, so only where the rules are read from changes. One `<link>`
 at the pinned version in place of the builder's rules in the page's own block,
@@ -348,6 +419,16 @@ node node_modules/@isocialpractice/interactive-environment-builder/host/check-ho
 
 It reads `port-map.json`, reports every leftover it finds with the path it is
 at, and exits non-zero when it found any. It only reads.
+
+An import is reported at the line its statement begins on, however many lines
+the statement runs over - which is worth saying because for one version it was
+not. Every import naming more than two or three things is written across lines,
+and the reading was taken a line at a time, so an `import` at the head of a list
+and a `from` at its foot were two lines with a specifier on neither. In the
+game this page is written from that was all twenty of its main file's imports
+of removed modules and ninety-three across the whole of it, every one of them
+reported as nothing. If you kept the check from a version before this one, run
+it again.
 
 Better than running it by hand is keeping it, which is the one test worth adding
 before the switch rather than after:

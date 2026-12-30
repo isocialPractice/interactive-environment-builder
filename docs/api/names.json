@@ -1,7 +1,7 @@
 {
   "note": "Every name the package publishes, by the subpath it is on. Written by tools/public-names.mjs and held by test/public-names.test.js: from Phase 17 a public name is dropped or renamed only with a major version, because a game writes its own tools out of these.",
   "counted": {
-    ".": 1203,
+    ".": 1208,
     "./environment": 519
   },
   "names": {
@@ -295,6 +295,8 @@
       "MIN_SCALE",
       "MODE_KINDS",
       "MODE_VERBS",
+      "MOUNT_OPTIONS",
+      "MOUNT_OWN_OPTIONS",
       "MOVE_RATE",
       "NAVIGATION_BY_CONTROL",
       "NAVIGATION_BY_OPTION",
@@ -411,6 +413,7 @@
       "SELECT_HOLD_MODIFIERS",
       "SELECT_HOLD_VALUES",
       "SELECT_TOOL",
+      "SESSION_OWN_OPTIONS",
       "SHADE_RANGE",
       "SHEEN_STRENGTH",
       "SKY_COLOR",
@@ -818,6 +821,7 @@
       "isListKey",
       "isModeType",
       "isMomentLocked",
+      "isMountOption",
       "isNavigationHeldKey",
       "isNavigationKey",
       "isNavigationOption",
@@ -1174,6 +1178,7 @@
       "typedValueLabel",
       "undoBuild",
       "unitsPerPixel",
+      "unknownMountOptions",
       "updateNormals",
       "vehicleById",
       "vehicleCards",
