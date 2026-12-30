@@ -425,7 +425,7 @@ test('every drawing the package names ships, and every drawing that ships is nam
     const unnamed = [...shipped].filter((name) => !named.has(name)).sort();
     assert.deepEqual(unnamed, [], 'every file the two lists ship is one the code names');
 
-    assert.equal(shipped.size, 39, 'and the two lists are the thirty-nine the art folder holds');
+    assert.equal(shipped.size, 41, 'and the two lists are the forty-one the art folder holds');
     assert.equal(Object.keys(BUILDER_ASSETS).length + BUILDER_DRAWN.length, shipped.size,
         'with nothing on both lists');
     assert.equal(new Set(Object.values(BUILDER_ASSETS)).size, Object.keys(BUILDER_ASSETS).length,
@@ -452,7 +452,8 @@ test('a mark drawn here rather than copied is tracked, named by the code, and ne
         'builder-settings.svg', 'sculpt.svg',
         'sculpt-raise.svg', 'sculpt-smooth.svg', 'sculpt-flatten.svg', 'sculpt-terrace.svg',
         'sculpt-pinch.svg', 'sculpt-smudge.svg', 'sculpt-dig.svg', 'sculpt-noise.svg', 'sculpt-thermal.svg',
-        'sculpt-dunes.svg', 'sculpt-hills.svg', 'sculpt-plateau.svg', 'sculpt-coastline.svg',
+        'sculpt-hydraulic.svg', 'sculpt-dunes.svg', 'sculpt-hills.svg', 'sculpt-plateau.svg',
+        'sculpt-coastline.svg', 'sculpt-copy.svg',
         'tool-flyout.svg',
     ]);
     for (const name of BUILDER_DRAWN) {

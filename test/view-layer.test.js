@@ -39,10 +39,15 @@ function methodRows() {
 const TABLE = methodTable();
 const BROUGHT = methodRows();
 
-test('the boundary page still names all 241 methods, and the three sides still total them', () => {
-    assert.equal(TABLE.length, 241);
+test('the boundary page still names every method of the host\'s class, and the three sides still total them', () => {
+    // 241 when Phase 14 carried the table out, and 243 since the simulator made
+    // the flyout a menu on 12.30.2026 - `flyoutMenuKey` and `focusFlyoutTile`,
+    // both the builder's and both moving. A method the simulator adds to its
+    // builder is a row of this table before it is a row of the port map, or the
+    // switch leaves it behind with nothing saying it should have gone.
+    assert.equal(TABLE.length, 243);
     const by = (side) => TABLE.filter((row) => row.side === side);
-    assert.equal(by('Moves').length, 149);
+    assert.equal(by('Moves').length, 151);
     assert.equal(by('Splits').length, 41);
     assert.equal(by('Stays').length, 51);
 });

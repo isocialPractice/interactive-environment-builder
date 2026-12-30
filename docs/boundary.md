@@ -19,7 +19,8 @@ Every figure here was read off the source, not estimated:
 - the import graph of all 98 modules, built by walking every `import` and
   `export ... from` in the simulator's `js/`;
 - the bindings the simulator's `main.js` imports from each of those modules,
-  matched against the body of each of its 241 methods;
+  matched against the body of each of its methods, 241 of them when this page was
+  written and 243 today;
 - every rule in the page's stylesheet, tokenized with comments and strings
   skipped, so a brace inside a comment never reads as a rule.
 
@@ -200,7 +201,7 @@ this plan's first pass: see [reading 29](#what-the-source-said-that-the-plan-did
 | `config.js` | Split | `js/support/panel-fields.js` | Only `TOGGLE_FIELD` and `CHOICE_FIELD`. The flight configuration stays. |
 | `controls-help.js` | Split | `js/build-help.js` | It imports six builder modules today. The builder's own rows go; the flight's stay. |
 | `key-bindings.js` | Split | `js/support/keys.js` | Only `keyLabel`. The flight's bindings stay. |
-| `main.js` | Split | `js/view/` | 149 of its 241 methods move whole and 41 split. The table below names every one. |
+| `main.js` | Split | `js/view/` | 151 of its 243 methods move whole and 41 split. The table below names every one. |
 | `menu.js` | Split | `js/build-list.js, js/view/list-view.js` | The list the editor, the picker, the builder settings and the confirms all draw their rows through. The start menu's and the pause menu's own entries stay. |
 | `settings.js` | Split | `js/support/panel-fields.js` | Only the option and entry primitives: `OPTION_ENTRY`, `TOGGLE_ENTRY`, `BACK_ENTRY`, `optionEntryText`, `optionValueLabel`, `cycleOptionValue`, `isOptionValue`, the two option marks. The two marks came in Phase 6 with the panel that reads them, and the other seven in Phase 12 with `js/builder-settings.js`, the one thing that reads them - with the two box marks `optionEntryText` writes, and two readings the source kept private: `settingsOption` is `screenOption` and `isRangeOption` is `isSpanOption`. `ACTION_ENTRY` is here too and was nobody's: see [reading 26](#what-the-source-said-that-the-plan-did-not). The game's settings screen stays. |
 | `units.js` | Split | `js/support/units.js` | Seven names: the bearing pair, `headingToYaw`, the two altitude conversions, `altitudeUnit` and `METERS_PER_FOOT`. The speeds, the throttle and the HUD units stay. |
@@ -315,14 +316,21 @@ edges and its API with 17.
 
 ## `main.js`, method by method
 
-`main.js` is 6,872 lines holding one class of 241 methods and 6,586 lines of
+`main.js` is 7,003 lines holding one class of 243 methods and 6,717 lines of
 them. By the bindings each method references:
 
 | | Methods | Lines |
 | --- | ---: | ---: |
-| Move whole | 149 | 3,198 |
-| Split | 41 | 2,374 |
+| Move whole | 151 | 3,324 |
+| Split | 41 | 2,379 |
 | Stay | 51 | 1,014 |
+
+The figures are read again whenever the simulator moves - `.claude/host-switch/carry.mjs`
+is what reads it - and the table below is the record the switch is made from, so
+a method the simulator adds to its builder is a row here before it is a row of
+`port-map.json`. It stood at 241 methods and 6,872 lines when Phase 14 carried
+the table out; the two added since are the flyout's menu, `flyoutMenuKey` and
+`focusFlyoutTile`.
 
 A method **moves** when everything it does is the builder's, even where it
 calls one primitive of the host's; the primitive becomes a row in
@@ -338,7 +346,7 @@ answer about whether the builder may open at all, so it stays.
 
 Phase 14 carried this table out. What moves is split by surface into modules of
 a readable size under `js/view/` - twenty of them, the largest 630 lines against
-the original's 6,872 - and every one of the calls the one class made through
+the original's 6,872 as it then stood - and every one of the calls the one class made through
 `this` is written down rather than imported, which is
 [reading 32](#what-the-source-said-that-the-plan-did-not). Where each method
 landed is one row of `port-map.json` each, by name.
@@ -346,7 +354,7 @@ landed is one row of `port-map.json` each, by name.
 | Method | Lines | Side | What stays, or what it needs from the host |
 | --- | ---: | --- | --- |
 | `constructor` | 4 | Stays | Flight only |
-| `init` | 581 | Splits | Flight keeps its half: aircraft.js, audio.js, best-times.js, camera.js, control-settings.js, flight-state.js, game-modes.js, guidance.js, hud-visibility.js, hud.js, landing-score.js, loading.js, marker.js, pattern.js, pause.js, photo.js, rings.js, settings.js, sky.js, tilt-controls.js, title-screen.js, touch-controls.js, walls.js, weather.js |
+| `init` | 586 | Splits | Flight keeps its half: aircraft.js, audio.js, best-times.js, camera.js, control-settings.js, flight-state.js, game-modes.js, guidance.js, hud-visibility.js, hud.js, landing-score.js, loading.js, marker.js, pattern.js, pause.js, photo.js, rings.js, settings.js, sky.js, tilt-controls.js, title-screen.js, touch-controls.js, walls.js, weather.js |
 | `restoreAssets` | 42 | Moves | Whole |
 | `restoreKeptWorld` | 34 | Splits | Flight keeps its half: settings.js |
 | `syncKeptWorld` | 15 | Splits | Flight keeps its half: settings.js |
@@ -530,7 +538,7 @@ landed is one row of `port-map.json` each, by name.
 | `snapSteps` | 10 | Moves | Whole |
 | `frameSelection` | 16 | Moves | Whole |
 | `redrawCanvas` | 10 | Moves | Whole |
-| `onBuilderKey` | 189 | Moves | Needs the control reference, the list renderer |
+| `onBuilderKey` | 195 | Moves | Needs the control reference, the list renderer |
 | `pressStepsBrush` | 26 | Moves | Whole |
 | `pressHoldsSelect` | 25 | Moves | Whole |
 | `letSelectGo` | 18 | Moves | Whole |
@@ -549,9 +557,11 @@ landed is one row of `port-map.json` each, by name.
 | `letPaletteGroupGo` | 18 | Moves | Whole |
 | `tileHeldOpen` | 7 | Moves | Whole |
 | `onPaletteFlyout` | 15 | Moves | Whole |
-| `onFlyoutClick` | 12 | Moves | Whole |
-| `drawFlyout` | 27 | Moves | Whole |
-| `syncFlyout` | 21 | Moves | Whole |
+| `onFlyoutClick` | 22 | Moves | Whole |
+| `drawFlyout` | 66 | Moves | Whole |
+| `flyoutMenuKey` | 37 | Moves | Whole |
+| `focusFlyoutTile` | 14 | Moves | Whole |
+| `syncFlyout` | 41 | Moves | Whole |
 | `onPaletteFold` | 9 | Moves | Whole |
 | `onPaletteClick` | 22 | Moves | Needs the control reference |
 | `builderKeys` | 9 | Moves | Whole |
@@ -700,6 +710,14 @@ The builder's selectors come out into `css/builder.css`; the rest stay.
 
 #### The 151 rules that move
 
+The line is where each rule stood in the page when it was read, which is the page
+at `5dcff59`. The simulator's page moves, so a line here is a bearing and not an
+address: `.claude/host-switch/stage-5b.mjs` finds each rule by its selector, and
+`.claude/host-switch/styles.mjs` compares the two files selector by selector with
+the sheet's custom properties resolved. One selector has changed since - the
+flyout's chosen item is `aria-checked` now and was `aria-pressed`, the row below
+carrying what the page carries today - and the rule count is unmoved.
+
 | Line | Selector | In |
 | ---: | --- | --- |
 | 945 | `#element-editor-menu li[data-kind="range"]` | the sheet |
@@ -833,7 +851,7 @@ The builder's selectors come out into `css/builder.css`; the rest stay.
 | 2280 | `#build-flyout button` | the sheet |
 | 2290 | `#build-flyout button img` | the sheet |
 | 2297 | `#build-flyout button:hover, #build-flyout button:focus-visible` | the sheet |
-| 2303 | `#build-flyout button[aria-pressed="true"], #build-flyout button[aria-pressed="true"]:hover` | the sheet |
+| 2303 | `#build-flyout button[aria-checked="true"], #build-flyout button[aria-checked="true"]:hover` | the sheet |
 | 2316 | `#build-palette .tool-flyout` | the sheet |
 | 2324 | `#build-palette .tool-flyout img` | the sheet |
 | 2333 | `#build-palette button[data-group]` | the sheet |
@@ -927,8 +945,10 @@ rather than carried on.
 6. **`panel-view.js` is the package's.** It is the dock's own renderer and
    nothing else draws through it. It was on neither list.
 7. **`main.js` gives up more than was expected.** The first reading was about
-   94 methods and about 2,700 lines. Counted against the bindings it is 149
-   methods whole and 3,198 lines, with 41 more methods and 2,374 lines split.
+   94 methods and about 2,700 lines. Counted against the bindings it was 149
+   methods whole and 3,198 lines, with 41 more methods and 2,374 lines split -
+   the figures as Phase 2 read them, the table above carrying what the simulator
+   has now.
 8. **The runtime's own tests reach past the runtime.** Read when the first
    three modules were copied: of the five test files the elements, the
    footprints and the tiles are covered by, eleven cases read a module from a
@@ -1265,7 +1285,7 @@ rather than carried on.
     in the file it is editing**, because a note naming a phase number is the
     one kind of comment that expires.
 32. **A layer split into modules needs the calls written down, or it is a
-    ring.** The host's builder is one class of 241 methods, and every one of
+    ring.** The host's builder is one class of 241 methods as this was read, and every one of
     them reaches the rest through `this`. Split by surface - which this page's
     method table asks for, so no file is the size of the original - those
     reaches become imports, and the dock draws the ground, the ground draws the

@@ -465,12 +465,34 @@ file. The format is based on
 - A recipe for a game that writes a format name of its own: declare the name,
   the suffix and the list its reader accepts in one module and bind them to the
   three calls that take them, rather than passing them at every call site.
+- Two more sculpt tools, carried from the code this package was lifted out of
+  after the copy was taken, which makes **every tool drawn by a region gesture
+  built**. Hydraulic erosion rains a region, each drop running downhill from
+  where it fell, cutting the slopes it crosses and laying what it carries in the
+  hollows it slows in: the rain is worked once for the whole region rather than
+  asked again at every vertex, every drop reads the ground as it stood, and the
+  depth on the row is the deepest cut the stroke makes rather than a figure
+  inside the arithmetic. Copy ground lays the ground from somewhere else on the
+  canvas inside the region, turned, flipped and brought to the level of the
+  ground it lands on - the drag draws where the patch goes and the rows say where
+  it came from, so the band a region blends across is the patch's own edge.
+- The group's flyout is the menu the tile that opens it says it is: items that
+  say which one is chosen, one tab stop between them, the arrows and `Home`/`End`
+  walking it with a wrap at either end, the focus moved into it when it opens and
+  given back to the tile when it shuts. A held arrow walks the menu on rather
+  than reaching the camera behind it, which is what kept the view from sliding
+  under an open menu for as long as a key was down.
 
 ### Changed
 
 - The icon and the logo, redrawn now there is a builder to look at: a block
   standing on a slab, which reads at sixteen pixels as a thing placed on
   ground rather than as a shape on a stripe.
+- The page a game switching over reads says what the stage that moves the
+  drawing costs it: a game that passes the drawing's names on from a file of its
+  own needs the renderer resolvable where its own tests run, where before that
+  stage it may have needed nothing at all. The renderer stays an optional peer
+  and no copy of it is shipped.
 
 ### Fixed
 

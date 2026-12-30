@@ -1286,8 +1286,12 @@ span.dock-value {
     box-shadow: 0 0 0 3px var(--build-focus);
 }
 
-#build-flyout button[aria-pressed="true"],
-#build-flyout button[aria-pressed="true"]:hover {
+/* The tool chosen, lit. `aria-checked` and not `aria-pressed`: the flyout is a
+   menu and its tiles are `menuitemradio` items, one of which is checked - a
+   pressed toggle button is what they were before 12.30.2026, and a role cannot
+   be changed without the sheet that draws its state changing with it. */
+#build-flyout button[aria-checked="true"],
+#build-flyout button[aria-checked="true"]:hover {
     box-shadow: 0 0 0 4px var(--build-live);
 }
 

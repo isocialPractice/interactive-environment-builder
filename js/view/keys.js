@@ -42,6 +42,7 @@ import { isListKey, applyListKey } from '../build-list.js';
 import { selectionCentre, dragSelection } from '../gumball.js';
 import { snapRoad } from '../roads.js';
 import { canvasCursor, redrawCanvas, frameSelection, pickCanvasPoint } from './canvas.js';
+import { flyoutMenuKey } from './palette.js';
 import { endCanvasDrag, endMarquee } from './pointer.js';
 import { endGumballDrag, cancelLasso, cancelStroke } from './drags.js';
 import { stepHistory, eraseSelection, editingDockField } from './dock.js';
@@ -181,6 +182,12 @@ export function onBuilderKey(view, e) {
         view.syncOverlays();
         return;
     }
+
+    // The group's flyout is a menu standing open over the canvas, so it takes the
+    // keys that work a menu before the canvas behind it reads them - the same
+    // rule a menu over a game gets. Only while the focus is inside it; see
+    // `flyoutMenuKey`.
+    if (buildModeDrawing(view.builder) && flyoutMenuKey(view, e)) return;
 
     if (buildModeDrawing(view.builder)) {
         // Escape steps out of the innermost thing first: a drag being made ends

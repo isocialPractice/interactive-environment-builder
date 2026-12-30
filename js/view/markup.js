@@ -18,7 +18,15 @@
  * Nothing here listens for anything. The elements are made, handed back as one
  * record, and the surfaces that draw into them and the handlers that listen on
  * them are the other modules of this layer.
+ *
+ * It imports one thing, and it is a word rather than a behaviour: the axis the
+ * flyout's menu is walked on. The page saying one axis while the keys walk
+ * another is the one way these blocks can disagree with the code that works
+ * them, so the two read the same constant - in the host this came from, the
+ * page wrote the word itself and nothing held the two together.
  */
+
+import { FLYOUT_MENU_ORIENTATION } from '../sculpt-tools.js';
 
 /** The eleven blocks, by the id each is found under, in the order they are made. */
 export const BUILDER_BLOCK_IDS = Object.freeze([
@@ -190,7 +198,9 @@ export function buildMarkup(container = null) {
         })
     ]);
 
-    const flyout = make('div', 'build-flyout', { role: 'group', 'aria-label': 'Sculpt tools' });
+    const flyout = make('div', 'build-flyout', {
+        role: 'menu', 'aria-orientation': FLYOUT_MENU_ORIENTATION, 'aria-label': 'Sculpt tools'
+    });
 
     const settingsAuto = make('ul', 'builder-settings-auto');
     const settingsView = make('ul', 'builder-settings-view');

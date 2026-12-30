@@ -17,8 +17,12 @@ import {
     BUILDER_ART, artAddress
 } from '../build-tools.js';
 import {
-    sculptFlyoutTools, TOOL_FLYOUT_MARK, TOOL_FLYOUT_NAME, FLYOUT_HOLD_MS
+    sculptFlyoutTools, flyoutMenuStep, TOOL_FLYOUT_MARK, TOOL_FLYOUT_NAME, FLYOUT_HOLD_MS
 } from '../sculpt-tools.js';
+// The three keys that choose the item under the focus. The package's own list
+// names them for its lists; a menu chooses on the same three, and a second
+// constant saying so would be the same three keys written twice.
+import { LIST_SELECT_KEYS } from '../build-list.js';
 import {
     paletteFolded, togglePalette, PALETTE_FOLD_MARK,
     BUILDER_SETTINGS_MARK, BUILDER_SETTINGS_NAME
@@ -270,8 +274,17 @@ export function onFlyoutClick(view, id) {
 }
 
 /**
- * Draws the flyout's tiles: the group's built tools, each a button named for
- * its tool. Drawn with the palette, for the same reason.
+ * Draws the flyout's tiles: the group's built tools, each an item of the menu
+ * the tile that opens it says opens. Drawn with the palette, for the same
+ * reason.
+ *
+ * **A `menuitemradio` rather than a toggle button.** The tile carries
+ * `aria-haspopup="menu"`, so a reader told a menu opens from the tile would
+ * otherwise find a group of `aria-pressed` toggles on the other side of the
+ * press. A menu's items say which one is chosen with `aria-checked`, which
+ * `syncFlyout` keeps, and take a **roving tab stop** - one item in the tab
+ * order at a time, so `Tab` leaves the menu rather than walking it a tile at a
+ * time, and the arrows walk it instead.
  */
 export function drawFlyout(view) {
     const flyout = view.elements.flyout;
@@ -281,19 +294,105 @@ export function drawFlyout(view) {
         tile.type = 'button';
         tile.dataset.sculptTool = tool.id;
         tile.title = tool.name;
+        tile.setAttribute('role', 'menuitemradio');
         tile.setAttribute('aria-label', tool.name);
+        // Out of the tab order until `syncFlyout` gives the stop to the item
+        // that is checked, so a flyout drawn before any canvas is opened adds no
+        // stops to the page behind it.
+        tile.tabIndex = -1;
         tile.append(markImage(tool.art, view.art));
         tile.addEventListener('click', (event) => {
-            onFlyoutClick(view, tool.id);
+            // A tile clicked with the pointer gives the focus up **before** the
+            // flyout shuts, so the menu's own focus return finds nothing of its
+            // own focused and leaves the ring off the palette's tile; one
+            // reached by the keyboard keeps it, and the return takes the focus
+            // back to the tile the menu opened from.
             if (event.detail > 0) tile.blur();
+            onFlyoutClick(view, tool.id);
         });
         flyout.append(tile);
     }
 }
 
 /**
+ * A key pressed with the focus inside the flyout's menu: the arrows and
+ * `Home`/`End` walk it, and `Enter` or `Space` chooses the item under the
+ * focus. True when the menu answered the key, so the caller stops.
+ *
+ * Walking moves the focus and chooses nothing, which is what a menu of radio
+ * items does - so the tool lit green is still the one in hand while the focus
+ * ring moves over the others, which is the whole difference between
+ * `aria-checked` and focus. `Escape` is not here: it shuts the flyout through
+ * the branch every other Escape in the builder goes through - see
+ * `js/view/keys.js` - and `syncFlyout` is what takes the focus back to the tile.
+ *
+ * **Read from the builder's own key branch rather than from a listener on the
+ * flyout element.** Every key this menu answers is a key the builder reads in a
+ * *capture* listener on the window, which stops the event on its way down - so
+ * a `keydown` bound to the flyout would never see an arrow at all, and `Enter`
+ * would never reach the button under the focus to click it either.
+ *
+ * **A held key is answered too, and that is not a detail.** `ArrowRight` is
+ * `KeyD`'s equal on the canvas - `BUILD_MOVE_KEYS` names all four arrows - and
+ * `Home` is the key that puts the hold back, both read further down the same
+ * branch. So a repeat turned away here does not stop: it falls through to the
+ * camera, and the view slides behind an open menu for as long as the arrow is
+ * down, the travel being the hold's own length. A repeat walks the menu on, as
+ * a held arrow in a menu should; only the choosing is held to the press, being
+ * the one-shot of the three.
+ *
+ * Which item each key reaches is `flyoutMenuStep`'s, in `js/sculpt-tools.js`,
+ * where it is read in Node; what is here is the focus, the roving tab stop that
+ * follows it, and the choosing.
+ */
+export function flyoutMenuKey(view, e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return false;
+    if (!sculptFlyoutOpen(view.builder) || paletteFolded(view.paletteState)) return false;
+
+    const flyout = view.elements.flyout;
+    const tiles = [...flyout.children];
+    const at = tiles.indexOf(document.activeElement);
+    // Only while the focus is in the menu. A flyout standing open with the focus
+    // somewhere else is a menu nobody is working, and its keys belong to
+    // whatever has the focus instead.
+    if (at < 0) return false;
+
+    if (LIST_SELECT_KEYS.includes(e.code)) {
+        e.preventDefault();
+        // Answered whether or not it repeats, so a key held over the menu never
+        // reaches the canvas behind it; the tool is chosen on the press alone,
+        // as every other one-shot key in the builder is.
+        if (!e.repeat) onFlyoutClick(view, tiles[at].dataset.sculptTool);
+        return true;
+    }
+
+    const to = flyoutMenuStep(e.code, at, tiles.length);
+    if (to == null) return false;
+    e.preventDefault();
+    focusFlyoutTile(view, tiles[to]);
+    return true;
+}
+
+/**
+ * One of the menu's items given the focus and the tab stop with it, the stop
+ * taken off every other item.
+ *
+ * The stop follows the focus rather than staying on the checked item, because
+ * somebody who walked to the end of the menu and tabbed away and back expects
+ * to come back where they left off - which is what a roving stop is for.
+ * `syncFlyout` puts it back on the checked item whenever the menu is drawn
+ * again, which is the state it opens in.
+ */
+export function focusFlyoutTile(view, tile) {
+    for (const each of view.elements.flyout.children) each.tabIndex = each === tile ? 0 : -1;
+    tile?.focus();
+}
+
+/**
  * The flyout where it belongs: beside the palette's group tile while it is
- * open, with the chosen tool lit, and away otherwise.
+ * open, with the chosen tool lit, and away otherwise. Opening it moves the
+ * focus into the menu and shutting it gives the focus back to the tile, which
+ * is why it reads the change and not only the state.
  *
  * Its left is written from the tile's own box rather than from the palette's,
  * so it opens at the tile however far the column has scrolled - and it is held
@@ -304,13 +403,33 @@ export function syncFlyout(view, canvas = null) {
     const flyout = view.elements.flyout;
     const open = (canvas ?? buildModeDrawing(view.builder)) && sculptFlyoutOpen(view.builder)
         && !paletteFolded(view.paletteState);
+    const was = view.flyoutOpen === true;
+    view.flyoutOpen = open === true;
     flyout.style.display = open ? 'flex' : 'none';
-    if (!open) return;
+    if (!open) {
+        // Shut: the focus goes back to the tile the menu opened from, which is
+        // what `Escape` out of a menu means and the half of it a role cannot do.
+        // Only when the focus is still inside the menu - a pointer press gives
+        // it up before it gets here, and a menu shut by something else entirely
+        // is not the thing to move the focus for.
+        if (was && flyout.contains(document.activeElement)) {
+            view.elements.palette.querySelector(`[data-group="${SCULPT_TOOL}"]`)?.focus();
+        }
+        return;
+    }
 
     const chosen = buildSculptTool(view.builder);
-    for (const tile of flyout.children) {
-        tile.setAttribute('aria-pressed', String(tile.dataset.sculptTool === chosen));
+    for (const each of flyout.children) {
+        const live = each.dataset.sculptTool === chosen;
+        each.setAttribute('aria-checked', String(live));
+        // The roving stop opens on the item that is checked, so a menu reached
+        // by the keyboard starts on the tool in hand.
+        each.tabIndex = live ? 0 : -1;
     }
+    // Opened: the focus moves into the menu, onto the tool in hand, so the
+    // arrows have something to walk from and a reader is told where they are.
+    // Moved after the display, since nothing hidden can take it.
+    if (!was) focusFlyoutTile(view, flyout.querySelector('[aria-checked="true"]') ?? flyout.firstElementChild);
 
     const tile = view.elements.palette.querySelector(`[data-group="${SCULPT_TOOL}"]`);
     const box = tile?.getBoundingClientRect();

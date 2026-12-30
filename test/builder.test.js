@@ -21,9 +21,10 @@ import assert from 'node:assert/strict';
 import { createBuilder, BUILDER_NEEDS } from '../js/view/builder.js';
 import {
     buildModeShowing, buildModeDrawing, buildModePicking, buildModeTool, buildDraft,
+    buildSculptTool, sculptFlyoutOpen,
     BUILD_FROM_TITLE, canUndoBuild, sessionWorld
 } from '../js/build-mode.js';
-import { SELECT_TOOL, ACCEPT_TOOL, BUILT_TOOLS, paletteTools, toolKey, BUILDER_ART } from '../js/build-tools.js';
+import { SELECT_TOOL, ACCEPT_TOOL, SCULPT_TOOL, BUILT_TOOLS, paletteTools, toolKey, BUILDER_ART } from '../js/build-tools.js';
 import { cardThumbnail } from '../js/build-picker.js';
 import { PICKER_START_ID } from '../js/build-picker.js';
 import { DOCK_ACCEPT } from '../js/build-panel.js';
@@ -361,6 +362,153 @@ test('the history steps back and forward off the whole combination', () => {
         assert.equal(session.builder.placements.length, placed - 1, 'Ctrl+Z puts the world back as it was');
         shim.win.fire('keydown', key('KeyY', { ctrlKey: true }));
         assert.equal(session.builder.placements.length, placed, 'and Ctrl+Y brings it forward again');
+        clear();
+    });
+});
+
+// --- The group's flyout, which is a menu ---------------------------------------
+
+/**
+ * The reading the host's own suite held and the switch would have taken with it.
+ *
+ * The simulator made its flyout the menu its tile says it is on 12.30.2026, and
+ * every reading of that work was in its `test/page.test.js`, against the bodies
+ * of `drawFlyout`, `syncFlyout`, `flyoutMenuKey` and `focusFlyoutTile` - four
+ * methods that leave its main file at the switch, taking the only reading of the
+ * menu with them. The package held the walk (`flyoutMenuStep`, read in
+ * `test/sculpt.test.js`) and nothing about the focus, the roving tab stop or the
+ * return to the tile, which is the half a role cannot do.
+ *
+ * Driven here rather than read as source: what a menu owes is behaviour, and the
+ * page the fixture stands in for tracks the focus the way a browser does.
+ */
+function openFlyout(shim) {
+    const { handle } = onCanvas(shim);
+    const group = handle.elements.palette.children.find((each) => each.dataset.tool === SCULPT_TOOL);
+    // The wedge is a `span` inside the button, so the press the page sees is a
+    // press on the tile whose target is the wedge - which is how the one click
+    // handler tells opening the flyout from choosing the tool.
+    const corner = group.children.find((each) => each.dataset.flyout);
+    group.fire('click', { detail: 1, target: corner });
+    return { handle, group, corner, tiles: handle.elements.flyout.children };
+}
+
+test('the flyout\'s tiles are menu items with one tab stop between them', () => {
+    withPage((shim) => {
+        const { handle, tiles } = openFlyout(shim);
+        assert.equal(handle.elements.flyout.style.display, 'flex', 'the menu stands open beside the tile');
+        assert.ok(tiles.length > 1, `the group has ${tiles.length} built tools to offer`);
+
+        for (const tile of tiles) {
+            assert.equal(tile.getAttribute('role'), 'menuitemradio',
+                'an item of the menu rather than a toggle button, which is what the tile that opens it promises');
+            assert.equal(tile.getAttribute('aria-pressed'), null, 'and nothing still says pressed');
+        }
+
+        const checked = tiles.filter((tile) => tile.getAttribute('aria-checked') === 'true');
+        assert.equal(checked.length, 1, 'exactly one item is the tool in hand');
+        assert.equal(checked[0].dataset.sculptTool, buildSculptTool(handle.session.builder));
+
+        // A roving stop: one item in the tab order, and it is the checked one,
+        // so Tab leaves the menu rather than walking it a tile at a time.
+        assert.deepEqual(tiles.map((tile) => tile.tabIndex), tiles.map((tile) => (tile === checked[0] ? 0 : -1)));
+        assert.equal(document.activeElement, checked[0], 'and the focus moves into the menu, onto that item');
+        clear();
+    });
+});
+
+test('the arrows walk the menu and move the stop with the focus, and a held arrow never reaches the camera', () => {
+    withPage((shim) => {
+        const { handle, tiles } = openFlyout(shim);
+        const session = handle.session;
+        const chosen = () => buildSculptTool(session.builder);
+        const was = chosen();
+
+        const pressed = shim.win.fire('keydown', key('ArrowRight'));
+        assert.equal(document.activeElement, tiles[1], 'the focus steps to the item after');
+        assert.equal(pressed.prevented, true, 'and the key is answered rather than left to scroll the page');
+        assert.equal(session.buildKeys.has('ArrowRight'), false,
+            'the canvas behind the menu never held it: an arrow is a move key there');
+        assert.equal(chosen(), was, 'walking moves the focus and chooses nothing');
+        assert.deepEqual(tiles.map((tile) => tile.tabIndex), tiles.map((each, at) => (at === 1 ? 0 : -1)),
+            'and the stop follows the focus, so a reader who tabs away comes back where they left off');
+
+        // The held arrow is the whole reason the menu answers a repeat: it is
+        // `KeyD`'s equal on the canvas, so a repeat turned away at the door slid
+        // the view behind an open menu for as long as the key was down.
+        const held = shim.win.fire('keydown', key('ArrowRight', { repeat: true }));
+        assert.equal(document.activeElement, tiles[2], 'a repeat walks the menu on');
+        assert.equal(held.prevented, true);
+        assert.equal(session.buildKeys.has('ArrowRight'), false, 'and still never reaches the camera');
+
+        shim.win.fire('keydown', key('End'));
+        assert.equal(document.activeElement, tiles[tiles.length - 1], 'End is the last item');
+        shim.win.fire('keydown', key('ArrowRight'));
+        assert.equal(document.activeElement, tiles[0], 'and the walk wraps round the end');
+        shim.win.fire('keydown', key('Home'));
+        assert.equal(document.activeElement, tiles[0]);
+
+        // A modified key is the browser's, and a key the menu does not walk on
+        // goes to the canvas as it always did.
+        shim.win.fire('keydown', key('ArrowRight', { ctrlKey: true }));
+        assert.equal(document.activeElement, tiles[0], 'Ctrl and an arrow is not the menu\'s');
+        clear();
+    });
+});
+
+test('Enter chooses the item under the focus, once however long it is held', () => {
+    withPage((shim) => {
+        const { handle, tiles } = openFlyout(shim);
+        const session = handle.session;
+
+        shim.win.fire('keydown', key('ArrowRight'));
+        const wanted = tiles[1].dataset.sculptTool;
+        assert.notEqual(buildSculptTool(session.builder), wanted, 'the focus is on an item that is not in hand');
+
+        const before = buildSculptTool(session.builder);
+        const held = shim.win.fire('keydown', key('Enter', { repeat: true }));
+        assert.equal(buildSculptTool(session.builder), before, 'a repeat chooses nothing');
+        assert.equal(held.prevented, true, 'a held Enter is answered, so it never falls through to the canvas');
+        assert.equal(sculptFlyoutOpen(session.builder), true, 'and chooses nothing: the tool is chosen on the press alone');
+
+        shim.win.fire('keydown', key('Enter'));
+        assert.equal(buildSculptTool(session.builder), wanted, 'the press chooses the item under the focus');
+        assert.equal(sculptFlyoutOpen(session.builder), false, 'and the menu shuts behind the choice');
+        clear();
+    });
+});
+
+test('Escape shuts the menu and gives the focus back to the tile it opened from', () => {
+    withPage((shim) => {
+        const { handle, group, tiles } = openFlyout(shim);
+        const session = handle.session;
+        assert.equal(document.activeElement, tiles.find((tile) => tile.getAttribute('aria-checked') === 'true'));
+
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(sculptFlyoutOpen(session.builder), false, 'Escape steps out of the menu first');
+        assert.equal(handle.elements.flyout.style.display, 'none');
+        assert.equal(document.activeElement, group,
+            'and the focus goes back to the tile the menu opened from, which no role does on its own');
+        clear();
+    });
+});
+
+test('a tile clicked with the pointer leaves no focus ring on the tile the menu opened from', () => {
+    withPage((shim) => {
+        const { handle, group, tiles } = openFlyout(shim);
+        const other = tiles.find((tile) => tile.getAttribute('aria-checked') !== 'true');
+
+        // A browser gives a button the focus on the press that clicks it, and
+        // the page here does not, so the press is modelled in that order: the
+        // focus arrives, the handler gives it up, and only then does the menu
+        // shut. It is the order that decides whether the tile the menu opened
+        // from is left with a ring a pointer never asked for.
+        other.focus();
+        other.fire('click', { detail: 1 });
+        assert.equal(buildSculptTool(handle.session.builder), other.dataset.sculptTool, 'the tool is chosen');
+        assert.equal(sculptFlyoutOpen(handle.session.builder), false);
+        assert.equal(group.focused, false,
+            'and the pointer gave the focus up before the menu shut, so the return found nothing of its own focused');
         clear();
     });
 });

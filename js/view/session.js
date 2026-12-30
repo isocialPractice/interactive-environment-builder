@@ -282,6 +282,13 @@ export function createViewSession({
         // --- The palette ------------------------------------------------------
         /** A press being held on a group's tile, so the click after it chooses nothing. */
         paletteHeld: null,
+        /**
+         * Whether the group's flyout was drawn the last time the overlays were
+         * synced. The menu moves the focus into itself when it opens and back to
+         * the tile when it shuts, so what it needs is the change rather than the
+         * state - which `sculptFlyoutOpen` already has.
+         */
+        flyoutOpen: false,
 
         // --- Files, models and worlds ---------------------------------------------
         /** The models loaded so far, which every insert menu offers cards from. */

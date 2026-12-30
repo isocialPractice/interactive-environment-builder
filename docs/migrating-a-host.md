@@ -201,7 +201,7 @@ one thing to do in stage 5 that taking the one call does not - the builder is
 mounted over the *handle* and not over the three - and that is the first
 paragraph of stage 5 below.
 
-**Three things the rehearsal settled here,** and the first two are the only
+**Four things the rehearsal settled here,** and the first two are the only
 places in the whole switch where the rule "alias, do not rename" does not hold:
 
 1. **A method rename cannot be aliased.** Stage 2's rule works because an import
@@ -228,6 +228,19 @@ places in the whole switch where the rule "alias, do not rename" does not hold:
    the claims that are about your game: what *your* code asks of the package. For
    a case in a file that has not reached its own stage yet, read the module out
    of the installed package until that stage comes.
+4. **Your Node suite may need the renderer from here on, where it needed
+   nothing.** The package names `three` as an optional peer and ships no copy of
+   it, so every module of the drawing is unresolvable where nothing is installed.
+   A browser does not care - your import map still names whatever CDN it named
+   before - but a *test* of yours that follows a name into the drawing does, and
+   so does one that follows a name into a file of yours that passes the
+   drawing's names on. The game this was lifted out of had no dependencies at
+   all and a suite that ran on a bare checkout; one test of its water, which
+   imports its own `js/water.js` for a single constant, stopped resolving at this
+   stage, because that file now passes seven names on from `/drawing`. Add the
+   renderer to your development dependencies at the same version your page loads,
+   and keep it there: a game whose drawing comes out of this package does depend
+   on the renderer that package draws with.
 
 ### 5. The builder
 

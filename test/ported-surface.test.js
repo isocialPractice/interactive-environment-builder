@@ -53,11 +53,11 @@ import * as buildMode from '../js/build-mode.js';
  * name that did not come across at all.
  */
 const COUNTED = {
-    elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 40, presets: 15,
+    elements: 62, footprints: 23, footprinted: 9, erase: 10, sculpt: 41, presets: 15,
     file: 20, io: 5, panel: 38, typed: 11, editor: 69,
     objects: 19, templates: 16, prefabs: 31, roads: 11, shapes: 9, outliner: 8,
     startPoint: 20, assetFit: 54, conditions: 18, modeTypes: 7,
-    buildTools: 58, buildPalette: 10, lasso: 25, extrude: 21, sculptTools: 18, gumball: 30,
+    buildTools: 58, buildPalette: 10, lasso: 25, extrude: 21, sculptTools: 20, gumball: 30,
     buildSelect: 25, buildPicking: 8, buildOverlay: 49, buildCamera: 51, buildClipboard: 5, buildHistory: 15,
     buildMode: 208,
 };

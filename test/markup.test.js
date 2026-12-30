@@ -22,6 +22,7 @@ import { EDITOR_TITLE, EDITOR_HEADING } from '../js/element-editor.js';
 import {
     BUILDER_SETTINGS_TITLE, AUTO_ACCEPT_HEADING, VIEW_HEADING, SNAPPING_HEADING, NAVIGATION_HEADING, TOOL_KEYS_HEADING
 } from '../js/builder-settings.js';
+import { FLYOUT_MENU_ORIENTATION } from '../js/sculpt-tools.js';
 import { withPage } from './fixtures/page.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -103,7 +104,11 @@ test('the surfaces a pointer works are named for what they are', () => {
         assert.equal(elements.dock.getAttribute('aria-label'), 'Tool controls');
         assert.equal(elements.popup.getAttribute('role'), 'menu');
         assert.equal(elements.popup.getAttribute('aria-label'), 'Selection');
-        assert.equal(elements.flyout.getAttribute('role'), 'group');
+        // A menu, which is what the tile that opens it says opens - and the
+        // axis it is walked on, so the page and `flyoutMenuStep` cannot
+        // disagree about which arrows step it.
+        assert.equal(elements.flyout.getAttribute('role'), 'menu');
+        assert.equal(elements.flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION);
         assert.equal(elements.flyout.getAttribute('aria-label'), 'Sculpt tools');
         assert.equal(elements.dockBar.getAttribute('role'), 'group');
         assert.equal(elements.dockBar.getAttribute('aria-label'), 'Edit bar');

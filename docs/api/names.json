@@ -1,8 +1,8 @@
 {
   "note": "Every name the package publishes, by the subpath it is on. Written by tools/public-names.mjs and held by test/public-names.test.js: from Phase 17 a public name is dropped or renamed only with a major version, because a game writes its own tools out of these.",
   "counted": {
-    ".": 1201,
-    "./environment": 518
+    ".": 1203,
+    "./environment": 519
   },
   "names": {
     ".": [
@@ -231,6 +231,7 @@
       "FILES_SECTION",
       "FILES_TOOL",
       "FLYOUT_HOLD_MS",
+      "FLYOUT_MENU_ORIENTATION",
       "FOG_DENSITY",
       "FOV_HIGH",
       "FOV_LOW",
@@ -723,6 +724,7 @@
       "flyBuildCamera",
       "flyIntent",
       "flyWhile",
+      "flyoutMenuStep",
       "followPointers",
       "footprintBounds",
       "footprintContour",
@@ -1642,6 +1644,7 @@
       "sculptGesture",
       "sculptHills",
       "sculptPoints",
+      "sculptRaindrops",
       "sculptRanges",
       "sculptRegion",
       "sculptRegionEdge",

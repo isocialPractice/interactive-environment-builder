@@ -126,8 +126,20 @@ export function element(tag = 'div') {
         /** How many listeners of a kind are held, which is what a dispose is read by. */
         listening(type) { return (this.listeners.get(type) ?? []).length; },
 
-        focus() { self.focused = true; },
-        blur() { self.focused = false; },
+        /**
+         * The focus, which the page tracks as a browser does: the element is
+         * marked, and the document is told, so `document.activeElement` answers
+         * what was focused last. A menu that moves the focus between its items
+         * and gives it back to the tile it opened from is read off nothing else.
+         */
+        focus() {
+            self.focused = true;
+            if (globalThis.document) globalThis.document.activeElement = self;
+        },
+        blur() {
+            self.focused = false;
+            if (globalThis.document?.activeElement === self) globalThis.document.activeElement = null;
+        },
         scrollIntoView() { self.seen = true; },
         getBoundingClientRect() { return this.box ?? undefined; },
         setCustomValidity(text) { this.validity = text; },
@@ -233,6 +245,7 @@ export function page() {
         listening(type) { return (this.listeners.get(type) ?? []).length; },
         fire(type, event = {}) {
             for (const handler of [...(this.listeners.get(type) ?? [])]) handler(event);
+            return event;
         }
     };
 
@@ -260,6 +273,7 @@ export function page() {
         listening(type) { return (this.listeners.get(type) ?? []).length; },
         fire(type, event = {}) {
             for (const handler of [...(this.listeners.get(type) ?? [])]) handler(event);
+            return event;
         },
         querySelectorAll: (selector) => body.querySelectorAll(selector).concat(head.querySelectorAll(selector)),
         querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
