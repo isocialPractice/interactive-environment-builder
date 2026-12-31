@@ -688,6 +688,40 @@ test('a confirm takes the focus and every key behind it', () => {
 
 // --- Files ------------------------------------------------------------------------
 
+/**
+ * A game with a list of worlds of its own, which Phase 20 found had no way to
+ * take the models such a world carries.
+ *
+ * Every way into a world the builder has of its own - the picker, SAVE / LOAD,
+ * the world the browser kept - adopts the models with the world. A game that
+ * lists worlds on a screen of its own does the same thing, and the two calls
+ * that do it were carried here and published by no entry: it would have drawn
+ * boxes where the models should be, and kept a world the next session could not
+ * read. They are on the handle for the same reason `adopt` and `hold` are.
+ */
+test('a game with its own list of worlds can take the models one carries', async () => {
+    await withPageAsync(async (shim) => {
+        const { handle } = mounted(shim);
+
+        assert.equal(typeof handle.adoptAssets, 'function', 'the models a world carried');
+        assert.equal(typeof handle.assetsChanged, 'function', 'and everything that draws from them told');
+
+        // A model whose bytes are not the model its hash names is refused with
+        // why, and nothing is read or kept - which is the branch of the adoption
+        // that reaches no database.
+        const refused = await handle.adoptAssets([
+            { id: 'a1', name: 'tower.glb', hash: 'nothing like it', bytes: new Uint8Array([1, 2, 3]) }
+        ]);
+        assert.match(refused, /tower\.glb is not the model its hash names/);
+        assert.equal(handle.session.assets.length, 0, 'and the library is as it was');
+
+        assert.equal(await handle.adoptAssets([]), null, 'a world carrying none is nothing to do');
+        handle.assetsChanged();
+        assert.equal(handle.session.assets.length, 0);
+        clear();
+    });
+});
+
 test('a world saved comes out as the file a game would write, under the name on the panel', async () => {
     await withPageAsync(async (shim) => {
         const { handle } = onCanvas(shim);

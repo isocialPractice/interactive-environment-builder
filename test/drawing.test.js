@@ -272,6 +272,46 @@ test('a world naming no hour leaves the day where it is', () => {
 });
 
 /**
+ * The day on its own, which Phase 20 found a game needs and the handle did not
+ * offer.
+ *
+ * A game that keeps a build canvas open looks at it through the builder's own
+ * haze, so a setting applied over an open canvas puts the weather and the day
+ * back and leaves the fog where the canvas set it. `setConditions` is all three
+ * together and sets the fog; the once-only decision that is the whole of the
+ * day's behaviour is held inside the handle, so a game reaching for the halves
+ * separately had no way to the second one and no way to write it itself.
+ */
+test('the day a world names can be put back on its own, with the fog left alone', () => {
+    const days = [];
+    let fog = null;
+    const terrain = { canvas: false, environment: { id: 'highlands' }, updateWater: () => {} };
+    const sky = {
+        setFogDensity: (density) => { fog = density; },
+        setDay: (day) => days.push(day),
+        getPhase: () => 3,
+        getDaylight: () => 1
+    };
+
+    const world = drawnWorld({ terrain, sky });
+
+    world.applyDay({ hour: 6 });
+    assert.equal(days.length, 1, 'the hour a world names is set');
+    assert.equal(fog, null, 'and the fog is not touched');
+
+    world.applyDay({ hour: 6 });
+    assert.equal(days.length, 1, 'the same world again sets nothing: the day runs on from where it was put');
+
+    world.applyDay(null);
+    assert.equal(days.length, 2, 'a world naming none puts the running day back');
+    assert.deepEqual(days[1], { length: days[1].length, phase: 3 }, 'from the phase the sky is on');
+
+    world.applyDay(null);
+    assert.equal(days.length, 2, 'and once only: nothing was holding the day the second time');
+    assert.equal(fog, null, 'the fog untouched by any of it');
+});
+
+/**
  * And the sea, which is the one condition that is a value in the ground's own
  * description rather than a setting over it - so it is applied to the
  * placements a world is drawn from, and only where there are placements to

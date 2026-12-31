@@ -135,6 +135,23 @@ export function drawnWorld({
         },
 
         /**
+         * The day a world names put into force, and nothing else about it.
+         *
+         * `setConditions` is a world's whole conditions and is what a game calls
+         * where a world is chosen. This is the day on its own, for a game that
+         * has to put the hour back while something else owns the fog: a build
+         * canvas is looked at through a haze of its own, so a game that applies
+         * a setting with a canvas open puts the weather and the day back and
+         * leaves the fog where the canvas set it.
+         *
+         * The once-only decision above is held in here, which is why a game
+         * cannot do this by calling `sky.setDay` itself: a world naming no hour
+         * has to leave the day exactly where it is, and only this knows whether
+         * the world before it was holding the day still.
+         */
+        applyDay,
+
+        /**
          * Draws the ground around a point and releases the ground far behind
          * it, `budget` tiles of it per call. Returns true when the point moved
          * onto a different tile.

@@ -102,6 +102,17 @@ export function createViewSession({
     optionMarks = null,
     art = BUILDER_ART,
     hidden = () => false,
+    /**
+     * Whether a canvas's control list opens expanded, or collapsed to its hint
+     * line. Expanded is right for a keyboard, which is what the list names:
+     * a canvas is a screen with nothing else on it to say what it answers to.
+     * A game that knows this machine has no keyboard passes false, and the list
+     * starts out of the way of the ground a finger is working - it names keys
+     * that machine has none of, and opens on the one line that says how to open
+     * the rest. Read once, at the mount: a phone does not grow a keyboard
+     * halfway through.
+     */
+    controlsOpen = true,
     chosenEnvironment = null,
     wantsStrip = () => false,
     mayOpen = () => true,
@@ -177,8 +188,8 @@ export function createViewSession({
         pickerState: null,
         /** The confirm a canvas asks, as a cursor over its three buttons. */
         confirmState: createListState(CONFIRM_ENTRIES),
-        /** The canvas's control list, open when a canvas first opens. */
-        buildHelpState: createHelpState(true),
+        /** The canvas's control list, open when a canvas first opens unless the game said otherwise. */
+        buildHelpState: createHelpState(controlsOpen),
         /** The elements of the world the editor is holding, and their ranges. */
         editor: null,
         /** The editor's rows, as a cursor over them. */

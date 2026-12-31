@@ -69,7 +69,8 @@ import {
     restoreAssets, syncKeptWorld, assetStepChanged, loadAssetFromBuilder, addAssetFromBuilder,
     cancelAssetFromBuilder, removeAssetFromBuilder, removeAsset, saveEnvironmentFromBuilder,
     loadEnvironmentFromBuilder, loadStarterFromBuilder, loadIntoCanvas, readStarterWorlds,
-    loadStarter, adoptLoadedWorld, chooseEnvironmentFile, writeEnvironment, saveOutcome
+    loadStarter, adoptLoadedWorld, adoptAssets, assetsChanged, chooseEnvironmentFile,
+    writeEnvironment, saveOutcome
 } from './files.js';
 import { readLoadedWorld } from '../loaded-world.js';
 import { closeEditor, playedStartPoint } from '../element-editor.js';
@@ -554,6 +555,28 @@ function makeHandle(view, elements) {
 
         /** A world a file brought made the one the browser holds. */
         adopt(loaded) { return adoptLoadedWorld(view, loaded); },
+
+        /**
+         * The models a world carried taken into the library: each checked
+         * against the hash its id is drawn from, read into its model, and kept,
+         * with an identical one already held left as it is. Resolves to null,
+         * or to why one was refused with nothing kept.
+         *
+         * A game with a list of worlds of its own is what these two are for. A
+         * world chosen from such a list brings its models with it, and the cards
+         * every insert menu offers are drawn from the library - so a game that
+         * adopted the world and not its models would draw boxes where the models
+         * should be and would keep a world the next session could not read.
+         * Every way in of the builder's own calls both itself.
+         */
+        adoptAssets(assets = []) { return adoptAssets(view, assets); },
+
+        /**
+         * And everything that draws from the library told it has changed: the
+         * insert menus, the objects already standing in the world, and the
+         * surfaces over it.
+         */
+        assetsChanged() { return assetsChanged(view); },
 
         /**
          * A world a file brought put on the editor as the build it is, so the

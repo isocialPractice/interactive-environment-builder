@@ -339,6 +339,72 @@ unit a height is read in. Hold the ten you leave out equal to your own figures
 in the same test, so the day either side moves one it is a failed case rather
 than a change nobody sees.
 
+#### The ordering the mount forces, and the fields you stop declaring
+
+The mount goes where it can go, not where the editor state used to be made, and
+three things follow from that in a game's own setup.
+
+**The world is built before the mount and the editor after it.** `mountBuilder`
+asks for a drawn world, so the ground, the sky and the weather come first - and
+the editor, which is what a build's moved elements live on, comes into being
+inside the mount. A game that built its first ground *from* the editor's
+placements builds it from the environment's own instead, which is the same ground:
+a fresh editor gives the environment's own placements. The one case that differs
+is a world a file brought, which is put on the editor after the mount and laid
+over the first ground:
+
+```js
+const builder = mountBuilder({ renderer, scene, camera, world, ...options });
+
+if (theLoadedWorldIsTheOneChosen) {
+  builder.hold(builder.session.loadedWorld);
+  builder.draw();                       // the ground laid again, from the file's world
+}
+```
+
+It costs one extra build of the ground, in that one case, at startup.
+
+**A value the mount reads is settled before the mount.** `controlsOpen` is the
+one in this switch: a game that knows its machine has no keyboard opens the
+canvas's control list collapsed, and the answer is read once where the help state
+is made. Whatever your game's equivalent is, move it above the mount.
+
+**And a game that lists the world a file brought has to read it before there is a
+builder to ask.** The mount reads that key itself and hands the reading back on
+`builder.session.loadedWorld`; a game's own screens are built before there is a
+renderer to mount with. Read the key yourself, once, with `readLoadedWorld` from
+the runtime entry - and then **keep no copy**: from the mount onwards ask the
+session, which is the reading the builder keeps in step as a world is adopted. Put
+the reading in the module that declares the key and the formats, so there is one
+spelling of each.
+
+#### Which fields of your class are the builder's: read them, do not list them
+
+Every field the builder owns stops being declared in your own setup, because the
+session declares it. The temptation is to write out that list by hand from the
+declarations under your builder's own comments. **Read it off
+`createViewSession({})` instead.** In the switch this page is written from the
+hand-written list had fourteen names in it and the session carries forty-three;
+the one it missed, `this.starters`, was declared under a comment about the game's
+own shipped worlds and read by the game's own settings panel. A field missed is a
+read of `undefined` after the switch, with nothing failing anywhere.
+
+Two things to know when you read it:
+
+- **The record carries calls as well as state.** Besides the fields, the session
+  carries the calls the surfaces make of each other, which the mount fills in -
+  and some are named after methods your game keeps. In this switch three were:
+  `syncOverlays`, `leaveBuilder` and `syncKeptWorld`. Keep only the keys whose
+  value is not a function.
+- **`builder` is the one name the handle and a field of the session share**, if
+  you call your handle `this.builder` as this game does. Every use of the handle
+  is `this.builder.<something>`; a leftover use of the old state passes it bare
+  into a function. That is the line to read for.
+
+Then check each deletion against the reading rather than against a line range: a
+run of declarations that has grown a line of the game's own since you wrote the
+anchor should stop you, not be carried off with the rest.
+
 Then every method the port map marks as moving leaves the main file, the
 builder's markup and styles leave the page, and the editor's own modules are
 deleted.

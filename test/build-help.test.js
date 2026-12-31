@@ -24,6 +24,7 @@ import {
     reservedBuildKeys,
     createHelpState, isHelpKey, toggleHelp, expandHelp, applyHelpKey
 } from '../js/build-help.js';
+import { createViewSession } from '../js/view/session.js';
 import { WITH_VEHICLE } from './fixtures/vehicle-tile.js';
 import { CANVAS_LEAVE_KEYS, PICKER_CLOSE_KEYS } from '../js/build-mode.js';
 import { CAMERA_GESTURES, BUILD_MOVE_KEYS, REFRAME_KEYS, FRAME_KEYS, cameraGesture } from '../js/build-camera.js';
@@ -44,6 +45,24 @@ import {
 
 test('the control list starts open, where a first canvas needs it', () => {
     assert.equal(createHelpState().expanded, true);
+});
+
+/**
+ * And starts collapsed where the game says this machine has no keyboard, which
+ * Phase 20 found the mount could not be told.
+ *
+ * The list names keys. A machine worked from the glass has none of them, so the
+ * whole of it is a panel over the ground a finger is working, and the host this
+ * package was lifted out of collapsed it to its hint line on such a machine with
+ * a line of its own. The mount made the state itself and always made it open:
+ * the one question a game can answer better than the package could not be
+ * answered at all.
+ */
+test('a game that is worked from the glass opens the control list collapsed', () => {
+    assert.equal(createViewSession({}).buildHelpState.expanded, true,
+        'open for a keyboard, which is what every row of it names');
+    assert.equal(createViewSession({ controlsOpen: false }).buildHelpState.expanded, false,
+        'and collapsed to the hint line where a game says there is no keyboard');
 });
 
 test('the collapsed list still names the key that brings it back', () => {
