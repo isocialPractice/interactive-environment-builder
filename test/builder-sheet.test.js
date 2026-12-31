@@ -27,11 +27,19 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
     SHEET, figure, styled, styleRule, styleRules, media, ruleStarts,
     firstLength, boxSide, declarations
 } from './fixtures/stylesheet.js';
+
+/**
+ * The one surface a rule here has to agree with in arithmetic rather than in
+ * kind: the flyout's wrap is held to the glass `syncFlyout` clamps the row
+ * inside, and the two are written in different files.
+ */
+const PALETTE = readFileSync(new URL('../js/view/palette.js', import.meta.url), 'utf8');
 
 /** A custom property's value, which is where a figure the sheet lets a game change stands. */
 function property(name) {
@@ -515,4 +523,37 @@ test('the flyout is drawn outside the column that scrolls, so it is not clipped 
         'placed against the window rather than inside the palette, which scrolls');
     assert.ok(Number(flyout.get('z-index')) > Number(figure('#build-palette', 'z-index')),
         'and over the tile it was opened from');
+});
+
+/**
+ * The half of "held on the screen" the clamp in `syncFlyout` cannot do. One
+ * 48px tile per tool came to 852px at fifteen tools, and a clamp can only choose
+ * where a row that wide starts: at 320 x 560 ten of the fifteen stood off the
+ * right of the window, with the menu's own `overflow-x` visible, so nothing
+ * scrolled them into reach either. The sheet wraps the row instead, and the two
+ * figures have to agree - the wrap is held to the same glass the clamp holds the
+ * row to, or a wrapped menu lands outside the window the clamp just put it in.
+ */
+test('a row of tools wider than the glass wraps onto as many lines as it needs', () => {
+    const flyout = declarations('#build-flyout');
+    assert.equal(flyout.get('flex-wrap'), 'wrap', 'the row wraps rather than running off the window');
+    // The window less the 4px margin `syncFlyout` clamps either side, read out
+    // of the method itself rather than written twice.
+    const margin = /innerWidth - width - (\d+)\), (\d+)\)/.exec(PALETTE);
+    assert.ok(margin, 'syncFlyout clamps the row inside the window by a margin either side');
+    assert.equal(margin[1], margin[2], 'the same margin at both ends');
+    assert.equal(flyout.get('max-width'), `calc(100vw - ${Number(margin[1]) * 2}px)`,
+        'held to the same glass the clamp holds it to, so a wrapped menu still lands inside the window');
+    assert.equal(flyout.get('overflow-x'), undefined,
+        'and not scrolled: a horizontal scroller inside a canvas fights the canvas\'s own drag, '
+        + 'and nothing on the row would say there is more of it');
+
+    // A tile is 48px and the gap and padding 8px, so the figure the fault was
+    // measured at is the sheet's own arithmetic rather than a number typed here.
+    const tile = firstLength(figure('#build-flyout button', 'width'));
+    const gap = firstLength(flyout.get('gap'));
+    const padding = firstLength(flyout.get('padding'));
+    const border = firstLength(flyout.get('border'));
+    assert.equal(tile * 15 + gap * 14 + (padding + border) * 2, 852,
+        'fifteen tools in one row is 852px, which is wider than a phone and narrower than a desk');
 });

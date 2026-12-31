@@ -1251,9 +1251,27 @@ span.dock-value {
     box-shadow: 0 0 0 2px var(--build-live);
 }
 
+/* The sculpt group's menu, drawn outside the scrolling tool column so a short
+   window cannot clip its foot, and placed beside the tile by `syncFlyout`.
+
+   **It wraps onto as many lines as the glass needs.** One 48px tile per tool
+   came to 852px at fifteen tools, and the clamp in `syncFlyout` holds the row's
+   left edge on the screen without being able to do anything about a row wider
+   than the screen: at 320 x 560 ten of the fifteen stood off the right of the
+   window with nothing to scroll them into reach. The `max-width` is the window
+   less the 4px margin that clamp keeps either side, so a phone gets five across
+   and three down and every window from about 860px up keeps the single row it
+   has always drawn. `syncFlyout` reads the height back after the wrap, and
+   drops the `aria-orientation="horizontal"` the markup carries while there is
+   more than one line, a wrapped menu being no longer a row.
+
+   Not scrolled: a horizontal scroller inside a canvas fights the canvas's own
+   drag, and nothing on the row would say there is more of it. */
 #build-flyout {
     display: none;
     position: fixed;
+    flex-wrap: wrap;
+    max-width: calc(100vw - 8px);
     gap: 8px;
     padding: 8px;
     background: var(--build-panel);

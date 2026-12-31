@@ -389,9 +389,22 @@ function makeHandle(view, elements) {
          */
         get state() { return builderStateNow(view); },
 
-        /** The overlay resized with the window, which is the one size it holds. */
+        /**
+         * The window changed size: the overlay is redrawn at the new one, and
+         * every surface placed against the window is placed again.
+         *
+         * The overlay alone was not enough once the tool menu learned to wrap.
+         * It is `position: fixed` with a `left` and a `top` clamped inside the
+         * window, and the sheet lays it across as many lines as the glass
+         * leaves, so a phone turned on its side keeps the portrait clamp: the
+         * menu stays where a 320 wide window put it and its lower lines stand
+         * below a 320 tall one, with nothing to scroll them into reach. The
+         * clamp would have fitted it had anything run. So a resize syncs the
+         * surfaces, which is what re-reads the wrap and re-clamps the menu.
+         */
         resize() {
             drawBuildOverlay(view);
+            syncOverlays(view);
         },
 
         /** Listens for one of `opened`, `closed`, `saved` and `left`. */

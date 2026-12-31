@@ -438,6 +438,63 @@ Next version: minor.
   butte, an atoll, a dune field and a crater field - placed by a click and
   scaled, turned and lifted by the gumball
 
+### The tool menu's wrap, carried on 12.31.2026
+
+The sheet wraps the group's menu onto as many lines as the glass leaves, which
+is what puts all fifteen tools in reach on a phone. Three things the wrap leaves
+open came with it, each read in Chromium against the host this was lifted out of
+and each true of this package, whose `syncFlyout` and `#build-flyout` are the
+same surface. The resize half of the first was mended with the carry; what is
+below is what was not.
+
+Next version: patch.
+
+- [ ] A menu opened at one width and measured at another is measured wrong
+  - **Issue**: `#build-flyout` is `position: fixed` with a `left` and no
+    `right`, so it shrink-to-fits to the window less whatever `left` the last
+    layout wrote - and `syncFlyout` reads `offsetWidth` with that stale `left`
+    still on the element, so `max-width: calc(100vw - 8px)` never binds. Opened
+    at 1280, shut, the window narrowed to 320 and opened again, the host's menu
+    measured 146 wide and drew eight lines of two where a page first opened at
+    320 draws 312 wide and three lines of five. It does not settle either: six
+    syncs by hand walked `left` 174, 170, 166, 162, 158, 154 - four pixels a
+    pass - because each pass measures the width the pass before caused.
+  - **Goal**: the width is measured against the glass and not against the last
+    layout - the `left` cleared, or the row given a `right`, or the width read
+    off the sheet's own `max-width` - so one sync settles it whatever width the
+    menu was last opened at.
+  - **Done when**: a case opens the menu at one width, reopens it at another,
+    and finds the same layout a page first opened at that width draws, and a
+    second sync changes nothing.
+  - From: the host's own reading of 12.31.2026, section `stale`
+- [ ] A wrapped menu tells the accessibility tree it is a column
+  - **Issue**: dropping `aria-orientation` does not leave the orientation
+    unstated. `role="menu"` defaults to vertical in ARIA, so a tree reports
+    `orientation: "vertical"` for a menu drawn five across and three down - read
+    through CDP's `Accessibility.getFullAXTree` against the host, where a wide
+    window reports `"horizontal"` and a narrow one `"vertical"`. A reader is
+    told Up and Down are the walk while all four arrows walk it, which is what
+    the single row's `horizontal` was wrong about in the other direction.
+    Everything else the tree reports is right: fifteen `menuitemradio` items,
+    each named, exactly one checked, under a menu named `Sculpt tools`.
+  - **Goal**: decide what a wrapped grid should say, since `aria-orientation`
+    has no value for one - either an explicit value that matches the walk the
+    keys really do, or a role whose default fits a grid.
+  - From: the host's own reading of 12.31.2026, section `tree`
+- [ ] A menu taller than the window hangs its last line below the glass
+  - **Issue**: the same shape as the fault the wrap mended, turned through
+    ninety degrees. At 320 wide the wrapped menu is 180 tall and the top clamp
+    pins it at 4, so 184 is the height below which the last line is cut off: 190
+    and 184 hold all fifteen tiles, 170 and 140 leave five below the glass, and
+    at 140 a press reaches only ten of the fifteen. The menu's `overflow-y` is
+    visible, so there is nothing to scroll them into reach, and the clamp cannot
+    answer it - it holds the top on the glass and the overflow is below.
+  - **Goal**: a `max-height` of the window less the margin the clamp keeps, with
+    `overflow-y: auto`, so a menu taller than the glass scrolls rather than
+    running off it - read against the clamp's own margin the way the `max-width`
+    is, so the two cannot drift.
+  - From: the host's own reading of 12.31.2026, section `tall`
+
 ## Starter Worlds
 
 Worlds shipped with the package as environment files, built with the builder's

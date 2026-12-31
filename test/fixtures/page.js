@@ -55,8 +55,24 @@ export function element(tag = 'div') {
         clientHeight: 400,
         offsetWidth: 100,
         offsetHeight: 20,
+        /**
+         * Where this element's own top sits inside its offset parent. A flex row
+         * the sheet has wrapped is read off nothing else - the items' tops are
+         * what say there is more than one line - so a case that wraps a row sets
+         * them, and everything laid out on one line reads the 0 a single row has.
+         */
+        offsetTop: 0,
         /** A box this element has been laid out at, and `undefined` while it has none. */
         box: null,
+
+        /**
+         * The first and last of the children, which a browser gives as elements
+         * because a text node is not one. Every child here is an element, so
+         * they are the ends of `children` - and they are the ends `syncFlyout`
+         * reads the focus and the wrap off.
+         */
+        get firstElementChild() { return this.children[0] ?? null; },
+        get lastElementChild() { return this.children[this.children.length - 1] ?? null; },
 
         get className() { return [...classes].join(' '); },
         set className(value) {

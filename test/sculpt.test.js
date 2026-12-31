@@ -563,7 +563,7 @@ test('the four falloffs are the region vocabulary\'s own profiles, and each is a
     // Halfway across the band, each profile reads as its own shape: a dome
     // above the straight ramp, the eased curve on it, and a point below it.
     const half = Object.fromEntries(SCULPT_FALLOFFS.map(falloff => [falloff, Number(weigh(falloff, 600).toFixed(3))]));
-    assert.deepEqual(half, { smooth: 0.5, linear: 0.5, sphere: 0.866, tip: 0.125 });
+    assert.deepEqual(half, { smooth: 0.5, linear: 0.5, sphere: 0.612, tip: 0.125 });
     assert.ok(half.sphere > half.linear && half.linear > half.tip);
     // And a quarter across, the eased curve parts from the straight one.
     assert.ok(Number(weigh('smooth', 700).toFixed(3)) < Number(weigh('linear', 700).toFixed(3)));
@@ -582,6 +582,76 @@ test('the four falloffs are the region vocabulary\'s own profiles, and each is a
         assert.equal(featherProfile(region), 'smooth', `${named} is no profile`);
         assert.equal(footprintWeight(region, 600, 0), eased, `${named} is weighed as the eased curve, in numbers`);
     }
+});
+
+/**
+ * **No curve may leave a region's boundary vertically.** `sphere` was the
+ * circle itself, `sqrt(u * (2 - u))`, whose gradient at `u = 0` is infinite: the
+ * first vertex inside the band already carried most of the answer with the
+ * vertex beside it carrying none - 0.6 of a region's depth one 80 unit sample
+ * into a 400 unit band, and 0.8 into the 200 a region opening at a 400 unit
+ * reach gets. The bound that tells a slope from a wall is a share of the
+ * straight ramp at the same point: a dome may stand above the ramp, which is
+ * what makes it a dome, but never above twice it. A circle is 3x it at a fifth
+ * of the way in and unbounded as the sample narrows.
+ *
+ * The bound is the curve's and stops where the curve stops mattering. A band is
+ * a region's own figure and its low is nothing, so the last case here reads the
+ * narrow end the bound cannot answer for.
+ */
+test('no falloff leaves the boundary vertically: a dome has a slope at its foot', () => {
+    const weigh = (falloff, radius, away) => footprintWeight(sculptStroke([[0, 0]], { radius, falloff }), away, 0);
+
+    for (const falloff of SCULPT_FALLOFFS) {
+        for (const share of [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1]) {
+            // An 800 reach bands 400, so a share of the band reads as a distance.
+            const at = weigh(falloff, 800, 800 - share * 400);
+            assert.ok(at <= 2 * share + 1e-9,
+                `${falloff} at ${share} of the band reads ${at.toFixed(3)}, past twice the ramp's ${share}`);
+        }
+        // And at the one sample a region opening at its own 400 unit reach gets:
+        // that reach bands 200, read 80 in, which is 0.4 of the way.
+        const first = weigh(falloff, 400, 400 - GROUND_STEP);
+        assert.ok(first <= 0.8 + 1e-9, `${falloff} carries ${first.toFixed(3)} one sample into a 200 unit band`);
+        // The ends are the two the curve is written between, and a bound that
+        // let a curve sag below them would be met by any curve at all.
+        assert.equal(weigh(falloff, 800, 800).toFixed(6), '0.000000', `${falloff}: nothing at the boundary`);
+        assert.equal(weigh(falloff, 800, 400).toFixed(6), '1.000000', `${falloff}: everything at the inner ring`);
+    }
+});
+
+/**
+ * Where the bound above stops, read rather than assumed. A region's band is
+ * `FEATHER_SHARE` of its reach and the reach's own row floors at nothing, so a
+ * band of one ground sample or less holds no vertex between the boundary and the
+ * inner ring at all: the first vertex inside it reads the region's whole depth
+ * under every one of the four curves. That is a cliff no curve can put a slope
+ * on, and it is the region's reach to answer for rather than the curve's - which
+ * is the case the bound does not cover, written down so nobody reads the bound
+ * as a promise about every band.
+ */
+test('a band narrower than one ground sample is a cliff under every curve, which no curve can mend', () => {
+    const weigh = (falloff, band, away) => {
+        const radius = band / FEATHER_SHARE;
+        return footprintWeight(sculptStroke([[0, 0]], { radius, falloff }), radius - away, 0);
+    };
+
+    for (const falloff of SCULPT_FALLOFFS) {
+        // One sample in, which is the first vertex inside a band of any width.
+        for (const band of [GROUND_STEP, GROUND_STEP / 2]) {
+            assert.equal(weigh(falloff, band, GROUND_STEP).toFixed(3), '1.000',
+                `${falloff}: a ${band} unit band puts the region's whole depth on the vertex beside untouched ground`);
+        }
+        // And just above it the curve is what decides again, each its own shape.
+        assert.ok(weigh(falloff, GROUND_STEP * 2, GROUND_STEP) < 1,
+            `${falloff}: a band of two samples has a vertex the curve can read`);
+    }
+
+    // So the four part at two samples and not at one, which is the whole of what
+    // the bound is about.
+    const two = SCULPT_FALLOFFS.map((falloff) => weigh(falloff, GROUND_STEP * 2, GROUND_STEP));
+    assert.equal(new Set(two.map((at) => at.toFixed(3))).size, SCULPT_FALLOFFS.length - 1,
+        'at two samples three of the four read differently, smooth and linear meeting at the middle');
 });
 
 test('a pen\'s pressure scales the strength, and nothing else does', () => {
@@ -748,6 +818,68 @@ test('a second pass over the same ground moves it again', () => {
     applySculpt(field, stroke());
     applySculpt(field, stroke());
     assert.equal(heightAt(field, 0, 0).toFixed(2), '600.00', 'which is why a sculpt stroke is never gathered into a batch');
+});
+
+/**
+ * The curve bound above, read through the ground it is for. Every region tool
+ * that carries an `EDGE` row meets the ground along one of the four curves, and
+ * under the circle `sphere` was it met it with a wall: the deepest vertex
+ * bordering ground the stroke never touched stood 60% of the patch's own depth
+ * below it at an 800 reach, which is a 45 degree drop in one 80 unit sample all
+ * the way round the region.
+ *
+ * Read here rather than in a browser: the figure is the field's and the field is
+ * pure, so a browser adds a GPU and an hour and reads the same number.
+ */
+test('every falloff lets the ground in along a slope, the dome included', () => {
+    const config = (falloff, radius) => ({ radius, strength: 1, falloff, height: 600 });
+    const lay = (falloff, radius) => {
+        const field = flatField();
+        const of = config(falloff, radius);
+        applySculpt(field, { type: SCULPT_TYPE, tool: 'raise', config: of, footprint: sculptStroke([[0, 0]], of) });
+        return field;
+    };
+
+    // The deepest vertex the stroke moved that borders one it did not, against
+    // the deepest it moved anywhere - the wall where the region meets the
+    // ground, as a share of the region's own depth.
+    const wallShare = (field) => {
+        const moved = i => Math.abs(field.height[i]) > 1e-6;
+        let deepest = 0, wall = 0;
+        for (let i = 0; i < field.count; i++) {
+            const at = Math.abs(field.height[i]);
+            if (at > deepest) deepest = at;
+            if (!moved(i)) continue;
+            const row = Math.floor(i / field.stride), column = i % field.stride;
+            const beside = [
+                column > 0 ? i - 1 : null, column < field.stride - 1 ? i + 1 : null,
+                row > 0 ? i - field.stride : null, row < field.stride - 1 ? i + field.stride : null
+            ];
+            if (beside.some(j => j != null && !moved(j)) && at > wall) wall = at;
+        }
+        return wall / deepest;
+    };
+
+    for (const radius of [800, 1600, 3200]) {
+        const share = Object.fromEntries(SCULPT_FALLOFFS.map(falloff => [falloff, wallShare(lay(falloff, radius))]));
+        for (const falloff of SCULPT_FALLOFFS) {
+            assert.ok(share[falloff] > 0, `${falloff} at ${radius}: the region reaches the ground at all`);
+            // The straight ramp is the sample's own fair share of the band, so
+            // it is the measure the other three are read against rather than a
+            // figure written here. The circle was 3x it and worse as the band
+            // narrows; a dome of this character is 1.34x at every radius.
+            assert.ok(share[falloff] <= 2 * share.linear + 1e-9,
+                `${falloff} at ${radius}: the edge is ${(share[falloff] * 100).toFixed(1)}% of the region's depth, `
+                + `past twice the ramp's ${(share.linear * 100).toFixed(1)}%`);
+        }
+        assert.ok(share.sphere > share.linear, `at ${radius}: the dome still stands above the ramp`);
+        assert.ok(share.smooth < share.linear && share.tip < share.smooth,
+            `at ${radius}: and the eased curve and the point still land under it`);
+    }
+
+    // A wider band softens the wall and never removes it, which is why the
+    // curve rather than a region's own band is what this is fixed in.
+    assert.ok(wallShare(lay('sphere', 3200)) < wallShare(lay('sphere', 800)));
 });
 
 test('shift held smooths the ground instead, whatever the tool, without moving its mean', () => {

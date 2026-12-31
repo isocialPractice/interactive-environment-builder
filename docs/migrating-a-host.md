@@ -390,6 +390,32 @@ source order, and an `@media` condition your game also uses is now written
 twice. Those readings belong to whoever owns the sheet, which is the package,
 and the package holds them. Drop them here and keep the rest.
 
+#### Deleting the methods: a line range is not a method
+
+The cut-over deletes every method the port map marks as moving - 151 of them in
+the game this page is written from - and the quick way to do it is by line range,
+since `methodRuns` in `check-host.mjs` reports one for every method. **Do not
+delete a run.** A run is read from a method's own signature line to the next
+method's signature line, so it carries whatever documentation is written above
+the method that **follows** it. If your methods carry their own docblocks, every
+docblock belongs to the run of the method before the one it describes.
+
+In the switch this page is written from, **14 methods the game keeps had their
+documentation inside a removed method's run**. Deleting runs would have stripped
+it, in the same commit as 3,322 lines of real deletion, with nothing failing: a
+docblock is a comment and no test reads one.
+
+Delete a **span** instead - from the first line of a method's own documentation
+through the line its body closes on - and check the work the way this switch did:
+for every method you keep, the number of lines of documentation above its
+signature and the number of lines of body under it are the same before and after
+the cut. That is a reading your own suite can hold and it costs one pass over the
+file.
+
+The same artifact is worth knowing about when you compare versions: a docblock
+grown above one method reports the method before it as changed, with not a
+character of it changed. Read the difference before you carry anything.
+
 ### 6. What is left over
 
 Each only where the port map says the package carries it now: the tests whose

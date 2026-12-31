@@ -352,6 +352,18 @@ the original's 6,872 as it then stood - and every one of the calls the one class
 [reading 32](#what-the-source-said-that-the-plan-did-not). Where each method
 landed is one row of `port-map.json` each, by name.
 
+**What the line figure counts.** A method's run is read from its own signature
+line to the next method's signature line, so a figure includes whatever
+documentation is written above the method that follows it. A class whose methods
+carry their own docblocks has that documentation counted once, on the method
+before the one it describes - which is the right total for the table, every line
+of the class being on exactly one row, and the wrong figure for any one method
+read alone. The same reading is what hashes a method's row in `port-map.json`,
+so a documentation change above a method reports the method before it as moved
+as well. Both were seen on 12.31.2026: `focusFlyoutTile` went from 14 to 22
+without a character of it changing, `syncFlyout`'s docblock having grown by
+eight lines.
+
 | Method | Lines | Side | What stays, or what it needs from the host |
 | --- | ---: | --- | --- |
 | `constructor` | 4 | Stays | Flight only |
@@ -561,8 +573,8 @@ landed is one row of `port-map.json` each, by name.
 | `onFlyoutClick` | 22 | Moves | Whole |
 | `drawFlyout` | 66 | Moves | Whole |
 | `flyoutMenuKey` | 37 | Moves | Whole |
-| `focusFlyoutTile` | 14 | Moves | Whole |
-| `syncFlyout` | 41 | Moves | Whole |
+| `focusFlyoutTile` | 22 | Moves | Whole |
+| `syncFlyout` | 53 | Moves | Whole |
 | `onPaletteFold` | 9 | Moves | Whole |
 | `onPaletteClick` | 22 | Moves | Needs the control reference |
 | `builderKeys` | 9 | Moves | Whole |

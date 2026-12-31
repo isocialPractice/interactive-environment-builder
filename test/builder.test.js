@@ -32,6 +32,7 @@ import { onDockAction } from '../js/view/dock.js';
 import { builderSettingsShowing, CAMERA_SPEED_OPTION } from '../js/builder-settings.js';
 import { editorShowing } from '../js/element-editor.js';
 import { DEFAULT_FOV } from '../js/build-camera.js';
+import { FLYOUT_MENU_ORIENTATION, flyoutMenuStep } from '../js/sculpt-tools.js';
 import { vehicleRegistry } from '../js/vehicles.js';
 import { withPage, withPageAsync, element, box } from './fixtures/page.js';
 // The mount itself, and everything a game hands it: moved into a fixture of its
@@ -542,6 +543,72 @@ test('a tile clicked with the pointer leaves no focus ring on the tile the menu 
         assert.equal(sculptFlyoutOpen(handle.session.builder), false);
         assert.equal(group.focused, false,
             'and the pointer gave the focus up before the menu shut, so the return found nothing of its own focused');
+        clear();
+    });
+});
+
+/**
+ * The other half of the wrap, the sheet's half being read in
+ * `test/builder-sheet.test.js`. A menu the glass has wrapped onto more than one
+ * line is not the row `aria-orientation="horizontal"` claims it is, and a reader
+ * told it is a row offers the left and right arrows for it and not the up and
+ * down ones - which on a wrapped menu is the wrong pair for half the steps.
+ *
+ * Driven rather than read as source, because what decides it is where the items
+ * were laid out: the page is asked for their tops the way a browser answers, so
+ * a menu that wrapped says so and one that did not keeps the claim.
+ */
+test('a menu the glass wrapped stops calling itself a row, and calls itself one again when it fits', () => {
+    withPage((shim) => {
+        const { handle, tiles } = openFlyout(shim);
+        const flyout = handle.elements.flyout;
+        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION,
+            'a single row is the row the markup says it is');
+
+        // Wrapped: the sheet has put the last item on a line of its own, which
+        // is what the method reads - never the window's width, which is the
+        // sheet's business.
+        tiles[tiles.length - 1].offsetTop = 64;
+        handle.session.syncOverlays();
+        assert.equal(flyout.getAttribute('aria-orientation'), null,
+            'so the claim comes off while it is wrapped');
+
+        // And a window wide enough to draw the single row again brings it back,
+        // rather than leaving the menu unlabelled for the rest of the session.
+        tiles[tiles.length - 1].offsetTop = 0;
+        handle.session.syncOverlays();
+        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION);
+
+        // The walk knows nothing about lines: all four arrows step one item in
+        // the order the menu was built in, which is the honest answer for a menu
+        // whose item order has no rows in it. See `flyoutMenuStep`, read in
+        // `test/sculpt.test.js`.
+        assert.equal(flyoutMenuStep('ArrowDown', 0, 4), flyoutMenuStep('ArrowRight', 0, 4));
+        clear();
+    });
+});
+
+/**
+ * `resize()` is the one call a game makes when the window changes size, and
+ * until the menu learned to wrap it redrew the overlay and nothing else. Every
+ * surface clamped against the window - the menu above all, which the sheet lays
+ * across as many lines as the glass leaves - keeps the clamp of the width before
+ * the last one otherwise: a phone turned on its side holds the portrait `top`
+ * and its lower lines stand below a landscape window, with nothing to scroll
+ * them into reach.
+ */
+test('a resize places the surfaces clamped against the window again, not just the overlay', () => {
+    withPage((shim) => {
+        const { handle, tiles } = openFlyout(shim);
+        const flyout = handle.elements.flyout;
+        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION);
+
+        // The window narrowed and the sheet wrapped the row for it. Nothing but
+        // the resize happens: no press, no tool, no other sync.
+        tiles[tiles.length - 1].offsetTop = 64;
+        handle.resize();
+        assert.equal(flyout.getAttribute('aria-orientation'), null,
+            'the resize re-read the wrap, which only a sync of the surfaces does');
         clear();
     });
 });
