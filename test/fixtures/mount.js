@@ -91,7 +91,13 @@ export function stubWorld() {
         weather: {},
         get canvas() { return terrain.canvas; },
         setCanvas(on) { return terrain.setCanvas(on); },
-        setWorld(id, world) { this.last = { id, world }; return terrain.setEnvironment(id, world); },
+        // The third argument is the conditions the world names, which the real
+        // handle reads the sea level out of: recorded rather than dropped, so a
+        // case can read what the builder told the drawn world.
+        setWorld(id, world, named = null) {
+            this.last = { id, world, named };
+            return terrain.setEnvironment(id, world);
+        },
         setConditions(named) { this.conditions = named; return named; },
         focusOn() { return false; },
         update() { return {}; },

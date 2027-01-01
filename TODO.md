@@ -445,11 +445,20 @@ is what puts all fifteen tools in reach on a phone. Three things the wrap leaves
 open came with it, each read in Chromium against the host this was lifted out of
 and each true of this package, whose `syncFlyout` and `#build-flyout` are the
 same surface. The resize half of the first was mended with the carry; what is
-below is what was not.
+below is what was not, and all three were settled on 01.01.2027, carried with the
+host's own answer to each.
 
 Next version: patch.
 
-- [ ] A menu opened at one width and measured at another is measured wrong
+- [x] A menu opened at one width and measured at another is measured wrong
+  - **Settled**: the `left` standing from the last layout is cleared before the
+    width is read, which makes the measurement the sheet's own answer for this
+    window, and the clamp writes the `left` back from it. The order is the whole
+    of the mend. Read by driving the menu at two widths rather than by reading
+    the order of two lines: the fixture gives `#build-flyout` a browser's
+    shrink-to-fit width, and the menu opened at 1280 and placed again at 320
+    lands where a page first opened at 320 puts it, with a second placement
+    moving it no further.
   - **Issue**: `#build-flyout` is `position: fixed` with a `left` and no
     `right`, so it shrink-to-fits to the window less whatever `left` the last
     layout wrote - and `syncFlyout` reads `offsetWidth` with that stale `left`
@@ -467,7 +476,18 @@ Next version: patch.
     and finds the same layout a page first opened at that width draws, and a
     second sync changes nothing.
   - From: the host's own reading of 12.31.2026, section `stale`
-- [ ] A wrapped menu tells the accessibility tree it is a column
+- [x] A wrapped menu tells the accessibility tree it is a column
+  - **Settled**: the value the markup states stands at every width, and
+    `syncFlyout` no longer writes it at all. There is no third answer to state -
+    an explicit `aria-orientation="undefined"` is reported as vertical exactly as
+    the attribute's absence is, and the roles whose default is none (`grid`,
+    `radiogroup`, `group`) would cost the tile's `aria-haspopup="menu"` and the
+    popup beside it their matching semantics. What the value describes is the
+    walk, and the walk does not change with the wrap: all four arrows step one
+    item in `sculptFlyoutTools` order at 320 as at 1280, which `horizontal` is
+    true of - `ArrowRight` steps to the tile on its right everywhere but at the
+    end of a line - while `vertical` would promise `ArrowDown` reaches the tile
+    beneath, five items on in a row of five.
   - **Issue**: dropping `aria-orientation` does not leave the orientation
     unstated. `role="menu"` defaults to vertical in ARIA, so a tree reports
     `orientation: "vertical"` for a menu drawn five across and three down - read
@@ -481,7 +501,14 @@ Next version: patch.
     has no value for one - either an explicit value that matches the walk the
     keys really do, or a role whose default fits a grid.
   - From: the host's own reading of 12.31.2026, section `tree`
-- [ ] A menu taller than the window hangs its last line below the glass
+- [x] A menu taller than the window hangs its last line below the glass
+  - **Settled**: a `max-height` of the same window less the same 8px the
+    `max-width` is held to, with `overflow-y: auto`, so the clamp and the sheet
+    agree on both axes and what is over the height is scrolled. The case reads
+    the height off the width rather than off a figure typed in it, so the two
+    cannot drift. The x axis is left unwritten - one axis set to `auto` computes
+    the other to `auto` as well, and the wrap is what keeps the content inside
+    `max-width`, so that bar has nothing to show.
   - **Issue**: the same shape as the fault the wrap mended, turned through
     ninety degrees. At 320 wide the wrapped menu is 180 tall and the top clamp
     pins it at 4, so 184 is the height below which the last line is cut off: 190

@@ -21,6 +21,9 @@ import { createEditorState, keepBuiltWorld, builtWorld } from '../js/element-edi
 import { environmentDocument, environmentText } from '../js/environment-file.js';
 import { loadedWorldOf } from '../js/loaded-world.js';
 import { placeObject } from '../js/objects.js';
+import { assetDraft, assetHash, assetSize, placeAssetObject } from '../js/asset-fit.js';
+import { withPageAsync } from './fixtures/page.js';
+import { mounted, MODELS } from './fixtures/mount.js';
 
 // --- A standing-in IndexedDB ------------------------------------------------
 //
@@ -228,6 +231,69 @@ test('the kept world is the document a file would carry, and comes back as the b
     assert.equal(builtWorld(after).plane, 'city-car');
 });
 
+/**
+ * The world the builder kept and the world a game is playing are not always the
+ * same world, and only the game knows which it is on. A game that lists worlds
+ * of its own - one a file brought, chosen on its own screen - lays that world
+ * before there is anything to ask, and the database is read a moment later: a
+ * build arriving then would take the editor out from under the world being
+ * played, and nothing would say so. The same answer governs what is kept, a
+ * world with a home of its own not wanting a second copy here with the models in
+ * it twice over.
+ *
+ * Found in the rehearsal of the switch on 01.01.2027: the host guarded both with
+ * a reading of its own settings, and the package had no way to be told.
+ */
+test('a game playing a world of its own is not handed the kept build, and keeps nothing over it', async () => {
+    // A build kept by an earlier session, which is what both halves below read.
+    const editor = createEditorState('highlands', false);
+    keepBuiltWorld(editor, 'highlands', false,
+        [placeObject('cottage', [200, -300], { heading: 45 })], 'highlands', null, null);
+    const text = environmentText(environmentDocument(builtWorld(editor), { name: 'Kept Valley', library: [] }));
+
+    await withPageAsync(async (shim) => {
+        const idb = fakeIdb();
+        assert.equal(await keepWorld(text, { idb }), true);
+
+        // The game says it is playing a world of its own.
+        const own = mounted(shim, { store: { idb }, keepsWorld: () => false });
+        assert.equal(await own.handle.restore(), false, 'the kept build is not put back over it');
+        assert.equal(builtWorld(own.handle.session.editor), null, 'and the editor is left as the game laid it');
+        assert.equal(await readKeptWorld({ idb }), text, 'what was kept is left alone by a read');
+
+        // Now the game lays its own world on the editor, which is what it does
+        // with a world a file brought: there is a build standing there, and it
+        // is not the builder's to keep. What was kept is let go of rather than
+        // left, the build in it not being the world being played any more.
+        const loaded = loadedWorldOf(text).loaded;
+        assert.equal(own.handle.hold(loaded), true, 'the game\'s own world goes on the editor');
+        assert.ok(builtWorld(own.handle.session.editor), 'so something is built there');
+        assert.equal(await readKeptWorld({ idb }), null, 'and the build the game replaced is let go of');
+
+        // And asking again keeps nothing, with that world still standing on the
+        // editor - which is the half a reading of the editor alone cannot give.
+        assert.equal(await own.handle.keep(), false);
+        assert.equal(await readKeptWorld({ idb }), null, 'nothing is written while the game plays its own');
+        own.handle.dispose();
+    });
+
+    await withPageAsync(async (shim) => {
+        const idb = fakeIdb();
+        await keepWorld(text, { idb });
+
+        // And a game that says nothing is the builder as it has always been:
+        // the world it kept is the world it puts back.
+        const quiet = mounted(shim, { store: { idb } });
+        assert.equal(await quiet.handle.restore(), true, 'the kept build comes back');
+        const back = builtWorld(quiet.handle.session.editor);
+        assert.equal(back?.environment, 'highlands');
+        assert.equal(back?.placements.length, 1, 'with what was standing on it');
+        assert.equal(await quiet.handle.keep(), true,
+            'and asking keeps it again, which is what a game does when it changes which world it holds');
+        quiet.handle.dispose();
+    });
+});
+
 test('text that is no environment is refused on the way back in, and let go of rather than retried', async () => {
     const idb = fakeIdb();
     await keepWorld('{"format":"something else"}', { idb });
@@ -241,4 +307,155 @@ test('a storage the browser will not hand over is no storage at all, and that is
     // Node has no localStorage, which is what `defaultStorage` answers null for:
     // every row then reads as its default and is not remembered.
     assert.equal(defaultStorage(), globalThis.localStorage ?? null);
+});
+
+// --- What the builder does with it, driven on a mounted builder ----------------
+//
+// The four cases below are the host's own, from the half of its kept-world test
+// that read these claims out of its main file as source - the methods they were
+// about are this package's now, and a claim the host is about to stop checking
+// has to be held here as behaviour before it is dropped there. Rehearsed on
+// 01.01.2027, with the switch's worlds.
+
+/** One model in somebody's library, with the hash its bytes really have. */
+async function libraryModel() {
+    const bytes = new TextEncoder().encode('# Sample Tower\n');
+    const hash = await assetHash(bytes);
+    const { fit, settled, ...kept } = assetDraft({
+        fileName: 'Sample Tower.obj', format: 'obj', raw: { x: 20, y: 60, z: 20 }, triangles: 12, hash, bytes
+    });
+    void fit;
+    void settled;
+    return { ...kept, size: assetSize(kept) };
+}
+
+/** A build on `highlands` with that model standing on it, as the text a keep writes. */
+function keptTextFor(model) {
+    const editor = createEditorState('highlands', false);
+    keepBuiltWorld(editor, 'highlands', false, [placeAssetObject(model, [100, 200], { heading: 30 })],
+        'highlands', null, null);
+    return { editor, text: environmentText(environmentDocument(builtWorld(editor), {
+        name: 'Kept Valley', library: [model]
+    })) };
+}
+
+/** A model reader that counts what it was asked to read, and can refuse. */
+function countingModels({ refuse = false } = {}) {
+    const counts = {};
+    return {
+        counts,
+        models: {
+            ...MODELS,
+            async registerAsset(asset) {
+                counts[asset.id] = (counts[asset.id] ?? 0) + 1;
+                if (refuse) throw new MODELS.AssetRefused(`${asset.name} could not be read`);
+            }
+        }
+    };
+}
+
+test('a world kept carries the models it uses, and comes back with each read once', async () => {
+    const model = await libraryModel();
+    const { text } = keptTextFor(model);
+
+    // What the keep wrote is the document a file would carry: the build, and the
+    // model it uses with it, so the world opens on a machine that never loaded
+    // that model by hand.
+    const carried = loadedWorldOf(text);
+    assert.ok(carried.loaded, carried.problems[0]);
+    assert.equal(carried.loaded.world.placements.length, 1);
+    assert.deepEqual(carried.loaded.world.assets.map(asset => asset.id), [model.id],
+        'the models it uses, in it');
+
+    await withPageAsync(async (shim) => {
+        const idb = fakeIdb();
+        await keepAsset(model, { idb });
+        await keepWorld(text, { idb });
+
+        // The library is read back before the world, which is what keeps the
+        // world's own models from being decoded a second time: the model is in
+        // both, and it is read once.
+        const counting = countingModels();
+        const { handle, world } = mounted(shim, { store: { idb }, models: counting.models });
+        assert.equal(await handle.restore(), true, 'the kept build comes back');
+        assert.deepEqual(counting.counts, { [model.id]: 1 }, 'read once, not once from each');
+        assert.deepEqual(handle.session.assets.map(asset => asset.id), [model.id],
+            'and offered from the library afterwards');
+        assert.equal(world.last?.id, 'highlands', 'with the ground laid again from the world that came back');
+        handle.dispose();
+    });
+});
+
+test('a kept world this version cannot read is let go of; one whose model will not read stays kept', async () => {
+    await withPageAsync(async (shim) => {
+        // Text this version refuses is not text a later run of it will read
+        // either, so it goes rather than being tried again every session.
+        const idb = fakeIdb();
+        await keepWorld('{"format":"something else"}', { idb });
+        const refused = mounted(shim, { store: { idb } });
+        assert.equal(await refused.handle.restore(), false);
+        assert.equal(await readKeptWorld({ idb }), null, 'let go of rather than retried');
+        refused.handle.dispose();
+    });
+
+    await withPageAsync(async (shim) => {
+        // A model that will not read is the other way about: it may be the
+        // browser rather than the file, so the world stays kept and the preset
+        // is what is played this session.
+        const model = await libraryModel();
+        const { text } = keptTextFor(model);
+        const idb = fakeIdb();
+        await keepWorld(text, { idb });
+
+        const counting = countingModels({ refuse: true });
+        const { handle } = mounted(shim, { store: { idb }, models: counting.models });
+        assert.equal(await handle.restore(), false, 'nothing is put on the editor');
+        assert.equal(builtWorld(handle.session.editor), null);
+        assert.equal(await readKeptWorld({ idb }), text, 'and the world is still kept for the next session');
+        handle.dispose();
+    });
+});
+
+test('nothing built keeps nothing, and a row moved over a build keeps the copy in step', async () => {
+    // A build of the plainest kind: one of the package's own objects, no model.
+    // A build that used a model would have to be read back through a library
+    // holding it - a document is written with the models its placements use, and
+    // one written without them is text the reader refuses, which is the same
+    // reading `test/save-load.test.js` makes of a world saved to a file.
+    const editor = createEditorState('highlands', false);
+    keepBuiltWorld(editor, 'highlands', false,
+        [placeObject('cottage', [200, -300], { heading: 45 })], 'highlands', null, null);
+    const text = environmentText(environmentDocument(builtWorld(editor), { name: 'Kept Valley', library: [] }));
+
+    await withPageAsync(async (shim) => {
+        const idb = fakeIdb();
+        await keepWorld(text, { idb });
+
+        // Nothing built: what was kept goes, rather than standing as a world the
+        // editor no longer holds.
+        const { handle } = mounted(shim, { store: { idb } });
+        assert.equal(builtWorld(handle.session.editor), null, 'a fresh editor holds no build');
+        assert.equal(await handle.keep(), false);
+        assert.equal(await readKeptWorld({ idb }), null, 'so the keep is emptied');
+
+        // And a row moved over a build keeps the copy in step, rather than
+        // leaving it holding how the world used to read. `applyEditor` is the one
+        // place every editor row goes through, which is why it is the one that
+        // keeps. The keep is not waited for by the caller - a browser that
+        // refuses the write costs the world its place across a reload and
+        // nothing about what is on screen - so the case waits for the database
+        // rather than for the call.
+        const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(handle.hold(loadedWorldOf(text).loaded), true);
+        await settle();
+        assert.equal(await forgetKeptWorld({ idb }), true,
+            'the keep emptied by hand, so what is read below is this row\'s doing and not the hold\'s');
+
+        handle.session.applyEditor(false);
+        await settle();
+        const again = loadedWorldOf(await readKeptWorld({ idb }));
+        assert.ok(again.loaded, 'the build is kept again');
+        assert.equal(again.loaded.world.placements.length, 1);
+        handle.dispose();
+    });
 });

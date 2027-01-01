@@ -80,16 +80,22 @@ export async function restoreAssets(view) {
  * point, its vehicle, and the models it uses.
  *
  * Four things leave the preset in force instead, and none of them is an error:
- * the world a file brought is the one chosen, nothing is kept, what is kept is
- * text this version refuses, or a model it carries will not read. The first two
- * are the ordinary cases. The third lets the kept world go, because a world
- * this version cannot read is not one a later run of it will read either; the
- * fourth leaves it kept, because a model that failed to decode once may be the
- * browser rather than the file.
+ * the game is playing a world of its own, nothing is kept, what is kept is text
+ * this version refuses, or a model it carries will not read. The first two are
+ * the ordinary cases. The third lets the kept world go, because a world this
+ * version cannot read is not one a later run of it will read either; the fourth
+ * leaves it kept, because a model that failed to decode once may be the browser
+ * rather than the file.
+ *
+ * The first is the game's own answer, `keepsWorld`: a game playing the world a
+ * file brought has laid it already, and a build arriving from the database a
+ * moment later would take the editor out from under it.
  *
  * Returns true when the editor is now holding the kept world.
  */
 export async function restoreKeptWorld(view) {
+    if (!view.keepsWorld()) return false;
+
     const text = await readKeptWorld(view.store);
     if (text == null) return false;
 
@@ -112,10 +118,16 @@ export async function restoreKeptWorld(view) {
  * is holding: the built world written as the environment document it would be
  * saved to a file as, or nothing kept where the editor has let go of one.
  *
+ * A game playing a world of its own keeps nothing, by its own `keepsWorld`: that
+ * world already has a home of its own, so a copy here would be the same world
+ * twice over with the models in it twice as well. What was kept before it is let
+ * go of rather than left, the build it holds not being the world being played
+ * any more.
+ *
  * Returns whether a world is now kept.
  */
 export async function syncKeptWorld(view) {
-    const world = builtWorld(view.editor);
+    const world = view.keepsWorld() ? builtWorld(view.editor) : null;
     if (world == null) {
         await forgetKeptWorld(view.store);
         return false;

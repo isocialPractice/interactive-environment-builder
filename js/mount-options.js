@@ -75,7 +75,8 @@ export const MOUNT_OPTIONS = Object.freeze([
     'storage', 'settingsKey', 'paletteKey', 'loadedWorldKey', 'store',
     // The game's own answers
     'vehicles', 'models', 'heightUnit', 'optionMarks', 'art',
-    'hidden', 'controlsOpen', 'chosenEnvironment', 'wantsStrip', 'mayOpen', 'restoreConditions',
+    'hidden', 'controlsOpen', 'chosenEnvironment', 'wantsStrip', 'mayOpen', 'keepsWorld',
+    'restoreConditions',
     // The format
     'formats', 'formatName', 'suffix', 'description', 'starterFolder',
     // The world as it is drawn

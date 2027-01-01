@@ -116,6 +116,23 @@ export function createViewSession({
     chosenEnvironment = null,
     wantsStrip = () => false,
     mayOpen = () => true,
+    /**
+     * Whether the world the browser keeps for the builder is the one in force.
+     *
+     * A game playing a world of its own - one a file brought, chosen on a screen
+     * of its own - answers false, and two things follow. The build the browser
+     * kept is not put back over that world when `restore` reads it, which it
+     * would otherwise do a moment after the game laid its own; and nothing is
+     * kept while that world is being played, the file's world having a home of
+     * its own and a second copy being the same world twice with its models twice
+     * over.
+     *
+     * A game that says nothing gets the builder exactly as it is: the world it
+     * kept is the world it puts back, which is what a game with one world at a
+     * time wants. Asked at each reading rather than read once, the answer being
+     * a choice a person makes while the game is running.
+     */
+    keepsWorld = () => true,
     restoreConditions = null,
     formats = undefined,
     formatName = undefined,
@@ -160,7 +177,7 @@ export function createViewSession({
         renderer, scene, camera, world, elements, win,
         storage, store,
         vehicles, models,
-        heightUnit, optionMarks, art, hidden, wantsStrip, mayOpen, restoreConditions,
+        heightUnit, optionMarks, art, hidden, wantsStrip, mayOpen, keepsWorld, restoreConditions,
         formats, formatName, suffix, description, starterFolder,
         reach, far, fog, canvasFog, navigation,
 

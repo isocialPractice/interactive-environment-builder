@@ -541,6 +541,20 @@ function makeHandle(view, elements) {
          */
         restore() { return restoreAssets(view); },
 
+        /**
+         * And the other way: what the browser keeps for the next session put in
+         * step with the world the editor is holding, or let go of where the
+         * editor is holding none - or where the game answers `keepsWorld` false,
+         * a world of its own being the one in force.
+         *
+         * Every way of the builder's own calls it itself. This is for a game
+         * that changes which world it is holding on a screen of its own: the
+         * editor is the builder's, so the game cannot put the keep in step
+         * without asking, and a keep left behind is the world before last coming
+         * back on the next reload.
+         */
+        keep() { return syncKeptWorld(view); },
+
         /** The worlds the game ships, fetched from its folder's own list. */
         starters() { return readStarterWorlds(view); },
 

@@ -176,6 +176,51 @@ test('opening a canvas lays it as the one tile it is and holds the camera over i
     });
 });
 
+/**
+ * `draw` is the one call a game makes to lay the world the editor is holding as
+ * the endless grid it plays over, and until the rehearsal of the switch on
+ * 01.01.2027 nothing drove it: the two claims under it were held in the code this
+ * package was lifted out of, as readings of that game's own method, and the
+ * pieces they are made of - `playedEnvironment` and `withSeaLevel` - are read
+ * here as pure functions with nothing saying the call uses either.
+ *
+ * Both are about a world that is not the one a game's own screens hold. Blank
+ * Canvas is a world the builder offers and a game's screens need not: a build
+ * kept on it is flown over its own flat ground, never over the world the game is
+ * holding. And a world's sea level is the one condition that is ground rather
+ * than a setting, so it is in the elements the ground is laid from.
+ */
+test('the world the editor is holding is laid as the grid a game plays over, with its own sea and its strip', () => {
+    withPage((shim) => {
+        const { world, handle } = mounted(shim, {
+            wantsStrip: () => true,
+            chosenEnvironment: () => 'highlands'
+        });
+
+        // A build kept on the blank canvas while the game holds `highlands`,
+        // naming a sea level of its own.
+        assert.equal(handle.hold({
+            world: {
+                environment: 'blank-canvas',
+                placements: [],
+                world: null,
+                conditions: { seaLevel: 40 }
+            }
+        }), true, 'the build goes on the editor');
+
+        assert.equal(handle.draw(), true, 'and the ground is laid again from it');
+        assert.equal(world.last.id, 'blank-canvas',
+            'on the world the build was kept on, not the one the game is holding');
+        assert.equal(world.last.world.strip, true, 'with the strip the game asked for');
+        assert.deepEqual(world.last.world.elements.filter(row => row.type === 'water'),
+            [{ type: 'water', config: { level: 40 } }],
+            'and the world\'s own sea in the ground, which is the one condition that is ground');
+        assert.deepEqual(world.last.named, { seaLevel: 40 },
+            'handed over with them, which is where the drawn world reads that level from');
+        clear();
+    });
+});
+
 test('a game whose world names conditions of its own puts those back rather than a density', () => {
     withPage((shim) => {
         let restored = 0;
@@ -549,41 +594,104 @@ test('a tile clicked with the pointer leaves no focus ring on the tile the menu 
 
 /**
  * The other half of the wrap, the sheet's half being read in
- * `test/builder-sheet.test.js`. A menu the glass has wrapped onto more than one
- * line is not the row `aria-orientation="horizontal"` claims it is, and a reader
- * told it is a row offers the left and right arrows for it and not the up and
- * down ones - which on a wrapped menu is the wrong pair for half the steps.
+ * `test/builder-sheet.test.js`. A wrapped menu looks like no row, and until the
+ * host's reading of 12.31.2026 this method took `aria-orientation` off one for
+ * that reason - but a removal states nothing only where the role has no default.
+ * `role="menu"` defaults to vertical, so the tree reported a *column* for a grid
+ * drawn five across and three down, which is the single row's wrong claim turned
+ * through ninety degrees. There is no third answer to state either: an explicit
+ * `aria-orientation="undefined"` is reported as vertical exactly as the
+ * attribute's absence is, and the roles whose default is none would cost the
+ * tile's `aria-haspopup="menu"` its matching semantics.
  *
- * Driven rather than read as source, because what decides it is where the items
- * were laid out: the page is asked for their tops the way a browser answers, so
- * a menu that wrapped says so and one that did not keeps the claim.
+ * So the value stands at every width, because what it describes is the walk and
+ * the walk does not change with the wrap.
  */
-test('a menu the glass wrapped stops calling itself a row, and calls itself one again when it fits', () => {
+test('a menu the glass wrapped keeps the orientation the markup states, the walk being the same at every width', () => {
     withPage((shim) => {
         const { handle, tiles } = openFlyout(shim);
         const flyout = handle.elements.flyout;
         assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION,
             'a single row is the row the markup says it is');
 
-        // Wrapped: the sheet has put the last item on a line of its own, which
-        // is what the method reads - never the window's width, which is the
-        // sheet's business.
+        // Wrapped: the sheet has put the last item on a line of its own, and the
+        // claim stands, there being no honest value for a wrapped grid to state
+        // and the walk being what this one is about.
         tiles[tiles.length - 1].offsetTop = 64;
         handle.session.syncOverlays();
-        assert.equal(flyout.getAttribute('aria-orientation'), null,
-            'so the claim comes off while it is wrapped');
+        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION,
+            'the width the sheet wrapped for says nothing about which keys walk the menu');
 
-        // And a window wide enough to draw the single row again brings it back,
-        // rather than leaving the menu unlabelled for the rest of the session.
-        tiles[tiles.length - 1].offsetTop = 0;
-        handle.session.syncOverlays();
-        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION);
-
-        // The walk knows nothing about lines: all four arrows step one item in
-        // the order the menu was built in, which is the honest answer for a menu
-        // whose item order has no rows in it. See `flyoutMenuStep`, read in
-        // `test/sculpt.test.js`.
+        // And `horizontal` is true of that walk: `ArrowRight` steps to the next
+        // item, which is the tile to its right everywhere but at the end of a
+        // line, while `vertical` would promise `ArrowDown` reaches the tile
+        // beneath - five items on in a row of five, which is not what the key
+        // does. All four step one item in the order the menu was built in. See
+        // `flyoutMenuStep`, read in `test/sculpt.test.js`.
         assert.equal(flyoutMenuStep('ArrowDown', 0, 4), flyoutMenuStep('ArrowRight', 0, 4));
+        clear();
+    });
+});
+
+/**
+ * The one thing a browser does with this menu that the page fixture does not,
+ * and what both cases below turn on. `#build-flyout` is fixed with a `left` and
+ * no `right`, so it shrink-to-fits into the window left of that `left`, and the
+ * sheet's `max-width` holds it to the window less the 8px the clamp keeps either
+ * side. Fifteen 48px tiles, 8px between them and 8px of padding is 852 of
+ * content, which is the figure the sheet's own case arrives at.
+ */
+function shrinkToFit(shim, flyout, content = 852) {
+    Object.defineProperty(flyout, 'offsetWidth', {
+        configurable: true,
+        get() {
+            const left = Number.parseInt(this.style.left, 10);
+            return Math.min(content, shim.win.innerWidth - (Number.isNaN(left) ? 0 : left),
+                shim.win.innerWidth - 8);
+        }
+    });
+}
+
+/**
+ * A menu opened at one width and placed again at another was measured against
+ * the layout the first width caused: the width is read with the old `left` still
+ * on the element, so the sheet's `max-width` never binds. Opened at 1280, the
+ * window narrowed to 320 and placed again, the host's menu measured 146 wide and
+ * drew eight lines of two where a page first opened at 320 draws 312 wide and
+ * three lines of five. It did not settle either - six syncs walked the `left`
+ * four pixels a pass, each measuring the width the pass before it caused.
+ *
+ * Read as what a person sees rather than as the order of two lines: the menu is
+ * opened at two widths and the two placements have to agree.
+ */
+test('a menu opened at one width and placed again at another is measured against the glass, not the last layout', () => {
+    withPage((shim) => {
+        const { handle, group } = openFlyout(shim);
+        const flyout = handle.elements.flyout;
+        group.box = box({ left: 0, top: 100, width: 60, height: 60 });
+        shrinkToFit(shim, flyout);
+
+        // A page first opened at 320, which is the answer the other reading has
+        // to come to: 312 of menu on 320 of glass, placed at the clamp's own 4.
+        shim.win.innerWidth = 320;
+        handle.session.syncOverlays();
+        const fresh = flyout.style.left;
+        assert.equal(fresh, '4px', 'a menu measured against the glass fills it but for the clamp\'s margin');
+
+        // And the same window reached the other way: opened wide, narrowed, and
+        // placed again with the wide layout's `left` standing on the element.
+        shim.win.innerWidth = 1280;
+        handle.session.syncOverlays();
+        assert.equal(flyout.style.left, '68px', 'beside the tile while the whole row fits');
+        shim.win.innerWidth = 320;
+        handle.session.syncOverlays();
+        assert.equal(flyout.style.left, fresh,
+            'the narrowed window is placed where a page first opened at it would be');
+
+        // And it settles: a second sync changes nothing, the measurement no
+        // longer being its own input.
+        handle.session.syncOverlays();
+        assert.equal(flyout.style.left, fresh, 'a second placement moves it no further');
         clear();
     });
 });
@@ -591,24 +699,29 @@ test('a menu the glass wrapped stops calling itself a row, and calls itself one 
 /**
  * `resize()` is the one call a game makes when the window changes size, and
  * until the menu learned to wrap it redrew the overlay and nothing else. Every
- * surface clamped against the window - the menu above all, which the sheet lays
- * across as many lines as the glass leaves - keeps the clamp of the width before
- * the last one otherwise: a phone turned on its side holds the portrait `top`
- * and its lower lines stand below a landscape window, with nothing to scroll
- * them into reach.
+ * surface clamped against the window keeps the clamp of the width before the
+ * last one otherwise: a phone turned on its side holds the portrait `top`, and a
+ * menu three lines deep stands below a landscape window with nothing the page
+ * does by itself putting it right.
  */
 test('a resize places the surfaces clamped against the window again, not just the overlay', () => {
     withPage((shim) => {
-        const { handle, tiles } = openFlyout(shim);
+        const { handle, group } = openFlyout(shim);
         const flyout = handle.elements.flyout;
-        assert.equal(flyout.getAttribute('aria-orientation'), FLYOUT_MENU_ORIENTATION);
+        group.box = box({ left: 0, top: 100, width: 60, height: 60 });
+        shrinkToFit(shim, flyout);
+        // Three lines of five, which is what a phone's width wraps fifteen tiles
+        // into and the height the clamp then has to answer for.
+        flyout.offsetHeight = 180;
+        handle.session.syncOverlays();
+        assert.equal(flyout.style.top, '100px', 'beside its tile while the window is deep enough for it');
 
-        // The window narrowed and the sheet wrapped the row for it. Nothing but
-        // the resize happens: no press, no tool, no other sync.
-        tiles[tiles.length - 1].offsetTop = 64;
+        // The phone turned on its side. Nothing but the resize happens: no
+        // press, no tool, no other sync.
+        shim.win.innerHeight = 170;
         handle.resize();
-        assert.equal(flyout.getAttribute('aria-orientation'), null,
-            'the resize re-read the wrap, which only a sync of the surfaces does');
+        assert.equal(flyout.style.top, '4px',
+            'the resize placed it against the window it is in now, which only a sync of the surfaces does');
         clear();
     });
 });

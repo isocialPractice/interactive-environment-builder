@@ -557,3 +557,30 @@ test('a row of tools wider than the glass wraps onto as many lines as it needs',
     assert.equal(tile * 15 + gap * 14 + (padding + border) * 2, 852,
         'fifteen tools in one row is 852px, which is wider than a phone and narrower than a desk');
 });
+
+/**
+ * The same problem turned through ninety degrees, which the wrap itself created.
+ * Three lines of five are 180 tall and the top clamp pins the menu at 4, so 184
+ * is the height below which the last line hangs off the foot of the glass where
+ * the single row hung its last tiles off the right: at 320 x 170 five of the
+ * fifteen stood below it and a press reached ten. The clamp cannot answer it -
+ * it holds the top on the glass and the overflow is below - and `overflow-y`
+ * was visible, so there was nothing to scroll them into reach.
+ */
+test('a menu taller than the glass scrolls rather than hanging its last line below it', () => {
+    const flyout = declarations('#build-flyout');
+    // The same window less the same margin the `max-width` is held to, so the
+    // sheet and the clamp agree on both axes rather than only on the one. Read
+    // off the `max-width` itself, which the case above holds to `syncFlyout`'s
+    // own clamp, so the two cannot drift apart by a figure typed here.
+    const margin = /calc\(100vw - (\d+)px\)/.exec(flyout.get('max-width'));
+    assert.ok(margin, 'the width is held to the window less a margin');
+    assert.equal(flyout.get('max-height'), `calc(100vh - ${margin[1]}px)`,
+        'held to the glass by its height the way it is by its width');
+    assert.equal(flyout.get('overflow-y'), 'auto',
+        'and what is over that height is scrolled, there being nowhere else for it to go');
+    // One axis set to `auto` computes the other to `auto` as well, so the x axis
+    // is left unwritten rather than set to anything: the wrap is what keeps the
+    // content inside `max-width`, and that bar would have nothing to show.
+    assert.equal(flyout.get('overflow-x'), undefined, 'and the x axis is nobody\'s scroller');
+});

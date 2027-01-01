@@ -17,8 +17,7 @@ import {
     BUILDER_ART, artAddress
 } from '../build-tools.js';
 import {
-    sculptFlyoutTools, flyoutMenuStep, TOOL_FLYOUT_MARK, TOOL_FLYOUT_NAME, FLYOUT_HOLD_MS,
-    FLYOUT_MENU_ORIENTATION
+    sculptFlyoutTools, flyoutMenuStep, TOOL_FLYOUT_MARK, TOOL_FLYOUT_NAME, FLYOUT_HOLD_MS
 } from '../sculpt-tools.js';
 // The three keys that choose the item under the focus. The package's own list
 // names them for its lists; a menu chooses on the same three, and a second
@@ -404,9 +403,19 @@ export function focusFlyoutTile(view, tile) {
  * method's to answer for.** `#build-flyout` carries a `max-width` of the window
  * less the margin clamped below, so fifteen tiles stand five across and three
  * down on a phone where they stood in one 852px row with ten of them off the
- * screen. What that leaves here is reading the height back after the wrap, which
- * the clamp already does, and taking the `aria-orientation` the markup carries
- * off a menu that is no longer a row.
+ * screen. What that leaves here is measuring the wrapped menu against the glass
+ * rather than against the layout the last width caused, and reading the height
+ * back after it, which the clamp already does.
+ *
+ * **The orientation the markup states is not the wrap's to move.** A wrapped
+ * menu looks like no row, and taking `aria-orientation` off it states nothing
+ * only where the role has no default: `role="menu"` defaults to vertical, so a
+ * tree would report a column for a grid drawn five across and three down, which
+ * is the single row's wrong claim turned through ninety degrees. What the value
+ * describes is the walk, and the walk does not change with the wrap - all four
+ * arrows step one item in `sculptFlyoutTools` order at every width, per
+ * `flyoutMenuStep` - so `FLYOUT_MENU_ORIENTATION` stands as the markup wrote it
+ * and nothing here writes it again.
  */
 export function syncFlyout(view, canvas = null) {
     const flyout = view.elements.flyout;
@@ -440,19 +449,19 @@ export function syncFlyout(view, canvas = null) {
     // Moved after the display, since nothing hidden can take it.
     if (!was) focusFlyoutTile(view, flyout.querySelector('[aria-checked="true"]') ?? flyout.firstElementChild);
 
-    // A menu the sheet has wrapped onto more than one line is not the row
-    // `aria-orientation` claims it is, so the claim goes while it is wrapped and
-    // comes back when the window is wide enough to draw the single row again.
-    // Read off the items' own tops rather than off the window's width, which is
-    // the sheet's business and not this method's.
-    const lines = flyout.lastElementChild != null
-        && flyout.lastElementChild.offsetTop !== flyout.firstElementChild.offsetTop;
-    if (lines) flyout.removeAttribute('aria-orientation');
-    else flyout.setAttribute('aria-orientation', FLYOUT_MENU_ORIENTATION);
-
     const tile = view.elements.palette.querySelector(`[data-group="${SCULPT_TOOL}"]`);
     const box = tile?.getBoundingClientRect();
     if (box == null) return;
+    // The `left` standing on the element from the last layout goes before the
+    // width is read, and that order is the whole of it. The menu is fixed with a
+    // `left` and no `right`, so it shrink-to-fits to `innerWidth - left`:
+    // measured with a wider layout's `left` still on it, a menu opened at 320
+    // after a 1280 reads 146 wide and wraps into eight lines of two where a page
+    // first opened at 320 reads 312 and three lines of five, and the sheet's
+    // `max-width` never binds. Nor does it settle, each pass measuring the width
+    // the pass before it caused. Cleared, the measurement is the sheet's own
+    // answer for this window, and the line below writes the `left` back.
+    flyout.style.left = '';
     // Read after the wrap, since both change with the number of lines the glass
     // leaves the row.
     const width = flyout.offsetWidth, height = flyout.offsetHeight;

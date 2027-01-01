@@ -556,3 +556,26 @@ file. The format is based on
 - The gear that opens the builder's preferences was written out as a toggle
   that is off, which reads out as a switch rather than as a button that opens a
   screen. It is a button here.
+
+- The tool menu measured against the layout the last width caused. It is fixed
+  with a left edge and no right one, so it fits into whatever the window leaves
+  right of that edge - and the width was read with the previous layout's edge
+  still written on it, so the sheet's own limit never bound: a menu opened wide
+  and placed again on a phone's width measured a third of the glass and wrapped
+  into eight lines of two where a page first opened there draws three lines of
+  five. It did not settle either, each placement measuring the width the
+  placement before it caused. The edge is cleared before the width is read now,
+  and written back from it.
+- A wrapped tool menu told the accessibility tree it was a column. The menu
+  dropped the orientation the markup states while the sheet had wrapped it, a
+  wrapped grid being no row - and a menu with no orientation stated is reported
+  as a vertical one, so a reader was told Up and Down are the walk for a grid
+  five across and three down. The stated value stands at every width now,
+  because what it describes is the walk and the walk does not change with the
+  wrap: all four arrows step one tool in the order the menu was built in.
+- A tool menu taller than the window hung its last line below the glass, which
+  is the fault the wrap mended turned through ninety degrees: three lines of
+  five are 180 tall, and a window shorter than that left five of the fifteen
+  tools out of reach with nothing to scroll them into it. The menu is held to
+  the window's height the way it is held to its width, and what is over that
+  height scrolls.

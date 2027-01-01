@@ -47,6 +47,7 @@ the whole of a page that does this and nothing else; it is published as
 | `openSettings()`, `closeSettings()` | The builder's own preferences, from a game's own settings screen. |
 | `editor` | The element editor: `open`, `close`, `sync`, and `key` and `pointer` for a game that draws it on a screen of its own. |
 | `restore()` | The models the browser kept and the world the builder last kept, read back. A game calls it when it is ready for them. |
+| `keep()` | And the other way: what the browser keeps put in step with the world the editor is holding. Every way of the builder's own does it itself; a game calls it when it changes which world it is holding on a screen of its own. |
 | `starters()`, `starter(row)` | The worlds a game ships, from its folder's own list. |
 | `chooseFile()`, `save(world, name)`, `adopt(loaded)`, `hold(loaded)` | A world opened, written, kept by the browser, and put on the editor. |
 | `adoptAssets(assets)`, `assetsChanged()` | The models a world carried taken into the library, and everything that draws from the library told. A game with a list of worlds of its own calls both where it adopts one; every way in of the builder's own calls them itself. |
@@ -406,6 +407,7 @@ such a file - the one that published those names - and
 | When the surfaces come off | A game taking a picture of its world wants the world with nothing over it, which is what the host's own photo mode is. The package asks rather than deciding. | Done - `hidden: () => boolean` |
 | Whether the builder may open at all | A game with a run under way says no, and the builder's entry is not offered. The one answer, read by `open` and by nothing else, so a game's menu and its key cannot come to disagree. | Done - `mayOpen: () => boolean` |
 | Which world the game is holding | What a build kept is kept under, and what the element editor's rows are of. A game that names none is answered with the canvas's own, which is what a game with one world at a time wants. | Done - `chosenEnvironment: () => id`, and `wantsStrip: () => boolean` |
+| Whether the world it kept is the one being played | A game that lists worlds of its own - one a file brought, chosen on its own screen - lays that world itself, and the database is read a moment later: a build arriving then would take the editor out from under the world being played, with nothing to say so. The same answer governs what is kept, a world with a home of its own not wanting a second copy here with its models twice over. A game that says nothing gets the builder as it has always been: the world it kept is the world it puts back. | Done - `keepsWorld: () => boolean`, read by `restore()` and by every keep |
 | What the air over a canvas goes back to | The builder thins the fog over a canvas, its four edges being what is being built, and puts the game's own back on the way out. A game whose world names conditions of its own puts those back instead. | Done - `fog`, and `restoreConditions` for a game with its own |
 
 ### Storage
