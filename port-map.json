@@ -2704,16 +2704,16 @@
       "phase": 14,
       "version": "c46f856c61952712d218edc86240c068627d3a43",
       "disposition": "rewire",
-      "note": "The builder's three screens routed, the dock's own field answered first, and the held keys let go on a release and on a lost window. The flight's own routing stays."
+      "note": "The builder's three screens routed, the dock's own field answered first, and the held keys let go on a release and on a lost window. The flight's own routing stays, and its capture listener steps aside on `builder.keyboard`: it is on the same window, so the press the package stops still reaches it."
     },
     {
       "from": "js/main.js#menuShowing",
-      "to": "js/view/builder.js#showing",
+      "to": "js/view/builder.js#keyboard",
       "kind": "method",
       "phase": 14,
       "version": "ba0adc09d5cd8b6b8cd73cb1f5d4daffc3f494c2",
       "disposition": "rewire",
-      "note": "The builder's half of the one predicate: whether any of its three screens is on the screen. A game's own panels stay the game's."
+      "note": "The builder's half of the one predicate: whether any of its three screens has the keyboard. Not 'showing', which is build mode and so answers no while the builder's settings or the element editor stand on their own - the twenty-eighth fault. A game's own panels stay the game's."
     },
     {
       "from": "js/main.js#animate",

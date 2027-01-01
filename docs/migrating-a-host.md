@@ -405,6 +405,56 @@ Then check each deletion against the reading rather than against a line range: a
 run of declarations that has grown a line of the game's own since you wrote the
 anchor should stop you, not be carried off with the rest.
 
+#### The keyboard: the builder's listener is on your window too
+
+The builder reads the keyboard in the capture phase while any of its three
+screens is up - build mode, its own settings, the element editor - and stops the
+press. That keeps it from everything else in the event's path: your aircraft,
+your camera, anything that listens on the way back up, and your own bubble
+listeners on the same window. **It does not keep it from a capture listener of
+yours on that same window**, whichever of the two was installed first, because
+stopping propagation never stops a window's other listeners.
+
+If your game routes its own menu keys that way - one capture listener on
+`window` that decides who reads the press - it goes on being reached over an open
+canvas, and every press there is read twice. What that looks like depends on
+what your listener does with a key it does not recognise. In the switch this page
+is written from the game's title screen took *every* key, on the grounds that
+there was no flight yet for one to be part of, and the title stays up under a
+canvas opened from it: after the switch the arrows would have walked the start
+menu under the builder and Enter would have started the flight out from under it.
+
+Ask the handle and step aside:
+
+```js
+window.addEventListener('keydown', (e) => {
+  if (builder.keyboard) {
+    // The one key that is still yours over a canvas, if you have one.
+    if (theShutter(e.code)) takeAPicture();
+    return;
+  }
+  // ... your own routing, exactly as it was
+}, true);
+```
+
+`builder.keyboard` is wider than `builder.showing` on purpose: `showing` is build
+mode, and the builder's own settings open over your settings screen while the
+element editor opens on its own, so either can have the keyboard with build mode
+nowhere on the screen.
+
+Two things to get right about the key you keep:
+
+- **It must be a key the builder reads for nothing.** The builder's listener runs
+  before yours and acts on every key it recognises, so a shared key is one press
+  doing two things. Ask `reservedBuildKeys({ pool: TOOL_KEY_POOL })` for the whole
+  list and hold your key clear of it in a test, the same way you hold your own
+  reserved keys clear of the tiles.
+- **Everything else goes.** The rest of what your listener did for the builder -
+  a figure being typed into its dock, the move keys let go on a release, the keys
+  let go when the window loses focus - is the package's now, and in this switch
+  that was two whole listeners (`keyup` and `blur`) with nothing of the game's
+  left in either.
+
 Then every method the port map marks as moving leaves the main file, the
 builder's markup and styles leave the page, and the editor's own modules are
 deleted.

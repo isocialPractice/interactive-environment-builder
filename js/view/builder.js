@@ -41,7 +41,7 @@ import {
 } from './canvas.js';
 import { drawBuildOverlay } from './overlay.js';
 import { listenForPointer, endCanvasDrag, endMarquee, endStartTurn, endHostDrag } from './pointer.js';
-import { listenForKeys } from './keys.js';
+import { builderHasKeys, listenForKeys } from './keys.js';
 import { endGumballDrag, cancelLasso, cancelStroke } from './drags.js';
 import {
     syncDock, currentDraftHolder, draftKept, onDockStep, onDockType, onDockNudge, onDockAction,
@@ -358,12 +358,32 @@ function makeHandle(view, elements) {
             return true;
         },
 
-        /** Whether the builder is on the screen at all. */
+        /** Whether build mode is on the screen - its canvas, or its picker. */
         get showing() { return buildModeShowing(view.builder); },
         /** Whether it is on a canvas, rather than on the picker. */
         get canvas() { return buildModeDrawing(view.builder); },
         /** Whether it is on the picker. */
         get picking() { return buildModePicking(view.builder); },
+
+        /**
+         * Whether the builder is reading the keyboard, which is any of its three
+         * screens being up: build mode, its own settings, or the element editor.
+         *
+         * Wider than `showing` on purpose, and the two are different questions.
+         * The builder's settings open over a game's own settings screen and the
+         * element editor opens on its own, so either can have the keyboard with
+         * build mode nowhere on the screen.
+         *
+         * **This is the reading a game with its own key routing needs.** The
+         * builder reads the keyboard in the capture phase and stops the press,
+         * which keeps it from every other object in its path - but not from a
+         * game listening on this same window in the capture phase, because
+         * stopping propagation does not stop a window's other capture
+         * listeners. A game with such a listener asks this and returns while
+         * the answer is yes, and then the one key it still wants over a canvas
+         * - a shutter, say - is the one it reads there.
+         */
+        get keyboard() { return builderHasKeys(view); },
 
         /**
          * One frame: the keys held down move the view, the camera is stood

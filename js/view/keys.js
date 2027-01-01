@@ -50,6 +50,23 @@ import { choosePickerRow, onBuilderSettingsKey, onEditorKey } from './panels.js'
 import { CANVAS_SWALLOWED_KEYS, canvasSize } from './session.js';
 
 /**
+ * Whether the builder is reading the keyboard: any of its three screens is on
+ * the screen, and so every press belongs to it.
+ *
+ * The listener below is driven from this and the handle's `keyboard` reads it,
+ * so the one reading a game steps aside on cannot come to disagree with the
+ * routing it is a reading of. A game that listens on the same window in the
+ * capture phase is reached whatever this layer does with the press - a capture
+ * listener stops the other objects in the path and never its own window's other
+ * listeners - so such a game asks this and returns while the answer is yes.
+ */
+export function builderHasKeys(view) {
+    return builderSettingsShowing(view.builderSettings)
+        || editorShowing(view.editor)
+        || buildModeShowing(view.builder);
+}
+
+/**
  * Listens for the keyboard, and hands back how to stop listening.
  *
  * A figure being typed into the dock is the field's: none of the builder's keys
@@ -83,16 +100,26 @@ export function listenForKeys(view) {
         // its own, and a session over everything. Nothing else reads a key
         // while one of them is open, which is what stops a game's own key from
         // resuming out from under a question.
+        //
+        // Whether any of the three is up is `builderHasKeys`, which is the
+        // reading the handle publishes as well - so a game stepping aside and
+        // the routing it steps aside for are one answer and not two that can
+        // drift. It is asked first, and the last branch is an `else`: an answer
+        // of yes is a press one of the three reads.
+        if (!builderHasKeys(view)) return;
         if (builderSettingsShowing(view.builderSettings)) onBuilderSettingsKey(view, e);
         else if (editorShowing(view.editor)) onEditorKey(view, e);
-        else if (buildModeShowing(view.builder)) onBuilderKey(view, e);
-        else return;
+        else onBuilderKey(view, e);
 
         // The builder has the keyboard while it is on the screen, so a game's
         // own listeners do not read the press as well. Read in the capture
-        // phase, so a game that wants a key while the builder is open listens
-        // for it in a capture listener of its own installed before the mount -
-        // and `docs/host.md` says which keys the builder takes.
+        // phase - which keeps the press from every other object in its path,
+        // the window's own bubble listeners included, and from nothing else:
+        // a game listening on this same window in the capture phase is reached
+        // whatever is done here, because stopping propagation does not stop a
+        // window's other capture listeners. Such a game asks `builder.keyboard`
+        // and steps aside while the answer is yes; `docs/host.md` says so, and
+        // says which keys the builder takes.
         e.stopPropagation();
     }, true);
 

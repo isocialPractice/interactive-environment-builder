@@ -309,6 +309,8 @@ test('folded, the palette is its tab and nothing else, and the art turned in hea
     assert.ok(styled('#build-palette.folded', /background:\s*none/), 'and the column with them');
     assert.ok(styled('#build-palette .palette-fold img', /transform:\s*scaleX\(-1\)/), 'open, the chevrons point in');
     assert.ok(styled('#build-palette.folded .palette-fold img', /transform:\s*none/), 'folded, out');
+    assert.ok(styled('#build-palette.folded .palette-gear', /display:\s*none/),
+        'and the gear, which is on the same band as the chevrons and not among the tiles above');
 });
 
 test('a tile is the figure `--build-tile` stands at, and the accept tile sits in the second column', () => {

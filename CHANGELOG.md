@@ -482,6 +482,13 @@ file. The format is based on
   given back to the tile when it shuts. A held arrow walks the menu on rather
   than reaching the camera behind it, which is what kept the view from sliding
   under an open menu for as long as a key was down.
+- `builder.keyboard`, the one reading a game that routes its own menu keys
+  steps aside on: whether any of the builder's three screens is up and so
+  reading the keyboard. Wider than `showing`, which is build mode, because the
+  builder's own settings open over a game's own settings screen and the element
+  editor opens on its own - either can have the keyboard with build mode nowhere
+  on the screen. The reading and the routing it is a reading of are one answer
+  rather than two that can drift.
 
 ### Changed
 
@@ -556,6 +563,22 @@ file. The format is based on
 - The gear that opens the builder's preferences was written out as a toggle
   that is off, which reads out as a switch rather than as a button that opens a
   screen. It is a button here.
+
+- What "a key the builder took is kept from a game's own listeners" actually
+  reaches. The builder reads the keyboard in the capture phase and stops the
+  press, which keeps it from every other object in the path and from nothing
+  else: a game listening on the same window in the capture phase is reached
+  anyway, whichever listener was installed first, because stopping propagation
+  never stops a window's other listeners. A game that routes its own menu keys
+  that way would have read every press on an open canvas as well, walking its
+  own menu under the builder. The page says so now, in the row about the window
+  the builder listens on, and `builder.keyboard` is the reading such a game
+  returns on.
+- `showing` said "on the screen at all" and answered for build mode alone, so a
+  game asking whether any of the builder was up was told no while the builder's
+  own settings or the element editor had the keyboard. It says which of the
+  three screens it is about now, and names the reading that answers for all of
+  them.
 
 - The tool menu measured against the layout the last width caused. It is fixed
   with a left edge and no right one, so it fits into whatever the window leaves

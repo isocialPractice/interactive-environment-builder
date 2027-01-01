@@ -25,11 +25,12 @@ import {
     BUILD_FROM_TITLE, canUndoBuild, sessionWorld
 } from '../js/build-mode.js';
 import { SELECT_TOOL, ACCEPT_TOOL, SCULPT_TOOL, BUILT_TOOLS, paletteTools, toolKey, BUILDER_ART } from '../js/build-tools.js';
+import { BUILDER_SETTINGS_NAME } from '../js/build-palette.js';
 import { cardThumbnail } from '../js/build-picker.js';
 import { PICKER_START_ID } from '../js/build-picker.js';
 import { DOCK_ACCEPT } from '../js/build-panel.js';
 import { onDockAction } from '../js/view/dock.js';
-import { builderSettingsShowing, CAMERA_SPEED_OPTION } from '../js/builder-settings.js';
+import { builderSettingsShowing, BUILDER_SETTINGS_FROM_SETTINGS, CAMERA_SPEED_OPTION } from '../js/builder-settings.js';
 import { editorShowing } from '../js/element-editor.js';
 import { DEFAULT_FOV } from '../js/build-camera.js';
 import { FLYOUT_MENU_ORIENTATION, flyoutMenuStep } from '../js/sculpt-tools.js';
@@ -381,6 +382,107 @@ test('a key the builder took is kept from a game\'s own listeners, and one it di
         const open = key('KeyQ');
         shim.win.fire('keydown', open);
         assert.equal(open.stopped, true, 'and on the screen it has the keyboard');
+        clear();
+    });
+});
+
+/**
+ * The two ways into the builder's own settings that are the builder's own: the
+ * gear on the palette's band, and `O` over a canvas. A game's own row on a
+ * screen of its own is the third, and that one is `openSettings`, which the
+ * cases further down drive.
+ *
+ * Held here rather than left to the predicates because what a press on the gear
+ * reaches is the wiring and not the predicate: the host this package was taken
+ * out of held exactly this, and its own suite loses it at the switch.
+ */
+test('the gear on the palette\'s band and O over a canvas open the builder\'s own settings', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const session = handle.session;
+
+        const gear = handle.elements.palette.children.find((each) => each.className === 'palette-gear');
+        assert.equal(gear.dataset.palette, 'settings');
+        assert.equal(gear.getAttribute('aria-label'), BUILDER_SETTINGS_NAME, 'named where a screen reader finds it');
+        assert.match(gear.children[0].src, /builder-settings\.svg$/, 'and marked with the gear drawn for it');
+
+        gear.fire('click', { detail: 1, target: gear });
+        assert.equal(builderSettingsShowing(session.builderSettings), true, 'the gear opens them');
+        shim.win.fire('keydown', key('Escape'));
+        assert.equal(builderSettingsShowing(session.builderSettings), false);
+
+        shim.win.fire('keydown', key('KeyO'));
+        assert.equal(builderSettingsShowing(session.builderSettings), true, 'and so does O over a canvas');
+        clear();
+    });
+});
+
+/**
+ * The reading a game with its own key routing steps aside on.
+ *
+ * Stopping the press keeps it from every other object in its path, and from
+ * nothing else: a game listening on the same window in the capture phase is
+ * reached whatever this layer does, which is what the second half reads. So the
+ * promise above is only half of what such a game needs, and `keyboard` is the
+ * other half - wider than `showing`, because two of the builder's three screens
+ * stand with build mode nowhere on the screen.
+ */
+test('the builder says when it has the keyboard, for all three of its screens', () => {
+    withPage((shim) => {
+        const { handle } = mounted(shim);
+        const session = handle.session;
+
+        assert.equal(handle.keyboard, false, 'with the builder shut, every key is the game\'s');
+
+        // Its own settings, opened from a game's own settings screen: build mode
+        // is nowhere, and the screen has the keyboard.
+        handle.openSettings(BUILDER_SETTINGS_FROM_SETTINGS);
+        assert.equal(builderSettingsShowing(session.builderSettings), true);
+        assert.equal(handle.showing, false, 'build mode is not what is on the screen');
+        assert.equal(handle.keyboard, true, 'and the press is still the builder\'s');
+        handle.closeSettings();
+
+        // The element editor, likewise: a panel a game opens from its own menu.
+        handle.editor.open();
+        assert.equal(editorShowing(session.editor), true);
+        assert.equal(handle.showing, false);
+        assert.equal(handle.keyboard, true);
+        handle.editor.close();
+        assert.equal(handle.keyboard, false);
+
+        // And build mode, where `showing` and `keyboard` agree.
+        handle.open(BUILD_FROM_TITLE);
+        assert.equal(handle.showing, true);
+        assert.equal(handle.keyboard, true);
+        clear();
+    });
+});
+
+test('a game listening on the same window in the capture phase is reached anyway, and steps aside on that reading', () => {
+    withPage((shim) => {
+        // The game's own listener, installed after the mount as a game's start-up
+        // order may well install it, and reached whatever the builder does with
+        // the press: `stopPropagation` does not stop a window's own listeners.
+        const { handle } = mounted(shim);
+        const read = [];
+        shim.win.addEventListener('keydown', (e) => {
+            if (handle.keyboard) return;
+            read.push(e.code);
+        }, true);
+
+        shim.win.fire('keydown', key('ArrowDown'));
+        assert.deepEqual(read, ['ArrowDown'], 'with the builder shut the press is the game\'s');
+
+        handle.open(BUILD_FROM_TITLE);
+        handle.openCanvas('highlands');
+        const moved = key('ArrowDown');
+        shim.win.fire('keydown', moved);
+        assert.equal(moved.stopped, true, 'the builder took it');
+        assert.deepEqual(read, ['ArrowDown'], 'and the game read nothing more');
+
+        // Without the reading it would have read every one of them - which is
+        // what a game's own menu walking under an open canvas looks like.
+        assert.equal(shim.win.listening('keydown'), 2, 'both listeners are on the one window');
         clear();
     });
 });
