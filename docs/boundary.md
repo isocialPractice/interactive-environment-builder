@@ -322,7 +322,7 @@ them. By the bindings each method references:
 
 | | Methods | Lines |
 | --- | ---: | ---: |
-| Move whole | 151 | 3,324 |
+| Move whole | 152 | 3,340 |
 | Split | 41 | 2,379 |
 | Stay | 51 | 1,014 |
 
@@ -330,8 +330,13 @@ The figures are read again whenever the simulator moves - `.claude/host-switch/c
 is what reads it - and the table below is the record the switch is made from, so
 a method the simulator adds to its builder is a row here before it is a row of
 `port-map.json`. It stood at 241 methods and 6,872 lines when Phase 14 carried
-the table out; the two added since are the flyout's menu, `flyoutMenuKey` and
-`focusFlyoutTile`.
+the table out; the three added since are the flyout's menu, `flyoutMenuKey` and
+`focusFlyoutTile`, and the press the wrap puts over its own toggle,
+`flyoutPressOnWedge`. All three were caught by hand the night they landed, which
+is what the `gained` reading in `carry.mjs` answers now: every reading of the
+step before it started at a row and asked the simulator about it, so a method
+the simulator grew with no row at all was silent in all of them, this table
+included.
 
 A method **moves** when everything it does is the builder's, even where it
 calls one primitive of the host's; the primitive becomes a row in
@@ -570,6 +575,7 @@ eight lines.
 | `letPaletteGroupGo` | 18 | Moves | Whole |
 | `tileHeldOpen` | 7 | Moves | Whole |
 | `onPaletteFlyout` | 15 | Moves | Whole |
+| `flyoutPressOnWedge` | 16 | Moves | Whole |
 | `onFlyoutClick` | 22 | Moves | Whole |
 | `drawFlyout` | 66 | Moves | Whole |
 | `flyoutMenuKey` | 37 | Moves | Whole |

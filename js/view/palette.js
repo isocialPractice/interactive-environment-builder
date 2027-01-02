@@ -308,10 +308,42 @@ export function drawFlyout(view) {
             // reached by the keyboard keeps it, and the return takes the focus
             // back to the tile the menu opened from.
             if (event.detail > 0) tile.blur();
-            onFlyoutClick(view, tool.id);
+            // A press that landed on the wedge underneath this tile is the
+            // wedge's and not this tile's - see `flyoutPressOnWedge`.
+            if (flyoutPressOnWedge(event)) onPaletteFlyout(view, SCULPT_TOOL);
+            else onFlyoutClick(view, tool.id);
         });
         flyout.append(tile);
     }
+}
+
+/**
+ * Whether a press on one of the flyout's tiles landed on the wedge underneath
+ * it, which the wrap can put there.
+ *
+ * On a narrow glass the menu wraps to five tiles across and three down, and the
+ * rectangle it then fills covers the corner wedge that toggles it - so a finger
+ * that taps the wedge to open the menu and taps the same place again to shut it
+ * was choosing whatever tile covers the wedge: the menu closed, as a tile press
+ * closes it, and the live sculpt tool had changed with nothing said. The
+ * placement is the one that keeps all fifteen tiles on the glass, and the wedge
+ * cannot be lifted over the menu either - `#build-palette` is itself positioned
+ * with a `z-index`, so nothing inside it can rise above a sibling of the
+ * column's.
+ *
+ * So the press is given back to the wedge here instead: the menu shuts, the tool
+ * is untouched, and the open-then-shut gesture means what it looks like. Read
+ * from the stack under the point rather than from the wedge's own box - a wedge
+ * the palette has folded away or scrolled out of reach is not in the stack, so
+ * it cannot answer for a press it is nowhere near.
+ *
+ * A tile reached by the keyboard carries no point (`detail` 0, and a `clientX`
+ * of 0), so only a pointer's press is read this way.
+ */
+function flyoutPressOnWedge(e) {
+    if (!(e.detail > 0)) return false;
+    return document.elementsFromPoint(e.clientX, e.clientY)
+        .some((el) => el.closest?.('[data-flyout]') != null);
 }
 
 /**

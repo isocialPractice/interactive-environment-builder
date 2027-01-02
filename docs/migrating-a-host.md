@@ -472,6 +472,54 @@ reaching for them, so only where the rules are read from changes. One `<link>`
 at the pinned version in place of the builder's rules in the page's own block,
 proved on its own, and the rest of the stage after it.
 
+#### Half of what your methods did becomes a listener, and two of them have to
+
+Most of the 25 methods the map marks `rewire` split cleanly: the builder's half
+goes, the game's half stays in the method and calls the handle. Two do not, and
+the reason is not taste. It is the order the builder does things in, and a line
+left in the method would run at the wrong moment.
+
+**Keeping a built world: the panel has to move before the keep reads it.** The
+keep records which world your game is holding - `chosenEnvironment`'s answer - as
+the world the build belongs to, and the editor compares it against what your game
+holds later to decide whether the build is laid at all. So a game whose own
+screen settles that question has to move the screen onto the world being kept,
+and there is exactly one moment it can: the `saving` event, which goes out
+*before* the keep and is the only event the builder waits on. `saved` is after,
+and nothing later changes what was recorded. Miss it and every build is kept
+under the world your panel held a moment earlier, and none of them is ever laid -
+with nothing failing.
+
+```js
+builder.on('saving', ({ environment }) => {
+  // Your own screen, onto the world being kept, while it is still in time to be read.
+  chooseWorld(this.screen, environment);
+});
+```
+
+**Leaving a canvas: take the answer the event gives you rather than working it
+out again.** The builder puts the canvas away and lays the world it was working
+on as the endless grid your game plays over, and `left` carries `rebuilt` -
+whether the ground actually moved. A game that asks its own world call again
+instead is told "no change", because the world it is asking for is the one the
+builder just put there, and anything that turned on the ground having moved
+quietly stops happening. Here that was a player put back at a world's own start:
+a world built, left, and no longer opened at its start, with every test still
+passing.
+
+```js
+builder.on('left', ({ canvas, rebuilt }) => {
+  if (!canvas) return;
+  this.layYourOwnWorld({ rebuilt });   // pass it through, do not re-derive it
+  this.putThePlayerBack();
+});
+```
+
+Both of these are in the host contract's rows as well. The general rule behind
+them: **where the builder asks you something, answer it where it asks; where it
+tells you something, read what it told you.** A line of the old method that did
+either at another moment is a line that has to move.
+
 #### Taking the styles out of the page
 
 Where a selector list named a game's own panel and a builder's in one list, the

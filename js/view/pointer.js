@@ -11,7 +11,7 @@
 
 import {
     buildModeDrawing, buildModeTool, confirmOpen, cameraHeld, holdCamera, releaseCamera,
-    eyeDropperArmed, extrudeDrawing, extrudeStage, drawAgain, closeDeselectPopup,
+    eyeDropperArmed, extrudeDrawing, extrudeStage, drawAgain, closeDeselectPopup, closeSculptFlyout,
     openDeselectPopup, deselectPopup, deselect, selectPlacement, togglePlacementSelected, selectPlacements,
     buildStartPoint, setBuildStartPoint, turnBuildStartPoint, endBuildEditRun,
     dropDraft, insertObject, pickablePlacements, sculptGestureLive
@@ -104,6 +104,24 @@ export function listenForPointer(view) {
         if (closeDeselectPopup(view.builder)) view.syncOverlays();
     }, true);
 
+    // The group's flyout is the other menu left standing open over the canvas,
+    // so it takes the same rule: a press anywhere off it shuts it, and a press
+    // on the canvas shuts it in `onCanvasPress` beside the popup's. The wedge is
+    // excepted because it is the toggle - a press there would be shut here and
+    // opened again by the click behind it, which is the one press a person reads
+    // as doing nothing.
+    //
+    // Only the canvas's press is swallowed. This listener shuts the menu and
+    // lets whatever is under the press answer for itself, so a palette tile
+    // pressed to dismiss the menu still makes its own tool live - which is what
+    // `docs/host.md` says of it, and the half a page describing the builder gets
+    // wrong if it calls every way out free.
+    on(document, 'pointerdown', (e) => {
+        if (e.target === surface || view.elements.flyout.contains(e.target)) return;
+        if (e.target?.closest?.('[data-flyout]')) return;
+        if (closeSculptFlyout(view.builder)) view.syncOverlays();
+    }, true);
+
     return () => { for (const stop of off) stop(); };
 }
 
@@ -127,9 +145,12 @@ export function onCanvasPress(view, e) {
     if (view.marquee) return;
     if (view.strokeDrawing || view.lassoDrawing?.gesture === LASSO_DRAG) return;
 
-    // A press anywhere off the popup shuts it, and does nothing else: it was
-    // the answer to the popup, not a press on the ground under it.
-    if (closeDeselectPopup(view.builder)) {
+    // A press anywhere off the popup or the group's flyout shuts it, and does
+    // nothing else: it was the answer to the menu, not a press on the ground
+    // under it. Both are asked - `|` rather than `||` - since either may be the
+    // one standing open, and a stroke laid by the press that dismissed a menu is
+    // the cost this is here to spare.
+    if (closeDeselectPopup(view.builder) | closeSculptFlyout(view.builder)) {
         e.preventDefault();
         view.syncOverlays();
         return;

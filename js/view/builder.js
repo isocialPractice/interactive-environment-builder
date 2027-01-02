@@ -428,7 +428,14 @@ function makeHandle(view, elements) {
             syncOverlays(view);
         },
 
-        /** Listens for one of `opened`, `closed`, `saved` and `left`. */
+        /**
+         * Listens for one of `BUILDER_EVENTS`: `opened`, `closed`, `saving`,
+         * `saved`, `left` and `explored`.
+         *
+         * `saving` is the one the builder waits on - it goes out before a built
+         * world is kept, and what the keep reads of the game is read after every
+         * listener has run. See `BUILDER_EVENTS`.
+         */
         on(name, listener) {
             view.listeners.get(name)?.add(listener);
             return handle;

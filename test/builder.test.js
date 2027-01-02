@@ -178,6 +178,81 @@ test('opening a canvas lays it as the one tile it is and holds the camera over i
 });
 
 /**
+ * What a canvas opens with, and what leaving one puts down. Both were held in
+ * the code this package was lifted out of, as readings of that game's own
+ * `showCanvas` and `leaveBuilder`, and the day it switches it deletes both
+ * methods and the only reading of either. The same lesson as faults 9, 10 and
+ * the screens', found the same way: by reading what that game's suite would
+ * lose.
+ *
+ * Every one of these is a field of the session rather than of a world, which is
+ * why they are read as state here and not as a picture: a canvas opened over a
+ * panel somebody had folded open, over a stroke holder from the canvas before
+ * it, or over the ground reading of another canvas is a canvas that answers a
+ * press wrongly and says nothing about it.
+ */
+test('a canvas opens fresh: its panels folded, its ground read, and its camera seeded from the hold', () => {
+    withPage((shim) => {
+        const { handle } = onCanvas(shim);
+        const session = handle.session;
+
+        // Something left over from working this canvas: a section of the world's
+        // elements opened, the outliner opened, a stroke holder filled in.
+        session.worldOpen.add(2);
+        session.outlinerOpen = true;
+        session.strokeHolder = { tool: 'cover', config: {} };
+        const ground = session.canvasGround;
+        assert.ok(ground, 'the ground a pick reads is worked out when the canvas opens');
+        assert.ok(session.buildCamera, 'and the camera the keys and the pointer move');
+
+        // A second canvas, opened the way the picker's START opens one.
+        handle.close();
+        handle.open(BUILD_FROM_TITLE);
+        assert.equal(handle.openCanvas('river-basin'), true);
+        assert.deepEqual([...session.worldOpen], [], 'every canvas opens with the world\'s sections folded');
+        assert.equal(session.outlinerOpen, false, 'and with the outliner shut');
+        assert.equal(session.strokeHolder, null, 'and a stroke tool\'s holder made again for it');
+        assert.ok(session.canvasGround?.bounds,
+            'and the ground a pick is read against is worked out again, for this canvas\'s own square');
+        assert.ok(session.buildCamera, 'with the camera seeded from the hold again');
+        clear();
+    });
+});
+
+test('leaving a canvas puts down the drag, the keys, the hover and anything half drawn', () => {
+    withPage((shim) => {
+        const { renderer, handle } = onCanvas(shim);
+        const session = handle.session;
+
+        // A press held on the ground, a move key down, a hover, a gumball laid
+        // out by the last frame, a shape part drawn and a stroke part laid.
+        renderer.domElement.fire('pointerdown', press());
+        shim.win.fire('keydown', key('KeyW'));
+        session.hovered = 0;
+        session.canvasPointer = { x: 10, y: 10, type: 'mouse' };
+        session.gumball = { handles: [] };
+        session.gumballHover = 'x';
+        session.lassoDrawing = { tool: 'lasso', points: [[0, 0]] };
+        session.strokeDrawing = { tool: 'cover', points: [[0, 0]] };
+        assert.ok(session.buildKeys.size > 0, 'the key is held for the frame to read');
+
+        assert.equal(handle.close(), true);
+
+        assert.equal(session.canvasDrag, null, 'a drag does not outlive the canvas it was moving');
+        assert.equal(session.buildKeys.size, 0, 'nor does a held key');
+        assert.equal(session.canvasPointer, null, 'nor a pointer');
+        assert.equal(session.hovered, null, 'nor a hover');
+        assert.equal(session.gumball, null, 'nor the gumball the last frame laid out');
+        assert.equal(session.gumballHover, null);
+        assert.equal(session.lassoDrawing, null, 'nor a shape half drawn');
+        assert.equal(session.strokeDrawing, null, 'nor a stroke half laid');
+        assert.equal(session.buildCamera, null, 'and the camera over it goes with it');
+        assert.equal(session.canvasGround, null, 'with the ground reading it was picked against');
+        clear();
+    });
+});
+
+/**
  * `draw` is the one call a game makes to lay the world the editor is holding as
  * the endless grid it plays over, and until the rehearsal of the switch on
  * 01.01.2027 nothing drove it: the two claims under it were held in the code this
@@ -695,6 +770,89 @@ test('a tile clicked with the pointer leaves no focus ring on the tile the menu 
 });
 
 /**
+ * The group's flyout is the other menu left standing open over the canvas, and
+ * until the host's reading of 01.02.2027 `Escape` was the only way out of it
+ * that cost nothing: a tap on bare canvas left it open and so did the dock's
+ * head, the fold chevron only hid it and it stood open again when the palette
+ * was unfolded, each palette tile still clear of the menu shut it by taking the
+ * live tool away from the group, and a phone has no `Escape` key. It takes the
+ * popup's rule now, on the canvas and off it.
+ *
+ * **Only the canvas's press is swallowed.** The listener on the document shuts
+ * the menu and leaves whatever is under the press to answer for itself, so a
+ * palette tile pressed to dismiss the menu still makes its own tool live. A page
+ * that tells a person every way out is free is wrong about that half.
+ */
+test('the sculpt menu is shut by a press anywhere off it, its own toggle excepted', () => {
+    withPage((shim) => {
+        const { handle, group, corner, tiles } = openFlyout(shim);
+        const session = handle.session;
+
+        // A press inside the menu is the item's, and one on the wedge is the
+        // toggle's: shut here and opened again by the click behind it is the one
+        // press a person reads as having done nothing.
+        shim.document.fire('pointerdown', { target: tiles[0] });
+        assert.equal(sculptFlyoutOpen(session.builder), true, 'a press on one of its own items is the item\'s');
+        shim.document.fire('pointerdown', { target: corner });
+        assert.equal(sculptFlyoutOpen(session.builder), true, 'and the wedge is excepted, being the toggle');
+
+        // Anywhere else off the canvas - the palette, the dock, the control list.
+        shim.document.fire('pointerdown', { target: group });
+        assert.equal(sculptFlyoutOpen(session.builder), false, 'and a press off it shuts it');
+        assert.equal(handle.elements.flyout.style.display, 'none');
+
+        // And on the canvas, where the press is swallowed: the tap that
+        // dismissed the menu is not also a stroke on the ground under it.
+        group.fire('click', { detail: 1, target: corner });
+        assert.equal(sculptFlyoutOpen(session.builder), true, 'opened again from the wedge');
+        const pressed = handle.session.renderer.domElement.fire('pointerdown', press());
+        assert.equal(sculptFlyoutOpen(session.builder), false, 'the canvas press shuts it');
+        assert.equal(pressed.prevented, true, 'and goes no further: nothing is drawn on the ground under the menu');
+        clear();
+    });
+});
+
+/**
+ * The wrap can put the wedge that opens the menu underneath the menu it opened:
+ * on a narrow glass the fifteen tiles stand five across and three down, and the
+ * rectangle that fills covers the corner of the tile they opened from. The
+ * open-then-shut gesture was therefore choosing whatever tile covered the wedge,
+ * so the menu closed and the live tool had changed with nothing said. The
+ * placement is the one that keeps all fifteen tiles on the glass and stands; the
+ * press is given back to the wedge instead.
+ *
+ * Read from the stack under the point rather than from the wedge's own box, so a
+ * wedge the palette has folded away or scrolled out of reach answers for no press
+ * it is nowhere near. `elementsFromPoint` is the one reading here the page
+ * fixture cannot take from the layout, so the case stands the wedge in the stack
+ * itself - which is what a browser would have returned at 320 x 560.
+ */
+test('a press on the wedge the menu covers is the wedge\'s, not the tile\'s drawn over it', () => {
+    withPage((shim) => {
+        const { handle, group, corner, tiles } = openFlyout(shim);
+        const session = handle.session;
+        const was = buildSculptTool(session.builder);
+        const over = tiles.find((tile) => tile.dataset.sculptTool !== was);
+
+        // The wrap has laid this tile over the wedge, which is what the stack
+        // under the point says and nothing in the tile itself does.
+        shim.document.atPoint = [over, corner];
+        over.fire('click', { detail: 1, clientX: 261, clientY: 277 });
+        assert.equal(sculptFlyoutOpen(session.builder), false, 'the wedge toggles the menu shut');
+        assert.equal(buildSculptTool(session.builder), was, 'and the tile under the pointer chooses nothing');
+
+        // A tile reached by the keyboard carries no point, so it is the tile's
+        // press however the wrap has laid the menu.
+        group.fire('click', { detail: 1, target: corner });
+        assert.equal(sculptFlyoutOpen(session.builder), true);
+        over.fire('click', { detail: 0, clientX: 0, clientY: 0 });
+        assert.equal(buildSculptTool(session.builder), over.dataset.sculptTool,
+            'a press with no point is the item\'s, wherever the wedge stands');
+        clear();
+    });
+});
+
+/**
  * The other half of the wrap, the sheet's half being read in
  * `test/builder-sheet.test.js`. A wrapped menu looks like no row, and until the
  * host's reading of 12.31.2026 this method took `aria-orientation` off one for
@@ -1036,7 +1194,60 @@ test('a game is told what happened, and a listener that throws is the game\'s ow
         assert.equal(heard.length, 1, 'and everyone else is still told');
 
         handle.off('left', heard.push);
-        assert.deepEqual([...handle.events], ['opened', 'closed', 'saved', 'left', 'explored']);
+        assert.deepEqual([...handle.events], ['opened', 'closed', 'saving', 'saved', 'left', 'explored']);
+        clear();
+    });
+});
+
+/**
+ * The thirty-first fault the switch found, and the one event the builder waits
+ * on.
+ *
+ * A build is kept under the world the game says it is holding -
+ * `chosenEnvironment` - and the editor compares that against what the game holds
+ * later to decide whether the build is ever laid. A game whose own screen
+ * settles which world it holds has to move that screen onto the world being
+ * kept, and before this event there was no moment it could: `saved` goes out
+ * after the reading has been made and recorded, and nothing later changes it. A
+ * game in that shape would have kept every build under the world its screen held
+ * a moment earlier and laid none of them, with nothing failing.
+ */
+test('a game is asked before a built world is kept, and the keep reads it afterwards', () => {
+    withPage((shim) => {
+        // A game whose own screen says which world it is holding, standing on a
+        // world that is not the canvas's.
+        let holding = 'archipelago';
+        const order = [];
+        const { handle } = onCanvas(shim, { chosenEnvironment: () => { order.push('asked'); return holding; } });
+        const session = handle.session;
+        assert.equal(session.builder.environment, 'highlands', 'the canvas is a world its screen is not on');
+
+        handle.on('saving', ({ environment }) => {
+            order.push('saving');
+            // What such a game does here, and the whole reason the event exists.
+            holding = environment;
+        });
+        handle.on('saved', () => order.push('saved'));
+
+        // Something built, then SAVE AND EXIT MODE answered with YES.
+        const tile = handle.elements.palette.children.find((each) => each.dataset.tool === 'mountain');
+        tile.fire('click', { detail: 1, target: tile });
+        handle.session.renderer.domElement.fire('pointerdown', press());
+        onDockAction(session, DOCK_ACCEPT.id);
+        order.length = 0;
+
+        session.requestLeaveBuilder();
+        const yes = handle.elements.confirmMenu.children.find((each) => /YES|KEEP/i.test(each.textContent));
+        assert.ok(yes, 'the question is drawn with a YES to press');
+        yes.fire('click', { detail: 1, target: yes });
+
+        assert.equal(buildModeShowing(session.builder), false, 'the builder has left');
+        assert.equal(order[0], 'saving', 'the game is asked first');
+        assert.ok(order.indexOf('asked') > 0, 'and the keep reads it after');
+        assert.ok(order.indexOf('saving') < order.indexOf('asked'),
+            'every listener runs before the reading the keep makes');
+        assert.equal(session.editor.chosen, 'highlands',
+            'so the build is kept under the world the game moved to, not the one it held a moment earlier');
         clear();
     });
 });

@@ -8,8 +8,8 @@
     "readAt": "1bc64f99917eb1c00502bdcd9b78654ee46bc7e2",
     "readOn": "12-26-26",
     "note": "The commit the boundary was read at. The simulator goes on changing while this plan runs, so every row records the version its own thing was copied at, and the switch carries across whatever moved since.",
-    "checkedAt": "223c52e38e07d27e493983e79c5c389a4f25099b",
-    "checkedOn": "01-01-27",
+    "checkedAt": "06e314e278b297d624972ab992a9588cf2e5fb82",
+    "checkedOn": "01-02-27",
     "checkedNote": "Phase 20's first step, repeated each turn of it: every row's recorded version read against the simulator at this commit, the method rows by the method hash the rowShape names. Done by hand on the first four turns and by .claude/host-switch/carry.mjs from 12-29-26, which reads the simulator's own git - because doing it by hand is how this field came to hold thirty-three characters that were not any commit the simulator has, a hash nobody re-read. Only carry.mjs --record writes this field and checkedOn now, and it refuses while any row is still moved or gone. Read first at 032d780 on 12-27-26, where one row had moved; at a2df0ab on 12-28-26, where the same row had moved again, and a third time at a2df0ab later that day, where the simulator had not moved; at e0b44fb on 12-29-26, where the same row had moved a fourth time - test/build-art.test.js, four times running the same defect in the same helper - and carried with the hardcoded list removed. Read here again at e0b44fb later on 12-29-26, where the simulator had not moved and nothing was carried, and where the only correction was to this field itself. Every change has been carried into this repository's copy before the version was raised here. A later turn repeats the reading from this commit."
   },
   "kinds": {
@@ -253,7 +253,7 @@
       "to": "test/sculpt.test.js#the arithmetic: the brush, the region, and what each tool does to the ground",
       "kind": "test",
       "phase": 4,
-      "version": "cb40803fff6c5bbf4d28037e38834cc69fd8d8d6",
+      "version": "3a391719767e3836762eda1cfa5798f34f9621a5",
       "disposition": "remove",
       "note": "Sixty-six of its 112 cases - every one about the arithmetic - and one written here in place of the case that reads a drag becoming a figure. The forty-seven left behind drive the session, the dock or a world file, and the file's own header names them by group with the phase that brings each. Two assertions inside kept cases wait as well and say so where they stood."
     },
@@ -649,7 +649,7 @@
       "to": "js/sculpt-tools.js",
       "kind": "module",
       "phase": 9,
-      "version": "5ce0ae9ae63ef683f1768b4c1a0b1b37f1e7dfee",
+      "version": "4a7bd34ab8e19883772699d7caa0b243d448526c",
       "disposition": "remove",
       "note": "The sculpt group's own side: the marks, the names, the rows of cards the dock leads with, and the two brackets that resize a brush. Renamed on arrival, as `docs/boundary.md` settled in Phase 2, so it is not mistaken for `js/environment/sculpt.js`, which is the ground it sculpts. Eighteen names, all across, under the names they had."
     },
@@ -730,7 +730,7 @@
       "to": "test/sculpt.test.js#the tools: the tile, the flyout, the cards, the panel rows and the two brackets",
       "kind": "test",
       "phase": 9,
-      "version": "cb40803fff6c5bbf4d28037e38834cc69fd8d8d6",
+      "version": "3a391719767e3836762eda1cfa5798f34f9621a5",
       "disposition": "remove",
       "note": "Thirteen cases of the source's own file came back with the tools, and one assertion: Phase 4 brought the arithmetic and left forty-three waiting. Twenty-nine still wait, every one on a session, a dock or a selection. The row for Phase 4 is the file's own; this one records what Phase 9 added to it."
     },
@@ -1874,7 +1874,7 @@
       "to": "js/view/pointer.js#listenForPointer",
       "kind": "method",
       "phase": 14,
-      "version": "8c75b138cd4ee1b50e923a38c2662071f9d8688d",
+      "version": "7696b87d6c2f0ca55b2d4d6823b5858555b461e8",
       "disposition": "remove",
       "note": "Renamed: the host called it `setupBuilderPointer`."
     },
@@ -1883,7 +1883,7 @@
       "to": "js/view/pointer.js#onCanvasPress",
       "kind": "method",
       "phase": 14,
-      "version": "370961428e68f27af0a946180760a1294de2a02b",
+      "version": "b047cd0508cd48188eefaa411058aeb3bb28f3ec",
       "disposition": "remove"
     },
     {
@@ -2420,8 +2420,17 @@
       "to": "js/view/palette.js#onPaletteFlyout",
       "kind": "method",
       "phase": 14,
-      "version": "61c1d113f19022d20757df86ec66088accc46ae5",
+      "version": "16af36622f8fe3259917723cf1753dc09d351fb9",
       "disposition": "remove"
+    },
+    {
+      "from": "js/main.js#flyoutPressOnWedge",
+      "to": "js/view/palette.js#flyoutPressOnWedge",
+      "kind": "method",
+      "phase": 14,
+      "version": "858919daeb7d18e88b78f50478e01307c262fbe9",
+      "disposition": "remove",
+      "note": "Added by the simulator on 01.02.2027, after this package was copied, and carried the same night: a press on one of the flyout's tiles that landed on the wedge underneath it, which the wrap can put there, is the wedge's and not the tile's. Read from the stack under the point rather than from the wedge's box, so a wedge the palette folded away answers for no press it is nowhere near. In this package it is a module-local function of js/view/palette.js, read by the tile's own click handler and by nothing else, so it is on no entry: what is public is the behaviour, held by test/builder.test.js."
     },
     {
       "from": "js/main.js#onFlyoutClick",
@@ -2436,7 +2445,7 @@
       "to": "js/view/palette.js#drawFlyout",
       "kind": "method",
       "phase": 14,
-      "version": "12c187f92299739dd2bbc744b512863c6cf4b392",
+      "version": "a705c6be6195cfe4d443a81286d2c488b2b543e4",
       "disposition": "remove"
     },
     {
@@ -2542,7 +2551,7 @@
       "phase": 14,
       "version": "57daf783bbfd22ecc97481c88c5ad18ca575cc67",
       "disposition": "rewire",
-      "note": "The builder's half: the one call that puts the world the editor is holding in force, which a game makes where the host made this one. The start rows, the aircraft and the run stay."
+      "note": "The builder's half: the one call that puts the world the editor is holding in force, which a game makes where the host made this one. The start rows, the aircraft and the run stay. It also gains whatever the `left` event said about the ground being laid, for the reason `leaveBuilder`'s row gives."
     },
     {
       "from": "js/main.js#buildWorld",
@@ -2623,7 +2632,7 @@
       "phase": 14,
       "version": "b1ed6b1d9ef8525b005e7e8e303396b1dfa6919f",
       "disposition": "rewire",
-      "note": "Whether the builder may open at all is `mayOpen`, the game's own answer."
+      "note": "Whether the builder may open at all is `mayOpen`, the game's own answer. What is left of the method in the host is the screens of its own that close on the way in, behind that same answer read here as well, and then `builder.open(from)`. The element editor it also closed is stood down inside that call."
     },
     {
       "from": "js/main.js#leaveBuilder",
@@ -2632,7 +2641,7 @@
       "phase": 14,
       "version": "aaa74d8b5f80ae5294f71fc825693b25d6f950a7",
       "disposition": "rewire",
-      "note": "What a game does next - its player put back over ground a build may have raised - is the `left` event."
+      "note": "What a game does next - its player put back over ground a build may have raised - is the `left` event, which carries whether the ground was actually laid again. That reading is not a nicety: a host that works it out again from its own world call is told \"no change\", the builder having laid that world a moment earlier, so a host that needs it passes the event's answer through."
     },
     {
       "from": "js/main.js#saveBuiltWorld",
@@ -2641,7 +2650,7 @@
       "phase": 14,
       "version": "ddb39eaeb21868258b7ea3e54a013ceb1ead56e6",
       "disposition": "rewire",
-      "note": "The build kept on the editor and in the browser. Which row a game's own list of worlds now shows is the game's."
+      "note": "Out altogether in the host: the keep is the builder's whole. A game's half of it is the `saving` event, which goes out before the keep and is the only event the builder waits on - the keep reads `chosenEnvironment` straight after, and records the answer as the world the build belongs to, so a game whose own screen settles which world it holds moves that screen there and nowhere later. Which row a game's own list of worlds then shows is the game's."
     },
     {
       "from": "js/main.js#showCanvas",
@@ -2650,7 +2659,7 @@
       "phase": 14,
       "version": "8f961770345287cc51d919d2526ed74aa3872878",
       "disposition": "rewire",
-      "note": "The canvas drawn as one tile and the camera held over it. The bounds a game's own instruments read are the game's."
+      "note": "Out altogether in the host: the canvas is drawn as one tile, with the camera held over it and the panels, the stroke holder and the ground reading a pick is made against all made afresh, by the one call. The chart bounds the host also set here are read by nothing while the builder is up - its own instruments are off for a session - and are put back by its own frame on the way out, so nothing of this method is left behind."
     },
     {
       "from": "js/main.js#drawBuildOverlay",
@@ -3017,7 +3026,7 @@
       "to": "test/markup.test.js",
       "kind": "test",
       "phase": 14,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "keep",
       "note": "The half of the host's page test that reads its ten builder blocks and the ids the sheet styles: the ids, the ARIA labels, the lists left empty, the headings, the order the blocks stand in, and the coarse-pointer block's place at the foot of the dock's rules. Rewritten against the elements `buildMarkup` makes and the sheet `css/builder.css` is, which is the same reading of the same blocks. The cases about the host's own chrome stay with it. What the sheet *lays out* is not here and was not anywhere: see the row for test/builder-sheet.test.js, added when stage 5b was rehearsed."
     },
@@ -3026,7 +3035,7 @@
       "to": "test/builder-sheet.test.js",
       "kind": "test",
       "phase": 20,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "remove",
       "note": "34 cases of the host's page test that read the builder's rules out of its own <style> block: the dock's row arithmetic (274px, and 203px for the name), the floor the control list keeps and the palette keeping it back, the column a label is given under a finger, the 32px floor and the two answers the coarse block leaves under it, the narrow screen's three rules, the layers, the dim rule, the flyout. The row above said the markup half covered 'its builder styles' and it covered the ids and the coarse block's place; nothing read what the sheet lays out. 29 cases here. Ten of the 34 ask where in the sheet a rule is written, which a host reading a page and a sheet as one string cannot ask, and those ten the host drops at stage 5b."
     },
@@ -3035,7 +3044,7 @@
       "to": "test/fixtures/stylesheet.js",
       "kind": "test",
       "phase": 20,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "keep",
       "note": "The host's own stylesheet reader - the rules, the specificity, the cascade, an @media block read apart, a box shorthand's named side. Ported rather than written again because it had already been mended of three faults its own callers never reached: a selector put into a pattern unescaped, a property matched unanchored, and a rule inside an @media block unreachable. Two differences here: the sheet's rules stand at the left margin where the host's stood eight spaces in, and a selector's declarations are merged across the rules written for it because the sheet opens with a reset naming every block. The host keeps its own copy: it still has a page of its own to read."
     },
@@ -3044,7 +3053,7 @@
       "to": "test/builder.test.js",
       "kind": "test",
       "phase": 14,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "keep",
       "note": "The half of the host's page test that drives its builder: the surfaces shown for a canvas and for nothing else, a tile and its key choosing one tool, the keyboard routed to the right screen, a press reaching the ground, the history, the panels, and a world saved. Rewritten against `createBuilder`, which the host has no equivalent of, with the four a mount answers for added: two mounts sharing no state, a dispose leaving the page as it was found, a game that says the builder may not open, and a game told what happened."
     },
@@ -3710,7 +3719,7 @@
       "to": "TODO.md#the open items",
       "kind": "roadmap",
       "phase": 19,
-      "version": "b0d4a92251ee0e3132c4aa2376009d3ce6f34ee0",
+      "version": "78bf996ef1939cc8568644fed6e9370912226499",
       "disposition": "remove",
       "note": "Twenty-seven open items, each with its nested lines: eighteen from `## Interactive Build Mode` and its four level 3 sections (eight sculpt tools, three starter worlds, five export formats, two game mode builder), three from `## Post Interactive Build`, three that were already queued in `## Current` with a `From:` naming the sculpt section, and the three builder faults in `## User Feedback` - `extrude-water-on-top`, `extrude-paint-on-top` and `build-water-spot-removal`. `repo-content-skills` and the two `User only` video items stay with the simulator, by D6. Four `After:` lines named items that did not move and were dropped with the change written into the item. The simulator removes the twenty-seven by its own turn, from the inbox item this phase sent it, and never by a turn here."
     },
@@ -3719,7 +3728,7 @@
       "to": "TODO.md#the finished items",
       "kind": "roadmap",
       "phase": 19,
-      "version": "b0d4a92251ee0e3132c4aa2376009d3ce6f34ee0",
+      "version": "78bf996ef1939cc8568644fed6e9370912226499",
       "disposition": "keep",
       "note": "The ten items in the simulator's `## Complete`, copied rather than moved so the record travels with the code and stays where it was earned as well: the five region sculpt tools, and the five palette tile drawing items whose artwork and whose `assertTheTile` reading are both in this package. Each carries its own `From:` line as it was archived with, and a nested `**Ported**` line saying it was copied. They land in this repository's `## Complete`, which is the shape mcp-todo reads."
     },
@@ -3764,7 +3773,7 @@
       "to": "test/weather-layer.test.js",
       "kind": "test",
       "phase": 20,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "remove",
       "note": "Seven cases that read `js/weather.js` and `js/sky.js` as text: the hour rather than a switch, the condition asked for rather than written in, the textures drawn rather than loaded, the deck mirrored by its texture rather than by a sprite's scale, what a second cloud material really costs, the layer built once and drawn down, and a flash lighting the sky without becoming the hour. **Recorded in Phase 20, which found that no row named them.** Both modules moved in Phase 13 and these were the only cases holding how either is built; they lived in the host's own page test, so the day it switched it would have deleted the modules and the only reading of them in one commit. The host keeps one of the seven claims, which is the one that was about the host: that its main file hands the layer the condition its world named."
     },
@@ -3773,7 +3782,7 @@
       "to": "test/tile-joins.test.js",
       "kind": "test",
       "phase": 20,
-      "version": "bef86520e310ef4b5b7e563a2462662697d1d2d7",
+      "version": "0486468d24e5fdcfc87dfaa2bbec3da06aecb9b3",
       "disposition": "remove",
       "note": "Eight cases that read `js/terrain.js` as text: a tile settled before it is drawn, every neighbour handed over in one pass, a redrawn tile recording its water again, the ground a join moved lit over the band it moved, the water settled after the ground over the whole assembly, every tile that settling reached marked for redrawing, a placed template coming off every tile but the middle one, and the reach an object has past an edge read rather than written twice. **Recorded in Phase 20, like the row above and for the same reason.** The ordering and the completeness both are, are invisible from outside the class, and `js/terrain.js` names `three` so nothing can construct it: reading the source is the only way either is held."
     },

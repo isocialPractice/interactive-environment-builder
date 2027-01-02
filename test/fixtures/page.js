@@ -292,7 +292,14 @@ export function page() {
             return event;
         },
         querySelectorAll: (selector) => body.querySelectorAll(selector).concat(head.querySelectorAll(selector)),
-        querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+        querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
+        // What is under a point, which only a browser really knows. Empty until
+        // a case stands something there: `atPoint` is the stack the next reading
+        // answers with, so a case that never sets one reads a press as landing
+        // on nothing, which is every press but the one the wrap puts over the
+        // wedge.
+        atPoint: [],
+        elementsFromPoint() { return this.atPoint; }
     };
 
     return { document, body, head, root, win };

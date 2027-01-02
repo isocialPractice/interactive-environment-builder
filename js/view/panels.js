@@ -284,8 +284,20 @@ export function answerBuildConfirm(view, answer) {
  *
  * Whether the game is left playing over that world is `leaveBuilder`'s, which
  * lays the ground again from the editor and says whether it changed.
+ *
+ * **`saving` goes out first, and the keep reads the game afterwards.** The world
+ * the build is kept *under* is `chosenEnvironment`'s answer - which world the
+ * game is holding - and that answer decides whether the build is ever laid at all:
+ * the editor compares it against what the game holds later, and a build kept
+ * under one world while the game holds another is a build nothing puts on the
+ * ground. A game whose own screen settles that question has to move the screen
+ * onto the world being kept, and `saving` is the one moment it can: after it the
+ * answer has been read and recorded, and `saved` is too late.
  */
 export function saveBuiltWorld(view, environment, placements, world = null, play = null) {
+    // Before the reading, not after it: every listener runs, and then the game
+    // is asked which world it is holding.
+    view.emit('saving', { environment, placements });
     keepBuiltWorld(view.editor, environment, view.wantsStrip(), placements,
         heldEnvironment(view, environment), world, play);
     redrawEditor(view);

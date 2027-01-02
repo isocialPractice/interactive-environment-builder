@@ -490,6 +490,14 @@ file. The format is based on
   on the screen. The reading and the routing it is a reading of are one answer
   rather than two that can drift.
 
+- `saving`, the one event the builder asks a game rather than tells it: sent
+  before a built world is kept, carrying the environment the build is of and the
+  placements standing on it. Every listener runs first, and then the keep reads
+  which world the game is holding - so a game whose own screen says what a build
+  belongs to moves that screen where it is asked, rather than a moment too late
+  and under the world the screen held before. It is the only event the builder
+  waits on, and `BUILDER_EVENTS` names it between `closed` and `saved`.
+
 ### Changed
 
 - The icon and the logo, redrawn now there is a builder to look at: a block
@@ -602,3 +610,17 @@ file. The format is based on
   tools out of reach with nothing to scroll them into it. The menu is held to
   the window's height the way it is held to its width, and what is over that
   height scrolls.
+- The tool menu left standing open over the canvas while a press landed
+  somewhere else. A press off the deselect popup shut the popup and a press off
+  the tool menu shut nothing, so the menu stayed up over a canvas being drawn on
+  and over a panel being opened. A press anywhere off the menu shuts it now, its
+  own wedge excepted because the wedge is what toggles it - and only the press
+  on the canvas is swallowed: every other press shuts the menu and then does
+  whatever it was for.
+- A press on the wedge that a wrapped tool menu draws a tile over went to the
+  tile. The menu is placed under the wedge that opens it, and once the sheet
+  wraps the fifteen tiles to five across and three down the tile in the corner
+  covers that wedge, so pressing the wedge a second time to shut the menu chose
+  the tool under the pointer instead. What lies under a pointer press is read
+  now, and a press that landed on the wedge is the wedge's. A press from the
+  keyboard has no point to read and is the tile's, as it was.

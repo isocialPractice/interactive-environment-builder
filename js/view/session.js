@@ -66,11 +66,20 @@ export const LASSO_SAMPLE_PIXELS = 6;
 /**
  * The events a game may listen for on a mounted builder.
  *
- * `explored` is the fifth, and the only one that is not about a session
- * starting or ending: it says which of the builder's two states has the canvas
- * now - see `js/explore.js`. A game that never offers explore never hears it.
+ * `explored` is the only one that is not about a session starting or ending: it
+ * says which of the builder's two states has the canvas now - see
+ * `js/explore.js`. A game that never offers explore never hears it.
+ *
+ * **`saving` is the one that is asked rather than told**, and the only one the
+ * builder waits on. It goes out before a built world is kept, and the reading
+ * the keep then makes - `chosenEnvironment`, which says which world the game is
+ * holding - is made after every listener has run. A game whose own screen
+ * decides which world it holds puts that screen on the world being kept there,
+ * because the keep records the answer as the world the build belongs to and
+ * nothing later changes it. Everything else a game does about a save belongs on
+ * `saved`, which goes out after.
  */
-export const BUILDER_EVENTS = Object.freeze(['opened', 'closed', 'saved', 'left', 'explored']);
+export const BUILDER_EVENTS = Object.freeze(['opened', 'closed', 'saving', 'saved', 'left', 'explored']);
 
 /**
  * Makes the record every surface reads.

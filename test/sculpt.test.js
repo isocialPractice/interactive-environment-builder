@@ -203,7 +203,9 @@ test('each tool has a mark of its own, and the tile shows the tool chosen', () =
  * `tools/view-check.mjs`; what is here is the arithmetic, which is pure.
  */
 test('the arrows and Home and End walk the flyout\'s menu, wrapping at either end', () => {
-    assert.equal(FLYOUT_MENU_ORIENTATION, 'horizontal', 'the flyout is drawn as a row, and says so');
+    assert.equal(FLYOUT_MENU_ORIENTATION, 'horizontal',
+        'the value describes the walk the arrows make, which does not change with the wrap - the drawing is '
+        + 'five across and three down on a narrow glass');
 
     for (const code of ['ArrowRight', 'ArrowDown']) {
         assert.equal(flyoutMenuStep(code, 0, 5), 1, `${code} steps to the item after`);
